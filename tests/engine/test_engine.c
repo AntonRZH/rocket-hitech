@@ -3390,6 +3390,44 @@ static void test_half_time(void)
     brk_half_time(0);
 }
 
+/* LOAF BREAKER (13 Dec 2026, FLEXOR): BREAK TIME DOUBLE: the break at twice the tempo, two of its steps a 16th (the
+ * second at its middle); the drums' steps and the clock out at the tempo, 16 and 96 a bar */
+static void test_double_time(void)
+{
+    uint16_t off[64];
+    uint8_t idx[64];
+    uint32_t sl, t, ev = 0, clk = 0, bsteps = 0, wraps = 0;
+    int32_t last = -2;
+    brk_status_t st;
+    fresh(2);
+    brk_tempo(BPM * 0.5f);
+    brk_half_time(2);
+    brk_play(1);
+    sl = brk_step_len_samples();
+    for (t = 0; t < sl * 16u; t += 16u) {   /* a bar of the tempo */
+        uint32_t k, n;
+        brk_render(buf, 16);
+        n = brk_step_events(off, idx, 64u);
+        for (k = 0; k < n; k++)
+            ev += t + off[k] < sl * 16u;
+        n = brk_clock_ticks(off, 64u);
+        for (k = 0; k < n; k++)
+            clk += t + off[k] < sl * 16u;
+        brk_status(&st);
+        if (st.step != last) {
+            if (last >= 0 && st.step != last + 1 && st.step != 0)
+                wraps++;                 /* (a step skipped or repeated) */
+            last = st.step;
+            bsteps++;
+        }
+    }
+    CHECK(ev == 16u, "double time: the drums' steps %u a bar (16)", ev);
+    CHECK(clk == 96u, "double time: the clock %u ticks a bar (96)", clk);
+    CHECK(bsteps >= 32u && bsteps <= 33u, "double time: the break's steps %u a bar of the tempo (32)", bsteps);
+    CHECK(wraps == 0u, "double time: the break's steps one after the other (%u skipped)", wraps);
+    brk_half_time(0);
+}
+
 /* LOAF BREAKER (0.9.67): the drums' filter's kinds: SMOOTH and SOFT gentler than CLASSIC at the same knob, RESO a peak */
 static float dft_gain(uint32_t t, float pos, float hz)
 {
@@ -4006,6 +4044,7 @@ int main(int argc, char **argv)
     test_keep_length();
     test_half_master();
     test_half_time();
+    test_double_time();
     test_vinyl();
     test_kick_hp();
     test_rewind();

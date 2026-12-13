@@ -686,7 +686,7 @@ static void break_poll(void)
         if (st.playing && build_on() && !gap && !build_last_bar())
             return;                      /* (29 Nov 2026: a build on its way: the GAP's silence, or the drop) */
         if (st.playing && !gap && st.step >= 0) {
-            float step = 15000.0f / brk_get_tempo() * ((set.bkeys.bk[BK_BHALF] & 1u) ? 2.0f : 1.0f);   /* (the
+            float step = 15000.0f / brk_get_tempo() * ((set.bkeys.bk[BK_BHALF] & 1u) ? 2.0f : bt_mode() == 3u ? 0.5f : 1.0f);   /* (the
                                           * break's step, ms) */
             float left = ((float)(n - 1 - st.step) + (1.0f - st.phase)) * step;   /* (to the loop's end) */
             if (glide_ok((uint32_t)brk_next)) {
@@ -1908,7 +1908,6 @@ static void input(void)
     if (kdn & PAD_BIT(BKF_BTM)) {        /* (4 Dec 2026, FLEXOR: "rajoute une touche noire aussi au cas où"): BTM, BREAK
                                           * TIME NORMAL or back to the last other (HALF to start); held, K1 the three */
         static uint8_t bt_last = 1u;
-        static const uint8_t BT_B[3] = {0u, 1u, 3u};
         uint32_t m = bt_mode();
         if (m)
             bt_last = (uint8_t)m;

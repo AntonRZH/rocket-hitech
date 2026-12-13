@@ -281,7 +281,8 @@ enum { BKP_CHOPPAH, BKP_FLEXOR, BKP_CUSTOM, BKP_N };
 #define BK_VIEW 14u                      /* (bk[14]: HOME's VIEW, 0 the waveform, 1 the slices, 0.9.2) */
 #define BK_BHALF 13u                     /* (bk[13]: BREAK TIME, 0 NORMAL, 1 HALF: the break at half the tempo, 0.256; 3
                                           * HALF FAST, 2 Dec 2026: HALF with BRK SEQ in the tempo's 16ths, as before
-                                          * 0.9.110; bit 0 the half time itself, so an older firmware reads it as HALF) */
+                                          * 0.9.110; bit 0 the half time itself, so an older firmware reads it as HALF; 2
+                                          * DOUBLE, 13 Dec 2026, read as NORMAL there) */
 static const uint8_t BK_LAY[2][11] = {{PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_REVERSE, PAD_FREEZE, PAD_HALF,
                                        PAD_TAPESTOP, PAD_GATE, PAD_RANDOM, PAD_FILTER, PAD_DUB},
                                       {PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_DUB, BKF_ARP, BKF_TRI,
@@ -2716,7 +2717,7 @@ static const uint8_t DROP_BARS[5] = {0u, 1u, 2u, 4u, 8u};   /* the build's bars 
 /* (29 Nov 2026, FLEXOR: "le moment où il s'active c'est toujours à la fin d'un break, jamais au milieu, donc après le
  * 16ème pas"): the drop comes at the break's loop end, never after its first bar: the loop in 16ths since the pattern
  * began (the break's two bars; BREAK TIME HALF four); a build starts so that it ends there */
-static uint32_t loop_len16(void) { return set.bkeys.bk[BK_BHALF] & 1u ? 64u : 32u; }
+static uint32_t loop_len16(void) { return set.bkeys.bk[BK_BHALF] & 1u ? 64u : (set.bkeys.bk[BK_BHALF] & 3u) == 2u ? 16u : 32u; }   /* (DOUBLE: 16) */
 static volatile uint8_t build_bars = 4u; /* the next build's (the main loop's, as it asks for it) */
 static volatile uint32_t build_len;      /* the build's steps (the render's) */
 static volatile uint8_t build_wait;      /* asked for: it starts at the next bar (none: the drop at this bar's end) */

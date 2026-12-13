@@ -303,7 +303,8 @@ by 0.1 BPM and every white key is a tap tempo. While CLOCK IN follows a MIDI clo
 
 **BREAK TIME** plays the break at half the tempo while the kick and drums stay at the tempo: a 115 break under a
 230 kick. **NORMAL**, **HALF** (the break and BRK SEQ in the break's own 16ths), **HALF FAST** (the break at half, BRK
-SEQ and its rolls at the tempo's 16ths: twice as busy). It is on SYSTEM › DISPLAY K4, **REC + SELECT** on any page, and
+SEQ and its rolls at the tempo's 16ths: twice as busy), **DOUBLE** (the break at twice the tempo, two of its steps
+in each 16th, BRK SEQ and its rolls with it: a 115 kick under a 230 break). It is on SYSTEM › DISPLAY K4, **REC + SELECT** on any page, and
 the **BTM** black key. Coming down from HALF FAST, a quick detent left stays on HALF: juggle the two without falling to
 NORMAL; pause 0.4 s, then one detent left, for NORMAL.
 
@@ -1311,7 +1312,7 @@ there, from its first item (§8): slaved to a master, the song starts with it.
 | K1 VIEW | WAVEFORM or SLICES, on PERFORM and GENERATOR (HOME held flips it) |
 | K2 WAVE TYPE | The waveforms' colours: RGB, SERATO, 3 BAND, BLUE (the CDJ view, the kick's and drums' pictures) |
 | K3 WAVE ZOOM | How much of the past the CDJ view holds |
-| K4 BREAK TIME | NORMAL, HALF, HALF FAST (§4) |
+| K4 BREAK TIME | NORMAL, HALF, HALF FAST, DOUBLE (§4) |
 | ALGORITHM | BRK SEQ's view: 32 STEPS (two bars) or 16 STEPS (one bar across the screen) |
 | PRESETS | The strip's colours: RGB, 3 BAND, BLUE, SERATO, GREY |
 

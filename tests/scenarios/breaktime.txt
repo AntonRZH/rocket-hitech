@@ -1,6 +1,7 @@
 # LOAF BREAKER (0.256, FLEXOR; 0.9.2 on HOME › SETTINGS, K4): BREAK TIME: HALF, the break at half the tempo (its steps every
 # other 16th, at its own speed: a 115 break under a 230 kick), the drums and the clock at the tempo; HALF FAST (2 Dec 2026,
-# FLEXOR: BRK SEQ in the tempo's 16ths, as before 0.9.110), the last to the right; NORMAL again.
+# FLEXOR: BRK SEQ in the tempo's 16ths, as before 0.9.110); DOUBLE (13 Dec 2026, FLEXOR: the break at twice the
+# tempo, two of its steps a 16th), the last to the right; NORMAL again.
 #   app/build/host/loaf-breaker_host tests/scenarios/breaktime.txt app/build/scenarios
 wait 4200
 tap HOME
@@ -20,10 +21,21 @@ shot g_breaktime.png
 turn K4 1 10
 wait 300
 expect bhalf 3
+shot g_breaktime_fast.png
+# (13 Dec 2026, FLEXOR: DOUBLE, the fourth, the last to the right: the break at twice the tempo)
 turn K4 1 10
 wait 300
+expect bhalf 2
+wav g_breaktime_double.wav
+wait 2000
+wavstop
+shot g_breaktime_double.png
+turn K4 1 10
+wait 300
+expect bhalf 2
+turn K4 -1 10
+wait 300
 expect bhalf 3
-shot g_breaktime_fast.png
 turn K4 -1 10
 wait 300
 expect bhalf 1

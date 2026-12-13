@@ -187,7 +187,8 @@ void brk_role_gain(float kick, float snare, float hat);   /* LOAF BREAKER (5 Dec
                                           * BREAK MIX) */
 void brk_half_time(int on);             /* LOAF BREAKER: 1, the break at half the tempo (its steps every other 16th,
                                           * its own speed); the drums, the clock at the tempo; 3 HALF FAST: the same but
-                                          * BRK SEQ (and the steps' rolls) counted in the tempo's 16ths, as before 0.9.110 */
+                                          * BRK SEQ (and the steps' rolls) counted in the tempo's 16ths, as before 0.9.110;
+                                          * 2 DOUBLE (13 Dec 2026): the break at twice the tempo, two of its steps a 16th */
 float brk_get_tempo(void);
 void brk_pitch(float semitones);         /* -24..+24, on top of the tempo's repitch */
 /* how pitch sounds (PRD E-9): SPEED, the classic repitch (up is shorter, down longer), or KEEP LENGTH: the voices

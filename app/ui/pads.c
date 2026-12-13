@@ -1274,7 +1274,7 @@ static int bkf_lit(uint32_t f, const brk_status_t *st)
     if (f == BKF_SCH)                    /* (29 Nov 2026: lit while HOME › BRKCORE's SCHEME is heard) */
         return poly_heard();             /* (1 Dec 2026: the schemes POLY's presets, SCH its switch as PLY) */
     if (f == BKF_BTM)                    /* (4 Dec 2026: lit while BREAK TIME is not NORMAL) */
-        return (set.bkeys.bk[BK_BHALF] & 1u) != 0u;
+        return (set.bkeys.bk[BK_BHALF] & 3u) != 0u;   /* (13 Dec 2026: DOUBLE, 2, too) */
     if (f == BKF_NTE)                    /* (8 Dec 2026: lit while one of them sounds; by key: ntk_on) */
         return nte_cur != 0xFFu;
     if (f == BKF_BMX)                    /* (5 Dec 2026: lit while BREAK MIX is on, ACTIVE not OFF) */

@@ -1,6 +1,6 @@
 # LOAF BREAKER (4 Dec 2026, FLEXOR, the ergonomics' seven points): BTM, the last black-key function (ARP › BLACK K3,
 # left of R8): a press BREAK TIME NORMAL, the next back to the last other (HALF to start); held, K1 NORMAL / HALF /
-# HALF FAST (the press itself switches first, as PEQ or DST). SYSTEM's ALGORITHM the page's element (MIDI the notes' channel, DISPLAY VIEW, SETUP SKIN, RESET what); SHRED's PRESETS its MOVE.
+# HALF FAST / DOUBLE (the press itself switches first, as PEQ or DST). SYSTEM's ALGORITHM the page's element (MIDI the notes' channel, DISPLAY VIEW, SETUP SKIN, RESET what); SHRED's PRESETS its MOVE.
 #   app/build/host/loaf-breaker_host tests/scenarios/btmkey.txt app/build/scenarios
 wait 4200
 layout_0961
@@ -39,6 +39,29 @@ wait 60
 key b0 up
 wait 100
 expect bhalf 3
+# (13 Dec 2026: DOUBLE, the fourth, by K1 held; the key back to it after NORMAL)
+key b0 down
+wait 200
+turn K1 3 10
+wait 100
+expect bhalf 2
+key b0 up
+wait 100
+key b0 down
+wait 60
+key b0 up
+wait 100
+expect bhalf 0
+key b0 down
+wait 60
+key b0 up
+wait 100
+expect bhalf 2
+key b0 down
+wait 60
+key b0 up
+wait 100
+expect bhalf 0
 # SYSTEM: SELECT the parts, ALGORITHM the element: MIDI the notes' channel (CLOCK IN until 10 Dec 2026, issue #9), SETUP the skin
 tap GLO
 wait 300

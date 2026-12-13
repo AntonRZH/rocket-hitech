@@ -677,8 +677,17 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   HALF FAST, BREAK TIME's third (2 Dec 2026, FLEXOR: "remettre le fonctionnement original avant correction mais comme
   une option"): bk[BK_BHALF] 3 (bit 0 the half time: an older firmware reads HALF), the break as HALF but BRK SEQ, its
   rolls and STOP and a SEQ step's ROLL in the tempo's 16ths as before (brk_half_time(3), brk.c `p_bslow` 0; global.c
-  `bt_mode`, `BT_NAME`, `bt_seq_half`): twice as fast, one step in two heard. Probe bhalf 0 / 1 / 3; scenario breaktime;
+  `bt_mode`, `BT_NAME`, `bt_seq_half`, `bt_bpos` since DOUBLE): twice as fast, one step in two heard. Probe bhalf 0 / 1 / 3; scenario breaktime;
   engine test (the odd steps never heard).
+  DOUBLE, BREAK TIME's fourth (13 Dec 2026, FLEXOR: "rajoute une 4eme option pour le break time : DOUBLE"): bk[BK_BHALF]
+  2 (an older firmware reads NORMAL), turned after HALF FAST (global.c `BT_B` {0, 1, 3, 2}, BT_NAME's fourth, bt_mode 3);
+  the break at twice the tempo: dsp brk.c `p_bdbl`, on_step a second time at the 16th's middle (`dbl_p`: to_next <=
+  step_in_len, which is half the 16th then; `dbl_h` 1 during it, steps_total the same 16th's), each step's ratio x2 and
+  gate half (`bpos` / `bfac`: BRK SEQ's place 2 x the 16th + dbl_h, the rolls, STOP, ON 5+13 in the break's own steps;
+  SHRED's moves on the tempo's 16ths); the drums, the clock and the swing at the tempo; brk_sync and the keys' snap read
+  the 16th as 2 x step_in_len; app.c loop_len16 16 (the break's loop one bar of the tempo), global.c `bt_bpos` (BRK SEQ's
+  place in the UI), main.c break_poll's step half. Probe bhalf 2; scenarios breaktime (g_breaktime_double.wav), btmkey;
+  engine test test_double_time (32-33 break steps a bar, none skipped).
 - SEQ's tabs and BRK SEQ by pattern (3 Dec 2026, FLEXOR: "dans le séquenceur ... un onglet avec le séquenceur du kick
   synthétisé ... et le séquenceur de break comme dans break seq, tous superposés dans un seul onglet. avec un systeme de
   break patterns assignables a chaque pattern classique. Le haut de l'écran affiche désormais P0 + BP0. Colore le

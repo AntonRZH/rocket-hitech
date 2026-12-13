@@ -23,12 +23,18 @@ static volatile uint32_t p_pads;         /* bit PAD_*: held */
 static volatile uint32_t p_reset;        /* a count: changed = reset at the next render */
 static volatile int p_keep;              /* pitch keeps the length (granular), not the speed */
 static volatile int p_half_mt = 1;       /* GLOUPI BREAKS: HALF SPEED keeps the pitch (master tempo) */
-static volatile int p_bhalf;             /* LOAF BREAKER (0.256, FLEXOR): the break at half the tempo (a step every two
+static volatile uint8_t p_bhalf;  /* LOAF BREAKER (0.256, FLEXOR): the break at half the tempo (a step every two
                                           * 16ths, at its own speed: a 115 break under a 230 terror kick), the drums
                                           * and the clock at the tempo */
-static volatile int p_bslow;             /* (2 Dec 2026, FLEXOR) HALF: BRK SEQ, its rolls and STOP and a SEQ step's ROLL in
+static volatile uint8_t p_bslow;           /* (2 Dec 2026, FLEXOR) HALF: BRK SEQ, its rolls and STOP and a SEQ step's ROLL in
                                           * the break's own 16ths; HALF FAST (0): in the tempo's, as before 0.9.110 (the
                                           * break's steps on the even ones only: BRK SEQ twice as fast, one step in two) */
+static volatile uint8_t p_bdbl;            /* (13 Dec 2026, FLEXOR: "une 4eme option pour le break time : DOUBLE") the break
+                                          * at twice the tempo: two of its steps a 16th (the second at the 16th's middle,
+                                          * dbl_p), BRK SEQ and the rolls in its own 16ths; the drums and the clock at
+                                          * the tempo */
+static uint8_t dbl_p;                    /* (DOUBLE: 1 while the 16th's second step waits: on at to_next <= step_in_len) */
+static uint8_t dbl_h;                    /* (DOUBLE: 1 during that second step) */
 static volatile int p_vinyl = 1;         /* LOAF BREAKER: the VINYL BREAK pad slows the break (0: the drums alone) */
 static volatile float p_gate = 1.0f;     /* how much of each of the loop's slices sounds */
 static volatile float p_snap = 0.5f;     /* where a key pressed while playing begins: slices (0 at once) */
@@ -155,6 +161,14 @@ static uint32_t ev_cnt;
 static uint32_t steps_total;             /* steps begun since the reset (the outside clock counts from its start) */
 static uint32_t pat_org;                 /* LOAF BREAKER: steps_total at the pattern's first step (brk_rewind): the
                                           * steps' places (the drums' bars, bar16, bar64) count from it */
+/* the break's own 16ths since the pattern began (HALF: one every two of the tempo's; DOUBLE: two each), and the
+ * length of one against the tempo's */
+static uint32_t bpos(void)
+{
+    uint32_t q = steps_total - pat_org;
+    return p_bslow ? q >> 1 : p_bdbl ? 2u * q + dbl_h : q;
+}
+static float bfac(void) { return p_bslow ? 2.0f : p_bdbl ? 0.5f : 1.0f; }
 static volatile uint32_t p_rewind;       /* a count: changed = the next step is the pattern's first */
 static uint32_t rewind_seen;
 static int was_playing;                  /* the transport at the last render: a stop fades the break out */
@@ -326,7 +340,7 @@ BRK_COLD static void voice_start_in(voice_t *pv, int *pc, const brk_break_t *b, 
         uint32_t ps = (steps_total - pat_org) & 63u;
         n->kk = (uint8_t)(rg_km[ps >> 5] >> (ps & 31u) & 1u);
         if (rg_bb) {                     /* (ON 5+13: the break's 16th in its bar) */
-            ps = (uint32_t)(steps_total - pat_org) >> (p_bslow ? 1 : 0) & 15u;
+            ps = bpos() & 15u;
             n->kk = (uint8_t)(ps == 4u || ps == 12u);
         }
     }
@@ -618,7 +632,7 @@ static void key_snapped(lane_t *k, const brk_break_t *b)
     k->pending_wait = -1.0f;
     k->n = 0u;
     key_begin(k, b, s);
-    k->left = k->steps * step_len() * (p_bhalf ? 2.0f : 1.0f);
+    k->left = k->steps * step_len() * (p_bhalf ? 2.0f : p_bdbl ? 0.5f : 1.0f);
     if ((held_mask >> s) & 1u)
         k->slice = s;
     else
@@ -629,7 +643,7 @@ static void key_snapped(lane_t *k, const brk_break_t *b)
  * step counts samples, straight. now_len: the step playing's length */
 static void key_snap(lane_t *k, const brk_break_t *b, int32_t s)
 {
-    float sps = (float)(b->bars * BRK_STEPS_PER_BAR) / (float)b->nslices, snap = p_snap * sps * (p_bhalf ? 2.0f : 1.0f),
+    float sps = (float)(b->bars * BRK_STEPS_PER_BAR) / (float)b->nslices, snap = p_snap * sps * (p_bhalf ? 2.0f : p_bdbl ? 0.5f : 1.0f),
           pos, target;                   /* (the break at half the tempo: its grid twice as wide, in 16ths) */
     k->pending = s;
     k->pending_wait = -1.0f;
@@ -637,7 +651,8 @@ static void key_snap(lane_t *k, const brk_break_t *b, int32_t s)
         k->pending_at = steps_total;
         return;
     }
-    pos = (float)(steps_total - 1u) + ((float)step_in_len - to_next) / (float)step_in_len;   /* in 16ths */
+    pos = (float)(p_bdbl ? 2u * step_in_len : step_in_len);   /* (DOUBLE: step_in_len half the 16th) */
+    pos = (float)(steps_total - 1u) + (pos - to_next) / pos;   /* in 16ths */
     if (snap <= 0.0f) {                  /* OFF: now */
         k->pending_wait = 0.0f;
         return;
@@ -1037,7 +1052,7 @@ BRK_COLD static void on_step_in(const brk_break_t *b)   /* (8 Dec 2026: a step's
     if (p_pl_on && !bc_mv) {             /* (30 Nov 2026: POLY's lanes over the pattern; a SHRED move first; 1 Dec 2026, its
                                           * FX row: SHRED's schemes as POLY's presets, tokens as theirs) */
         static brk_step_t pq;
-        uint32_t pp = (steps_total - pat_org) >> (p_bslow ? 1 : 0), m = p_chaos >> 8 & 0xFFu, t, rat;   /* (2 Dec 2026,
+        uint32_t pp = bpos(), m = p_chaos >> 8 & 0xFFu, t, rat;   /* (2 Dec 2026,
                                           * FLEXOR: "quand le break est en half time, le séquenceur de break suive son
                                           * rythme, indépendamment du reste": its place in the break's own 16ths, one
                                           * every two of the tempo's; the drums keep the tempo's) */
@@ -1064,7 +1079,7 @@ BRK_COLD static void on_step_in(const brk_break_t *b)   /* (8 Dec 2026: a step's
                 uint32_t q = 1u, u, rr;
                 while (q < 16u && (!pl_tok(pp + q, &u, &rr) || !(u & 7u)))
                     q++;
-                bc_tdec = 1.0f / ((float)q * step_len() * (p_bslow ? 2.0f : 1.0f));
+                bc_tdec = 1.0f / ((float)q * step_len() * bfac());
             }
         } else
             bc_tape = 1.0f, bc_tdec = 0.0f;
@@ -1130,7 +1145,7 @@ BRK_COLD static void on_step_in(const brk_break_t *b)   /* (8 Dec 2026: a step's
         if (p->rsv[0] && p->rsv[0] < BRK_SROLL_N && s >= 0 && !(((pads_now >> PAD_RANDOM) & 1u))) {   /* (its ROLL) */
             static const float SR_16[BRK_SROLL_N] = {0.0f, 4.0f, 3.0f, 2.0f, 1.5f, 4.0f / 3.0f, 1.0f, 2.0f / 3.0f,
                                                      0.5f, 0.25f};
-            float bl = step_len() * (p_bslow ? 2.0f : 1.0f);   /* (2 Dec 2026: a roll in the break's 16ths: twice
+            float bl = step_len() * bfac();   /* (2 Dec 2026: a roll in the break's 16ths: twice
                                           * as long at half time, as its steps) */
             sr_len = bl * SR_16[p->rsv[0]];
             sr_min = bl * 0.25f;
@@ -1388,7 +1403,7 @@ void brk_render(float *out, uint32_t n)
     const brk_break_t *b = brk_now;
     uint32_t i, pads = p_pads;
     float sl = step_len(), inc, pf, half, hmt, ratio, sw = brk_clampf(p_swing, 0.5f, 0.75f);
-    float bsl = p_bhalf ? 2.0f * sl : sl;   /* (a 16th of the break: two of the tempo's at half time) */
+    float bsl = p_bhalf ? 2.0f * sl : p_bdbl ? 0.5f * sl : sl;   /* (a 16th of the break: two of the tempo's at half time) */
     int playing = p_playing, keep = p_keep;
     n_renders++;
     if (p_swap && (!playing || !b))      /* stopped: a break waiting takes over at once */
@@ -1488,7 +1503,7 @@ void brk_render(float *out, uint32_t n)
                                           * as before: the break slower, its pitch kept (off: an octave down) */
     if ((pads >> PAD_REVERSE) & 1u)
         half *= brk_clampf(p_ps.rev_speed, 0.5f, 2.0f);
-    ratio = (float)b->rate / (float)BRK_SR * (p_tempo * 100.0f / (float)b->bpm_x100) * (p_bhalf ? 0.5f : 1.0f);
+    ratio = (float)b->rate / (float)BRK_SR * (p_tempo * 100.0f / (float)b->bpm_x100) * (p_bhalf ? 0.5f : p_bdbl ? 2.0f : 1.0f);
     for (i = 0; i < n; i++) {
         float acc = 0.0f, ea = 0.0f, va = 0.0f, pa = 0.0f, g;
         if (playing) {
@@ -1503,19 +1518,20 @@ void brk_render(float *out, uint32_t n)
                 /* swing: the even 16th takes sw of the pair, the odd one the rest */
                 len = 2.0f * sl * (((steps_total - pat_org) & 1u) ? 1.0f - sw : sw);   /* (the tempo's 16ths, the break's
                                           * at half time too) */
-                step_in_len = (uint32_t)(p_bhalf ? 2.0f * sl : len);
+                step_in_len = (uint32_t)(p_bhalf ? 2.0f * sl : p_bdbl ? 0.5f * len : len);
+                dbl_p = p_bdbl;
                 if (p_swap && (!p_bhalf || !((steps_total - pat_org) & 1u))) {   /* a break waiting: in on this step
                                           * (the main loop asks at a bar's end) */
                     b = swap_now();
                     ratio = (float)b->rate / (float)BRK_SR * (p_tempo * 100.0f / (float)b->bpm_x100) *
-                            (p_bhalf ? 0.5f : 1.0f);
+                            (p_bhalf ? 0.5f : p_bdbl ? 2.0f : 1.0f);
                 }
                 if (p_swap_loop && (!p_bhalf || !((steps_total - pat_org) & 1u)) &&
                     ((uint32_t)(step + 1)) % loop_steps(b) == 0u) {   /* (the loop's first step: the next break in,
                                           * the voices carried over) */
                     b = swap_keep();
                     ratio = (float)b->rate / (float)BRK_SR * (p_tempo * 100.0f / (float)b->bpm_x100) *
-                            (p_bhalf ? 0.5f : 1.0f);
+                            (p_bhalf ? 0.5f : p_bdbl ? 2.0f : 1.0f);
                 }
                 hs_new = 0u;
                 if (!p_bhalf || !((steps_total - pat_org) & 1u))
@@ -1534,6 +1550,18 @@ void brk_render(float *out, uint32_t n)
                                           * 16ths (the tempo's, the break at half time or not) */
                     clk_left = 0.0f;
                     clk_k = 0u;
+                }
+            } else if (dbl_p && to_next <= (float)step_in_len) {   /* (DOUBLE: the 16th's second step) */
+                dbl_p = 0u;
+                steps_total--;           /* (its place: the same 16th's, bpos's second) */
+                dbl_h = 1u;
+                hs_new = 0u;
+                on_step(b);
+                dbl_h = 0u;
+                steps_total++;
+                if (hs_new && hs_cnt < EV_MAX) {
+                    hs_off[hs_cnt] = (uint16_t)i;
+                    hs_role[hs_cnt++] = (uint8_t)(hs_new & 0x7Fu);
                 }
             }
             if (clk_k < 12u) {
@@ -1898,7 +1926,7 @@ BRK_COLD void brk_play(int on)
 BRK_COLD void brk_reset(void) { p_reset++; }
 BRK_COLD void brk_rewind(void) { p_rewind++; }
 BRK_COLD void brk_tempo(float bpm) { p_tempo = brk_clampf(bpm, 40.0f, 300.0f); }
-BRK_COLD void brk_half_time(int on) { p_bhalf = (on & 1) != 0; p_bslow = (on & 3) == 1; }
+BRK_COLD void brk_half_time(int on) { p_bhalf = (on & 1) != 0; p_bslow = (on & 3) == 1; p_bdbl = (on & 3) == 2; dbl_p = 0u; }
 float brk_get_tempo(void) { return p_tempo; }
 BRK_COLD void brk_pitch(float st) { p_pitch = brk_clampf(st, -24.0f, 24.0f); }
 BRK_COLD void brk_half_master(int on) { p_half_mt = on != 0; }
@@ -2124,7 +2152,7 @@ BRK_COLD void brk_sync(uint32_t n16, float age)
     float sl = step_len(), len, pos, err;
     if (!p_playing || !steps_total || !step_in_len)
         return;
-    len = (float)step_in_len;
+    len = (float)(p_bdbl ? 2u * step_in_len : step_in_len);   /* (DOUBLE: step_in_len half the 16th) */
     pos = (float)(steps_total - 1u) + (len - to_next) / len;   /* where the loop is, in 16ths since its start */
     err = pos - ((float)n16 + age / sl);                        /* > 0: the loop is ahead */
     sync_err = err;
