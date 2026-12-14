@@ -123,13 +123,13 @@ static void grey_draw(const uint16_t *pal, int32_t w, int32_t h, int32_t x0,
 #if !CH_LOGO
 static void txt_logo(uint32_t y)         /* (the CUSTOM: no picture, its name in words, LOAF BREAKER and CUSTOM) */
 {
-    cv_begin(240, 52, C_BLACK);
-    cv_text2((240 - 2 * text_w(&FONT_B, "LOAF")) / 2, 0, &FONT_B, "LOAF", C_HI);
+    cv_begin(240, 44, C_BLACK);         /* (CUSTOM over LOAF, BREAKER under it: 76 rows) */
+    cv_text((240 - text_w(&FONT_T, "CUSTOM")) / 2, 0, &FONT_T, "CUSTOM", C_AMB);
+    cv_text2((240 - 2 * text_w(&FONT_B, "LOAF")) / 2, 10, &FONT_B, "LOAF", C_HI);
     cv_blit(0, y);
-    cv_begin(240, 52, C_BLACK);
+    cv_begin(240, 32, C_BLACK);
     cv_text2((240 - 2 * text_w(&FONT_B, "BREAKER")) / 2, 0, &FONT_B, "BREAKER", C_HI);
-    cv_text((240 - text_w(&FONT_T, "CUSTOM")) / 2, 40, &FONT_T, "CUSTOM", C_AMB);
-    cv_blit(0, y + 40u);
+    cv_blit(0, y + 44u);
 }
 #endif
 
@@ -219,7 +219,7 @@ static void intro_draw(uint32_t now)
         grey_draw(SPLASH_PAL, SPLASH_W, SPLASH_H, (240 - SPLASH_W) / 2, 116,
                   SPLASH_LOGO_ROW);      /* (the splash's lettering, its last rows) */
 #else
-        txt_logo(126);
+        txt_logo(112);
 #endif
         cv_begin(240, 50, C_BLACK);
         t[0] = 0;

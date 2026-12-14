@@ -1767,7 +1767,7 @@ static uint32_t sig_of(const void *p, uint32_t n)
 static void draw_drums(const brk_status_t *st)
 {
     uint32_t i, c;
-    for (i = 0; i < NDRUMS; i++) {
+    for (i = 0; i < NDR_UI; i++) {
         uint32_t sig = i ? sig_of(perc_voice(i - 1u), sizeof(perc_voice_t))
                          : sig_of(&set.kick, sizeof set.kick) ^ sig_of(set.ksyn, sizeof set.ksyn);
         if (sig != drum_sig[i]) {        /* its hit again, over a window that fits its decay, as tall as the box */

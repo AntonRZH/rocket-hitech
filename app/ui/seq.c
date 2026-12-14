@@ -17,6 +17,7 @@ static const char *const SEQ_LANE_NAME[NSEQL] = {"STEPS 1-16", "STEPS 17-32", "K
                                           * séquenceur": 148 before, 44..191, the black keys' row under it) */
 #define SQ_X 30                          /* the steps begin (the names before) */
 static uint32_t text_n(const char *t) { uint32_t n = 0u; while (t[n]) n++; return n; }   /* (no libc's strlen on the FM-1) */
+#define NDR_UI (LB_CUSTOM ? 1u : NDRUMS)   /* (the drums the pages show: the CUSTOM, the kick alone) */
 static const char *const DRUM_NAME[NDRUMS] = {"KICK", "SNARE", "HAT", "CLAP"};
 static const char *const DRUM_TAG[NDRUMS] = {"KICK", "SN", "HH", "CP"};   /* (EDIT's tabs) */
 static const uint8_t SL_DR[NSEQL] = {0u, 0u, DR_KICK, DR_KICK, DR_KICK, DR_KICK, DR_SNARE, DR_SNARE, DR_SNARE, DR_SNARE,
@@ -45,6 +46,8 @@ static uint32_t sl_bars(const pat_t *p, uint32_t sl)   /* the bars its drum play
 }
 static int sl_active(const pat_t *p, uint32_t sl)   /* a lane of SEQ the pattern has (its drum's length) */
 {
+    if (LB_CUSTOM && sl >= SL_SNARE)     /* (the CUSTOM: the kick's lanes alone) */
+        return 0;
     return sl < SL_KICK || SL_BAR[sl % NSEQL] < sl_bars(p, sl);
 }
 static int sl_now(const brk_status_t *st, uint32_t sl)   /* the step playing in that lane's 16, -1 another bar or none */
@@ -93,7 +96,7 @@ static uint32_t sv_bar_order(uint8_t *o) /* BAR's ALGORITHM: bar by bar, its bre
     for (b = 0; b < 4u; b++) {
         if (b < 2u)
             o[n++] = (uint8_t)(SL_BREAK1 + b);
-        for (d = 0; d < 4u; d++)
+        for (d = 0; d < NDR_UI; d++)
             if (sl_active(&pats.p[set.pattern % NPAT], SL_KICK + d * 4u + b))
                 o[n++] = (uint8_t)(SL_KICK + d * 4u + b);
     }
@@ -498,6 +501,8 @@ static void midi_drum(uint32_t d)        /* a drum note (DR_*): the hit now, and
 {
     if (d == DR_KICK)
         kick_hit();
+    else if (LB_CUSTOM)                  /* (the CUSTOM: no drums) */
+        return;
     else
         perc_hit(d - 1u);
     if (ui.rec && playing_now()) {
@@ -513,6 +518,8 @@ static void midi_drum(uint32_t d)        /* a drum note (DR_*): the hit now, and
 }
 static void midi_ohat(void)             /* (0.9.97: MIDI 46, the hat open: the hit now, and with REC into its lane, OH) */
 {
+    if (LB_CUSTOM)
+        return;
     perc_hit(PV_STAB);
     if (ui.rec && playing_now()) {
         brk_status_t st;
@@ -1323,7 +1330,7 @@ static void sv_bar_picture(const brk_status_t *st, int32_t top)   /* BAR: one ba
             cv_rect(bx, 0, 1, 18, C_HI);
             cv_rect(bx + 55, 0, 1, 18, C_HI);
         }
-        for (d = 0; d < NDRUMS; d++) {
+        for (d = 0; d < NDR_UI; d++) {
             uint32_t nb = drum_bars(p, d), m = drum_bar(p, d, i % nb), s;
             for (s = 0; s < 16u; s++)
                 if (m >> s & 1u)
@@ -1334,7 +1341,7 @@ static void sv_bar_picture(const brk_status_t *st, int32_t top)   /* BAR: one ba
             cv_rect(bx + 3, 19, 50, 2, C_WHITE);
     }
     sv_brk_row(st, b & 1u, 23, 16, b < 2u);
-    for (d = 0; d < NDRUMS; d++) {       /* the drums: this bar, large */
+    for (d = 0; d < NDR_UI; d++) {       /* the drums: this bar, large */
         int32_t y = 43 + (int32_t)d * 26, ch = 23;
         uint32_t nb = drum_bars(p, d), db = b % nb, sl = SL_KICK + d * 4u + db, m = drum_bar(p, d, db);
         int picked = ui.seq_lane == sl, rep = b >= nb;

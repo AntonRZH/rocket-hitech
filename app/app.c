@@ -1854,7 +1854,7 @@ static void kick_apply(void)
  * second core (fm1.toml cpu2, cpu2_fallback; fm1-base's plat_cpu2_*, Melodee's and X0X's start), made while this core
  * makes the kick; handed back, or done here when it is off, gave up or dropped the job. Off: SYSTEM › SETUP PRESETS
  * 2ND CORE (set2.cpu1), at the next power-on */
-#if defined(FM1B_CPU2) && FM1B_CPU2
+#if defined(FM1B_CPU2) && FM1B_CPU2 && !LB_CUSTOM   /* (the CUSTOM: no drums for the second core) */
 #define CPU2_ON 1
 #else
 #define CPU2_ON 0
@@ -1869,7 +1869,15 @@ static uint8_t pj_on;
 static void perc_job(uint32_t a)
 {
     (void)a;
+#if LB_CUSTOM                            /* (the CUSTOM: no snare, hat or clap: the drums' buffer silent) */
+    {
+        uint32_t i;
+        for (i = 0; i < pj.n; i++)
+            pj.out[i] = 0.0f;
+    }
+#else
     perc_render(pj.out, pj.n, pj.at, pj.who, pj.nat);
+#endif
 }
 static int cpu2_go(void)                 /* 1: the second core has the drums */
 {
@@ -1905,6 +1913,8 @@ static void perc_apply(void)             /* all the drums' voices for the engine
 {
     perc_t pa;
     uint32_t k;
+    if (LB_CUSTOM)
+        return;
     for (k = 0; k < PERC_VOICES; k++)
         pa.v[k] = *perc_voice(k);
     pa.v[PV_STAB] = pa.v[PV_HAT];        /* (0.9.97: the hat open, OH: the hat's sound, its own DECAY and LEVEL) */
@@ -3337,7 +3347,7 @@ static void kit_scan(void)
                 e->off + (e->len + 1u) / 2u <= 16u + h[2])
                 kit_has |= (uint8_t)(1u << v);
         }
-    for (v = 0; v < 3u; v++) {
+    for (v = 0; v < 3u && !LB_CUSTOM; v++) {
         const kit_ent_t *e = kit_ent(v);
         perc_set_sample(v, e ? p + e->off : 0, e ? e->len : 0u, e ? e->rate : 0u);
     }
@@ -3958,7 +3968,8 @@ void app_init(void)
     brk_fx_init();
     brk_fx_delay_buffer(dub_line, CH_DUB_LEN);
     kick_init();
-    perc_init();
+    if (!LB_CUSTOM)
+        perc_init();
     ovl_init(ovl_line);
     breaks_count();                      /* the bank's (breaks/breaks.txt), then the player's own (0.9.32) */
     kit_scan();                          /* (0.9.45: the player's drum samples) */
@@ -4870,7 +4881,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
             tape0 = st.tape;
             kick_speed(vs ? spd : 0);
-            perc_speed(vs ? spd : 0);
+            if (!LB_CUSTOM)
+                perc_speed(vs ? spd : 0);
             kick_hit_n += nk;
             if (nte_kf != 1.0f)          /* (8 Dec 2026: an NTE key held or latched, its TARGET the kick: every hit its
                                           * note) */
