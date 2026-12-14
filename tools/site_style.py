@@ -230,6 +230,11 @@ def fm1_page(site, name, current, h1, lede):
 ATELIER_HTML = """<h1>Atelier</h1>
   <p class="atlead">Installe n'importe quel LOAF BREAKER : la TEST du moment, une ancienne version, un firmware fait sur une
   branche. Page secrète : dans aucun menu, ni dans les moteurs de recherche.</p>
+  <div id="atcustom" class="atcustom">
+    <p><strong>Ta dernière CUSTOM</strong> : <span id="atcinfo">recherche…</span></p>
+    <p><button type="button" id="atcload" disabled>Charger pour installer</button>
+      <button type="button" id="atcdown" disabled>Télécharger le .fwsc</button></p>
+  </div>
   <div id="atdrop" class="atdrop">
     <p><strong>Glisse ici un .fwsc</strong> (ou le .zip d'une build GitHub)</p>
     <p><label for="atfile" class="sr">Fichier du firmware</label><input type="file" id="atfile" accept=".fwsc,.zip"></p>
@@ -241,6 +246,9 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <li><strong>Une branche à toi</strong> : pousse-la en <code>perso/un-nom</code> (ou Actions › LOAF BREAKER › Run
       workflow sur ta branche) : un brouillon « LOAF BREAKER PERSO un-nom » arrive dans
       <a data-at="/releases" target="_blank" rel="noopener">Releases</a>.</li>
+    <li><strong>Ta CUSTOM</strong> : le cadre ci-dessus (la dernière build de <code>perso/custom</code>), ou
+      <a data-at="/releases" target="_blank" rel="noopener">Releases</a>, le brouillon « LOAF BREAKER PERSO custom »
+      (connecté à GitHub), fichier loaf-breaker-A.B.C-custom.fwsc.</li>
     <li><strong>Une ancienne version</strong> : <a data-at="/releases" target="_blank" rel="noopener">Releases</a>,
       loaf-breaker-A.B.C.fwsc.</li>
   </ul>"""
@@ -252,6 +260,9 @@ ATELIER_CSS = """<style>
 #atstate { font-weight: 600; min-height: 1.4em; }
 #atstate.bad { color: #ff6b6b; }
 .atwhere li { margin: 4px 0; }
+.atcustom { border: 2px solid currentColor; border-radius: 10px; padding: 14px 16px; margin: 18px 0; }
+.atcustom p { margin: 6px 0; }
+.atcustom button { margin: 4px 8px 4px 0; }
 </style>
 """
 

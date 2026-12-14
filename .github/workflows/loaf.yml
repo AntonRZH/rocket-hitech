@@ -156,9 +156,13 @@ jobs:
           mkdir -p screens
           H="$(ls app/build/host/*_host | head -1)"
           bad=""
-          for sc in beginnertour xbreed btmkey hometabs offback sculptkeys polybar bkheld alien clocknostart clockx2 seqbsq kickpost poly patfull octkeys wreck ui kick64 lanes seq pads subdrive skins arp clap terror cross track fxmem kfx knob halflatch cdj maxout reorg drops reset synth kickmenu kroll hits trkgap trkfrom loaftest audition kreset drumbig kpreset autosave effects trkempty lfomix wavezoom sfxset sellock trkflt kill kicktools kickknob kickknobs cleanmorph novice seqtools kickcopy dropkick knobstyle pat64 overlay domains knobpre klab kview kfocus tutorial ezoom fxround magic fxeasy drumview brkview beginner drumfx blackkeys tutaway breaktime selfoot wipe editround kick20 hset trknovice kickend tailmode seldst wkbreak pitchboot chaos dropnext split strip dstkick homekick kfxkick clip selcombo trkdel dropstut gapkeep padlatch bkalgo ovlsync frzlatch keylen arpthru rollrate drum64 seqfollow drvkey brkorder kicklab2 arpkeys kickx2 selkeys midinotes duckpick drumflt vinylkick buildroll dropsame kickx4 lights sdrkey selpad keqflat kiltri droppat killbreak flexlay flexstyle chskey backup splkey taptempo drumkeys ctl prexsub encfast kilmutes breakmix plview hdrbp skpre motion arpassign bkflicker xsbkey homek4 mset loafrain seqfill prereset peqkey reclayer skpreq risereturn chaosplus drumkill filters drum909 hatopen speaker drumlab grppark snarelab dropbreak copyhold hatlab seqview dropkpick dropppat rollview stepbrk brkcore stepnote notekeys brkglide chain splitdispo brkpick wavetable midistart kickcpu x2solo; do "$H" tests/scenarios/$sc.txt screens || bad="$bad $sc"; done
-          LOAF_ASK=1 "$H" tests/scenarios/firstboot.txt screens || bad="$bad firstboot"   # (the first start's question)
-          LOAF_ASK=1 "$H" tests/scenarios/resetask.txt screens || bad="$bad resetask"   # (RESET ALL: as a first start)
+          if grep -q '^#define LB_CUSTOM 1' app/lb_custom.h; then   # (14 Dec 2026: FLEXOR's CUSTOM, no drums, no TRACKS,
+            "$H" tests/scenarios/custom.txt screens || bad="$bad custom"   # no BEGINNER ...: its own scenario)
+          else
+            for sc in beginnertour xbreed btmkey hometabs offback sculptkeys polybar bkheld alien clocknostart clockx2 seqbsq kickpost poly patfull octkeys wreck ui kick64 lanes seq pads subdrive skins arp clap terror cross track fxmem kfx knob halflatch cdj maxout reorg drops reset synth kickmenu kroll hits trkgap trkfrom loaftest audition kreset drumbig kpreset autosave effects trkempty lfomix wavezoom sfxset sellock trkflt kill kicktools kickknob kickknobs cleanmorph novice seqtools kickcopy dropkick knobstyle pat64 overlay domains knobpre klab kview kfocus tutorial ezoom fxround magic fxeasy drumview brkview beginner drumfx blackkeys tutaway breaktime selfoot wipe editround kick20 hset trknovice kickend tailmode seldst wkbreak pitchboot chaos dropnext split strip dstkick homekick kfxkick clip selcombo trkdel dropstut gapkeep padlatch bkalgo ovlsync frzlatch keylen arpthru rollrate drum64 seqfollow drvkey brkorder kicklab2 arpkeys kickx2 selkeys midinotes duckpick drumflt vinylkick buildroll dropsame kickx4 lights sdrkey selpad keqflat kiltri droppat killbreak flexlay flexstyle chskey backup splkey taptempo drumkeys ctl prexsub encfast kilmutes breakmix plview hdrbp skpre motion arpassign bkflicker xsbkey homek4 mset loafrain seqfill prereset peqkey reclayer skpreq risereturn chaosplus drumkill filters drum909 hatopen speaker drumlab grppark snarelab dropbreak copyhold hatlab seqview dropkpick dropppat rollview stepbrk brkcore stepnote notekeys brkglide chain splitdispo brkpick wavetable midistart kickcpu x2solo; do "$H" tests/scenarios/$sc.txt screens || bad="$bad $sc"; done
+            LOAF_ASK=1 "$H" tests/scenarios/firstboot.txt screens || bad="$bad firstboot"   # (the first start's question)
+            LOAF_ASK=1 "$H" tests/scenarios/resetask.txt screens || bad="$bad resetask"   # (RESET ALL: as a first start)
+          fi
           # (LOAF BREAKER: the update loader's screen, its drawing on a stand-in panel)
           cc -std=c99 -Wall -I tests/loader/src tests/loader/src/preview.c -o app/build/ldr_preview \
             && (cd screens && ../app/build/ldr_preview) \
@@ -174,11 +178,13 @@ jobs:
           sh tests/break_order.sh    # (1 Dec 2026: the breaks' order, SysEx 0E / 0F, ALGORITHM following it)
           sh tests/page_parity.sh
           sh tests/lib_same.sh
-          sh tests/editor_link.sh
-          sh tests/drum_kit.sh       # (0.9.45: your drum samples, the IMPORT page)
-          sh tests/import_page.sh
+          if ! grep -q '^#define LB_CUSTOM 1' app/lb_custom.h; then   # (the CUSTOM: no Studio, no drum kit)
+            sh tests/editor_link.sh
+            sh tests/drum_kit.sh     # (0.9.45: your drum samples, the IMPORT page)
+            sh tests/import_page.sh
+            sh tests/studio_page.sh  # (0.9.87: the Studio, the VST's look, against the simulator; skipped without Playwright)
+          fi
           sh tests/live_page.sh      # (0.9.71: the app's LIVE page against the simulator; skipped without Playwright)
-          sh tests/studio_page.sh    # (0.9.87: the Studio, the VST's look, against the simulator; skipped without Playwright)
           sh tests/order_page.sh     # (1 Dec 2026: the BREAKS page's order, drag and drop; skipped without Playwright)
           sh tests/atelier_page.sh   # (0.9.75: the secret installer atelier/ and the app's tile; skipped without Playwright)
 
@@ -242,6 +248,23 @@ jobs:
             --title "$TITLE ($VERSION)" \
             --notes "$NOTES" \
             "app/build/loaf-breaker-$VERSION.fwsc"
+
+      - name: The CUSTOM's latest build for the site's atelier (the branch custom-build, one commit, force-pushed)
+        if: env.PERSO == 'custom'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # (14 Dec 2026, FLEXOR: "pouvoir télécharger le dernier build custom depuis la page atelier": a draft can't be
+          # read by the site; the branch is, through raw.githubusercontent.com. No release: the hub never sees it)
+          D="$(mktemp -d)"
+          cp "app/build/loaf-breaker-$VERSION.fwsc" "$D/loaf-breaker-custom.fwsc"
+          printf '{"version":"%s","file":"loaf-breaker-%s.fwsc","commit":"%s","date":"%s"}\n' \
+            "$VERSION" "$VERSION" "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$D/custom.json"
+          cd "$D"
+          git init -q -b custom-build
+          git add .
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "CUSTOM $VERSION"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" custom-build
 
       - name: Release notes (docs/NEXT.md, what changed since the last release, then the install words)
         if: env.TEST != '1' && env.SITE != '1'
