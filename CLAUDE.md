@@ -44,6 +44,26 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   installs it). His list lives in breaks/CUSTOM.txt on dev (one breaks.txt path a line, as breaks.txt names them):
   not chosen yet (14 Dec 2026, "les breaks sont à déterminer"): ask him for them the first time; then the same list
   every time until he says to change it. Never on loaf, the site or the VST.
+  What it leaves out (14 Dec 2026, FLEXOR: "le but va être d'enlever des parties du firmware pour gagner en place pour
+  les breaks"; "enlève le mode débutant et le tutoriel, l'image de démarrage ... le snare, le hat et le clap ... leur
+  lab, leur emplacement dans le séquenceur ... tracks et play mais garde ... les chains ... les autres tables de disto
+  que la classique ... le motion ... les screen FX ... le lien avec le studio"; "probablement important de le garder
+  pour la version pour le public"): one switch, app/lb_custom.h `LB_CUSTOM` (0 on dev and loaf: never change it there;
+  perso/custom's commit sets it 1, with the breaks' marks), the code out behind `#if !LB_CUSTOM` / `!LB_CUSTOM &&`
+  (unreferenced functions then dropped; dsp/ reads it through "../lb_custom.h": kick_wt.h, perc.c `PERC_RAM`, as
+  .ram_text is KEEP), no saved field moved (the public firmware and the CUSTOM read each other's saves). Measured on the
+  image (568,380 B public): the drums 32.4 KB (IS_PERC / NOT_PERC 0 / 1, NDR_UI 1, SEQ's lanes the kick's, EDIT the
+  kick, SEL + EDIT the break, CPU2_ON 0, kit_sysex none, BK_GRID's drum keys empty), the Studio 13.0 KB, BEGINNER and
+  the TUTORIAL 11.2 KB (NOVICE 0), the WT's FAT FOLD DIGITAL 7.7 KB, the splash 5.9 KB (CH_LOGO 0, screen.c `txt_logo`:
+  CUSTOM over LOAF BREAKER), TRACKS and PLAY 5.6 KB (TORDER from DROP), SCREEN FX 4.6 KB (SCREEN SET gone, ROLL VIEW
+  kept), MOTION 3.9 KB: 484,100 B with the five public breaks. The public build must stay byte for byte the same (its
+  .text / .ram_text / .data against the last one, the build id apart): a macro's form can change the code (`!IS_PERC ?`
+  did: hence NOT_PERC). Kept for the tools: the installer and OTA, the BREAKS page's SysEx and order, backup, the mirror
+  and LIVE, CONTROLLER, MIDI (tests custom_break break_order page_parity lib_same live_page order_page pass on it). Its CI
+  (loaf.yml, lb_custom.h at 1): tests/scenarios/custom.txt alone, no Studio / kit / IMPORT tests. FLEXOR's choosing
+  page: https://claude.ai/artifact/8GoxJ1sTWrnLWschKcswGR (store `custom/choix`: names, breaks (breaks.txt paths), back,
+  cut (functions to put back / take out), free), the slot gauge, every function's room (measured or estimated), every
+  break heard; rebuild its data (scratchpad gen_breaks.py, data.json) when the library or the sizes change.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its
