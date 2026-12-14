@@ -126,7 +126,7 @@ static void global_value(int i, char *t)
         else if (i == 1)                 /* (0.9.57, FLEXOR: KICK EQ, EXPERT's; WAVE ZOOM until 0.9.1) */
             text_cat(t, keq_flat ? "OFF (FLAT)" : "ON");
         else if (i == 2)                 /* (TUTORIAL, left of BEGINNER) */
-            text_cat(t, tut_on() ? "TUTORIAL" : set.novice ? "BEGINNER" : "EXPERT");
+            text_cat(t, tut_on() ? "TUTORIAL" : NOVICE ? "BEGINNER" : "EXPERT");
         else
             text_cat(t, set.auto_save ? "ON" : "OFF");
         return;
@@ -154,7 +154,7 @@ static void global_value(int i, char *t)
         return;
     }
     text_cat(t, i == 0 ? CLK_IN_NAME[set.clk_in & 3u] : i == 1 ? (set.clk_out ? "ON" : "OFF")
-                : i == 2 && !set.novice ? (ui.meter_on ? "ON" : "OFF")
+                : i == 2 && !NOVICE ? (ui.meter_on ? "ON" : "OFF")
                 : "");                   /* (LOAF BREAKER: K3 the METER, EXPERT only; K4 BREAK TIME 0.256-0.9.1: HOME's
                                           * SETTINGS now) */
 }
@@ -218,7 +218,7 @@ static void tap_tempo(void)
 /* LOAF BREAKER (FLEXOR, 11 Nov 2026): BEGINNER's BREAK its LEVEL alone (K4; the pitch: OCT), GROOVE its SWING alone */
 static int glo_knob_ok(int i)
 {
-    return !set.novice || ui.page != PG_GLOBAL || (ui.gpage == GP_FILL ? i < 3 : ui.gpage == GP_BREAK ? i == 0 || i == 3 : ui.gpage == 2u ? i != 1 : 1);
+    return !NOVICE || ui.page != PG_GLOBAL || (ui.gpage == GP_FILL ? i < 3 : ui.gpage == GP_BREAK ? i == 0 || i == 3 : ui.gpage == 2u ? i != 1 : 1);
 }
 static void global_turn(int i, int32_t d)
 {
@@ -296,14 +296,18 @@ static void global_turn(int i, int32_t d)
             return;
         } else if (i == 2) {             /* K3 MODE: right EXPERT, left BEGINNER (left again, the TUTORIAL; right from
                                           * it, BEGINNER) */
-            if (d < 0 && set.novice && !tut_on())
+            if (LB_CUSTOM) {             /* (the CUSTOM: EXPERT alone) */
+                app_say("MODE", "EXPERT (CUSTOM)");
+                return;
+            }
+            if (d < 0 && NOVICE && !tut_on())
                 tut_start();
             else if (d > 0 && tut_on()) {
                 tut_quit();
                 app_say("MODE", "BEGINNER");
             } else {
                 set.novice = d > 0 ? 0u : 1u;
-                if (set.novice) {
+                if (NOVICE) {
                     ui.meter_on = 0u;    /* (the METER: EXPERT's) */
                     ui.fx_page = 0u;     /* (the FX page: MAIN only) */
                     if (ui.fx_focus >= FX_EASY_SLOTS && ui.fx_focus < BRK_FX_SLOTS)
@@ -313,7 +317,7 @@ static void global_turn(int i, int32_t d)
                     novice_lengths();    /* (0.227, FLEXOR: the kick 32 steps, the drums 16; 0.246: all 16) */
                 }
                 changed();
-                app_say("MODE", set.novice ? "BEGINNER" : "EXPERT");
+                app_say("MODE", NOVICE ? "BEGINNER" : "EXPERT");
             }
             ui.redraw |= RG_BLOCKS | RG_FOOT;
         } else {                         /* K4 AUTO SAVE: right on, left off */
@@ -353,7 +357,7 @@ static void global_turn(int i, int32_t d)
         }
     } else if (i == 1)
         set.clk_out = d > 0;
-    else if (i == 2 && !set.novice) {    /* LOAF BREAKER: K3 the METER, EXPERT only (0.213; SETUP's before): right on,
+    else if (i == 2 && !NOVICE) {    /* LOAF BREAKER: K3 the METER, EXPERT only (0.213; SETUP's before): right on,
                                           * left off (not saved): CPU, IMG, FR in the header */
         ui.meter_on = d > 0 ? 1u : 0u;
         app_say("METER", ui.meter_on ? "ON: CPU, IMG, FR" : "OFF");
@@ -706,9 +710,9 @@ static void draw_global(const brk_status_t *st)
         cv_rect(0, 33, 240, 19, C_HI);   /* (3 Dec 2026, FLEXOR: "insister visuellement sur l'endroit dans GLO où changer
                                           * de mode de complexité (surligner)": the line lit, its card framed) */
         cv_text(6, 37, &FONT_T, "K3 MODE", C_BLACK);
-        cv_text(96, 37, &FONT_T, tut_on() ? "TUTORIAL" : set.novice ? "BEGINNER" : "EXPERT", C_BLACK);
-        cv_text(238 - text_w(&FONT_XS, set.novice ? "> EXPERT" : "< BEGINNER"), 39, &FONT_XS,
-                set.novice ? "> EXPERT" : "< BEGINNER", C_BLACK);
+        cv_text(96, 37, &FONT_T, tut_on() ? "TUTORIAL" : NOVICE ? "BEGINNER" : "EXPERT", C_BLACK);
+        cv_text(238 - text_w(&FONT_XS, NOVICE ? "> EXPERT" : "< BEGINNER"), 39, &FONT_XS,
+                NOVICE ? "> EXPERT" : "< BEGINNER", C_BLACK);
         cv_blit(0, 88);
         cv_begin(240, 52, C_BLACK);
         cv_text(6, 2, &FONT_T, "K4 AUTO SAVE", C_GRAY);
@@ -924,7 +928,7 @@ static void split_turn(int i, int32_t d)
 {
     uint32_t a = set.brk, was = sp_get(a), v = was;   /* (0.9.71, FLEXOR: the break playing's own split, kept for it) */
     char t[16];
-    if (set.novice) {
+    if (NOVICE) {
         easy_no("SPLIT");
         return;
     }
@@ -968,7 +972,7 @@ static void split_turn(int i, int32_t d)
 static void split_mode(void)             /* SPLIT's PRESETS: DISPO's list, or the GRID on the white keys */
 {
     uint32_t a = set.brk;
-    if (set.novice || a >= WK_NB)
+    if (NOVICE || a >= WK_NB)
         return;
     ui.sppg = 0u;
     ui.spgrid ^= 1u;
@@ -1137,7 +1141,7 @@ static const char *const PE_NAME[4] = {"PRESET", "BRK FLT", "DRUM FLT", "PICK"};
 static const char *pl_kname(int i)       /* (the row's knobs' names) */
 {
     uint32_t r = pl_row();
-    if (set.novice)
+    if (NOVICE)
         return PE_NAME[i & 3];
     return PL_NAME[r >= PL_MIX ? 1 : r / 4u == PL_FXL ? 2 : 0][i & 3];
 }
@@ -1228,7 +1232,7 @@ static void pe_turn(int i, int32_t d);
 static void poly_value(int i, char *t)
 {
     const pl_pat_t *p = poly_now;
-    if (set.novice) {
+    if (NOVICE) {
         pe_value(i, t);
         return;
     }
@@ -1268,7 +1272,7 @@ static void poly_turn(int i, int32_t d)
     uint32_t r = pl_row(), l = r / 4u, n, s;
     int32_t sg = d > 0 ? 1 : -1;
     char t[16], nm[24];
-    if (set.novice) {
+    if (NOVICE) {
         pe_turn(i, d);
         return;
     }
@@ -1915,7 +1919,7 @@ static void draw_poly(void)
     brk_status_t st;
     brk_status(&st);
     int32_t y;
-    if (set.novice) {
+    if (NOVICE) {
         draw_pe();
         return;
     }
@@ -2060,7 +2064,7 @@ static void chaos_preset_turn(int32_t d) /* PRESETS on the page: CHAOS the style
 {
     uint32_t now = plat_ms();
     if (ui.chpg == 3u) {
-        if (set.novice)
+        if (NOVICE)
             pe_turn(0, d);               /* (BEGINNER: the presets alone) */
         else
             poly_preset_turn(d);

@@ -371,7 +371,7 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
                     text_cat(t, ">");
             }
             x = cv_text(x + 6, 10, &FONT_T, t, pat_next >= 0 || ch_pend >= 0 ? C_AMB : C_GRAY);
-            if (!set.novice) {           /* (7 Dec 2026, FLEXOR: "à côté de P1 ... BP avec le nom du pattern de break
+            if (!NOVICE) {           /* (7 Dec 2026, FLEXOR: "à côté de P1 ... BP avec le nom du pattern de break
                                           * ... pas en mode débutant": BRK SEQ's pattern behind it, BPn or the preset's
                                           * name, dim while off or empty, amber with > when one is asked; cut to the
                                           * room left of the tempo) */

@@ -126,7 +126,7 @@ static float xb_norm(int i)
            i == 2 ? (float)xb_ret() / (float)(XB_N - 1u) : -1.0f;
 }
 static float bmx_norm(int i) { return i == 3 ? (float)bmx_act() * 0.25f : (float)bmx_lv((uint32_t)i & 3u) * 0.01f; }
-static uint32_t fx_nslots(void) { return set.novice ? FX_EASY_SLOTS : BRK_FX_SLOTS; }
+static uint32_t fx_nslots(void) { return NOVICE ? FX_EASY_SLOTS : BRK_FX_SLOTS; }
 static brk_fxslot_t *fx_sl(uint32_t k)
 {
     return k < BRK_FX_SLOTS ? &set.fx.slot[k] : &set.kfx[(k - BRK_FX_SLOTS) % BRK_KFX_SLOTS];
@@ -427,7 +427,7 @@ static void fx_algo(int32_t d, uint32_t sel);
 static void fx_next_part(void)
 {
     uint32_t n = fx_npages(fx_sl(fx_foc())->type);
-    if (set.novice && !FX_KICK()) {      /* (LOAF BREAKER, BEGINNER: the slot's MAIN only; MORE, MOD: EXPERT) */
+    if (NOVICE && !FX_KICK()) {      /* (LOAF BREAKER, BEGINNER: the slot's MAIN only; MORE, MOD: EXPERT) */
         ui.fx_page = 0u;
         app_say("FX", "MORE, MOD: EXPERT");
         ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -442,7 +442,7 @@ static void fx_part_turn(int32_t d)      /* (LOAF BREAKER, 0.9.2, FLEXOR: ALGORI
                                           * both ways; SELECT the slots) */
 {
     uint32_t n = fx_npages(fx_sl(fx_foc())->type);
-    if (d > 0 || set.novice) {
+    if (d > 0 || NOVICE) {
         fx_next_part();
         return;
     }
@@ -710,7 +710,7 @@ static void fx_type_turn(int32_t d)
                                           * short one, FX_EASY) */
         if (FX_KICK() && (q == FXT_REVERB || q == FXT_DELAY))
             continue;
-        if (set.novice && !FX_KICK() && !(FX_EASY >> q & 1u))
+        if (NOVICE && !FX_KICK() && !(FX_EASY >> q & 1u))
             continue;
         list[n++] = q;
     }

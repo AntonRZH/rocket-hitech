@@ -244,7 +244,7 @@ static void bk_value(int i, char *t)
 static void bk_turn(int i, int32_t d)
 {
     int dir = d > 0 ? 1 : -1;
-    if (set.novice)
+    if (NOVICE)
         return;
     if (ui.opage == 2u && i == 3) {      /* (0.9.93, FLEXOR: SEL BLK's K4 REC MODE: CLASSIC, REC as ever; BLACK KEYS, REC
                                           * as SEL, its tabs REC BLK and REC ASN in ARP) */

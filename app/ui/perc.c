@@ -70,7 +70,7 @@ static uint32_t lab_np(uint32_t v)       /* (a drum's LAB pages, MAKE's with the
 #define PP_PRESET_PAGE 10u               /* (ui.ppage of EXPERT's PRESET tab, 29 Nov 2026: pg 3, BEGINNER's page) */
 static uint32_t perc_pg(void)
 {
-    if (set.novice || ui.ppage == PP_PRESET_PAGE)
+    if (NOVICE || ui.ppage == PP_PRESET_PAGE)
         return 3u;
     if (ui.ppage < 3u)
         return ui.ppage;
@@ -113,7 +113,7 @@ static void perc_algo(int32_t d)         /* ALGORITHM: every part in turn, the s
 {
     uint32_t pg = perc_pg(), s, j, n = 0u, at = 0u;
     uint8_t ord[12];
-    if (set.novice)
+    if (NOVICE)
         return;
     for (s = 0; s < psects(); s++)
         for (j = 0; j < PSECT_NP[s]; j++) {
@@ -1246,7 +1246,7 @@ static void perc_picture(const brk_status_t *st, int32_t top)
     else
         hz_text(perc_tune_hz(ui.pvoice, v->tune), t);
     cv_text(234 - text_w(&FONT_XS, t), 4, &FONT_XS, t, C_AMB);
-    if (set.novice)                      /* (BEGINNER: the four drums, the one edited lit; stopped: key i + 1 plays it) */
+    if (NOVICE)                      /* (BEGINNER: the four drums, the one edited lit; stopped: key i + 1 plays it) */
     for (i = 0; i < NDRUMS; i++) {
         int32_t x = 4 + (int32_t)i * 59;
         int sel = i == ui.einst, hit = ui.aud_d == i && plat_ms() - ui.aud_t < 150u;

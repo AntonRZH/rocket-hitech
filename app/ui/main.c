@@ -956,7 +956,7 @@ static uint32_t home_next(uint32_t p, int32_t d)
     uint32_t k;
     for (k = 0; k < HOME_N; k++) {
         p = (p + (d > 0 ? 1u : HOME_N - 1u)) % HOME_N;
-        if (!(set.novice && p >= 2u && p <= 6u) && !(tut_on() && p >= 2u && p <= 6u))   /* (the TUTORIAL: PERFORM,
+        if (!(NOVICE && p >= 2u && p <= 6u) && !(tut_on() && p >= 2u && p <= 6u))   /* (the TUTORIAL: PERFORM,
                                           * GENERATOR, BRK SEQ) */   /* (5 Dec 2026, FLEXOR: BEGINNER PERFORM,
                                           * GENERATOR, BRK SEQ as presets; SPLIT, CHAOS, CHAOS+, SHRED: EXPERT) */
             break;
@@ -1097,7 +1097,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         ui.redraw |= RG_FOOT;        /* (the foot shows them: SEL held or locked) */
         return;
     }
-    if (k == EN_SELECT && !set.novice && (ui.page == PG_KICK || KEQ_PG || IS_KFX())) {
+    if (k == EN_SELECT && !NOVICE && (ui.page == PG_KICK || KEQ_PG || IS_KFX())) {
         if ((d > 0 && ui.ksect % KSECTS == KSECTS - 1u) || (d < 0 && ui.ksect % KSECTS == 0u)) {
             ui.einst = d > 0 ? DR_SNARE : DR_CLAP;   /* (29 Nov 2026, FLEXOR: "quand je vais tout à droite et que je
                                       * passe du dernier un cran vers la droite, ça aille en fait sur le snare ... ensuite
@@ -1116,7 +1116,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
         return;
     }
-    if (k == EN_SELECT && !set.novice && ui.page == PG_PERC) {   /* (29 Nov 2026, FLEXOR: EXPERT's drums as the KICK
+    if (k == EN_SELECT && !NOVICE && ui.page == PG_PERC) {   /* (29 Nov 2026, FLEXOR: EXPERT's drums as the KICK
                                       * menu, SELECT their sections; EDIT the next drum) */
         uint32_t sc = psect_cur();
         if ((d > 0 && sc == psects() - 1u) || (d < 0 && sc == 0u)) {   /* (past a drum's last tab, the next sound's
@@ -1141,9 +1141,9 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         return;
     }
     if (k == EN_SELECT && (ui.page == PG_KICK || ui.page == PG_PERC) &&
-        (set.novice || (ui.page == PG_KICK && !ui.kclassic) || (ui.page == PG_PERC && ui.pbig))) {   /* (BEGINNER:
+        (NOVICE || (ui.page == PG_KICK && !ui.kclassic) || (ui.page == PG_PERC && ui.pbig))) {   /* (BEGINNER:
                                       * either view, 0.230) */
-        if (!set.novice && ui.page == PG_PERC)   /* (0.264, FLEXOR: EXPERT's drums, SELECT their tabs at the top,
+        if (!NOVICE && ui.page == PG_PERC)   /* (0.264, FLEXOR: EXPERT's drums, SELECT their tabs at the top,
                                       * SNARE, HAT, CLAP round; the KICK: SEL + EDIT) */
             ui.einst = (uint8_t)(1u + (ui.einst + (d > 0 ? 0u : 1u)) % (NDRUMS - 1u));
         else
@@ -1182,7 +1182,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     }
     if (k == EN_SELECT && ui.page == PG_MIX) {   /* (0.9.2, FLEXOR: MIX, SELECT its tabs: LEVELS, SENDS, MASTER,
                                       * DYNAMICS; BEGINNER the first two) */
-        uint32_t n = set.novice ? 2u : 7u;   /* (0.9.97: FILTERS, the fifth; 5 Dec 2026: BRK MIX, the sixth, CROSS) */
+        uint32_t n = NOVICE ? 2u : 7u;   /* (0.9.97: FILTERS, the fifth; 5 Dec 2026: BRK MIX, the sixth, CROSS) */
         ui.mpage = (uint8_t)((ui.mpage % n + (d > 0 ? 1u : n - 1u)) % n);
         ui.redraw |= RG_HEAD | RG_FOOT | RG_BLOCKS;
         page_say();
@@ -1194,7 +1194,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         global_part(glo_next(d));
         return;
     }
-    if (k == EN_SELECT && ui.page == PG_OVL && !set.novice) {   /* (0.9.2, FLEXOR: OVERLAY, SELECT its tabs) */
+    if (k == EN_SELECT && ui.page == PG_OVL && !NOVICE) {   /* (0.9.2, FLEXOR: OVERLAY, SELECT its tabs) */
         uint32_t n = op_n(), o;
         for (o = 0; o < n && op_at(o) != ui.opage; o++)
             ;
@@ -1205,7 +1205,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
         return;
     }
-    if (k == EN_SELECT && PL_PAGE && !set.novice
+    if (k == EN_SELECT && PL_PAGE && !NOVICE
 #if LB_BIG
         && lb_hw_sel                     /* (the VST: its own SELECT is HOME's tabs; the FM-1's in controller mode the bar) */
 #endif
@@ -1240,7 +1240,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         else if (btn & 1u << B_SEL)
             break_turn(d);           /* (4 Dec 2026, FLEXOR: SEL + ALGORITHM the break on every page; BREAK TIME, there
                                       * where ALGORITHM alone was the break since 0.9.26, REC + ALGORITHM's now) */
-        else if (ui.page == PG_CHAOS && ui.chpg == 3u && !set.novice)
+        else if (ui.page == PG_CHAOS && ui.chpg == 3u && !NOVICE)
             poly_row_turn(d);        /* (30 Nov 2026: POLY, ALGORITHM the row, KICK SNARE HAT MIX) */
         else if (ui.page == PG_OVL && !ui.opage)
             ovl_step(d);             /* (0.9.52, FLEXOR: ARP, ALGORITHM the 16 effects in order; SEL + ALGORITHM
@@ -1411,7 +1411,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     } else if (ui.kil_focus && k == EN_K4) {   /* (3 Dec 2026: KIL held, K4: LINK TO OFF / FX1-FX4; K3 the page's,
                                       * FLEXOR: "garder le filtre dj de k3 sur les touches noires le plus souvent possible") */
         kil_link_turn(d);
-    } else if (key_tuned() >= 0 && !set.novice) {   /* a white key held: K1-K4 tune its loop (5 Dec 2026: BEGINNER,
+    } else if (key_tuned() >= 0 && !NOVICE) {   /* a white key held: K1-K4 tune its loop (5 Dec 2026: BEGINNER,
                                       * the page's knobs as if no key were held, never a blank) */
         key_knob_turn(key_tuned(), k - EN_K1, d);
     } else if (ui.pad_focus >= 0 && pad_knob_name(ui.pad_focus, k - EN_K1))   /* a pad held: K1-K4 tune it (LOAF
@@ -1569,7 +1569,7 @@ static void input(void)
         ui.btn = btn;
         return;
     }
-    if (set.tut == TUT_ASK) {            /* LOAF BREAKER (0.229): the mode asked first (tutor.c): nothing else meanwhile */
+    if (!LB_CUSTOM && set.tut == TUT_ASK) {            /* LOAF BREAKER (0.229): the mode asked first (tutor.c): nothing else meanwhile */
         int32_t d = 0;
         for (k = 0; k < NE; k++)
             d += plat_enc(k);
@@ -1613,7 +1613,7 @@ static void input(void)
                 split_key(i);
             continue;
         }
-        if (ui.page == PG_CHAOS && ui.chpg == 3u && !set.novice) {   /* (1 Dec 2026: HOME › POLY, the row's steps on /
+        if (ui.page == PG_CHAOS && ui.chpg == 3u && !NOVICE) {   /* (1 Dec 2026: HOME › POLY, the row's steps on /
                                           * off; BEGINNER: the slices) */
             if (kdn >> WK[i] & 1u)
                 poly_key(i);
@@ -2238,10 +2238,10 @@ static void input(void)
             lcd_fill(0, 44, 240, 44, C_BLACK);
     }
     if (ui.edit_hold && !(btn & 1u << B_EDIT)) {
-        if (ui.edit_hold == 1u && !set.novice && ui.einst >= DR_CLAP && ui.page == PG_PERC)
+        if (ui.edit_hold == 1u && !NOVICE && ui.einst >= DR_CLAP && ui.page == PG_PERC)
             kick_open();                 /* (LOAF BREAKER, 0.266, FLEXOR: EXPERT, EDIT goes round the sounds, KICK SNARE
                                           * HAT CLAP; SELECT the KICK's sections. After the CLAP, the KICK) */
-        else if (ui.edit_hold == 1u && (ui.page == PG_PERC || !set.novice)) {   /* (a drum: the next one; EXPERT's
+        else if (ui.edit_hold == 1u && (ui.page == PG_PERC || !NOVICE)) {   /* (a drum: the next one; EXPERT's
                                           * KICK: the SNARE; BEGINNER, SNARE HAT CLAP round, FLEXOR 0.227) */
             ui.einst = (uint8_t)(ui.page != PG_PERC ? DR_SNARE : ui.einst >= DR_CLAP ? DR_SNARE : ui.einst + 1u);
             ui.pbig = (uint8_t)!ui.kclassic;   /* (in the view the kick has) */
@@ -2400,7 +2400,7 @@ static void input(void)
         app_say("ARP KEY", ui.pad_more ? "MORE" : "MAIN");
         ui.redraw |= RG_BLOCKS;
         foot_dirty = 1u;
-    } else if (bdn & 1u << B_FX && key_tuned() >= 0 && !set.novice) {   /* FX with a key held: its knobs, loop <->
+    } else if (bdn & 1u << B_FX && key_tuned() >= 0 && !NOVICE) {   /* FX with a key held: its knobs, loop <->
                                           * slice effect (LOAF BREAKER: EXPERT's) */
         ui.key_layer ^= 1u;
         ui.key_turned = 1u;
@@ -2958,7 +2958,7 @@ static void draw_tabs(void)
                           ? "DRUMS" : ui.page == PG_GLOBAL && ui.gpage == GP_BREAK
                           ? "BREAK" : dom_name();
         x = ui.page == PG_TRACK || ui.page == PG_KICK || KEQ_PG || IS_KFX() ||
-            (ui.page == PG_OVL && !set.novice) || ui.page == PG_HSET || (ui.page == PG_PERC && !set.novice) ||
+            (ui.page == PG_OVL && !NOVICE) || ui.page == PG_HSET || (ui.page == PG_PERC && !NOVICE) ||
             (ui.page == PG_GLOBAL && ui.gpage != GP_FILL && ui.gpage != GP_BREAK) || HOME_PG(ui.page) ||
             ui.page == PG_SEQ || (ui.page == PG_GLOBAL && ui.gpage == GP_FILL) ? 2   /* (3 Dec 2026: PATTERN's
                                           * tabs, no label) */   /* (0.9.50:
@@ -2976,7 +2976,7 @@ static void draw_tabs(void)
         static const char *const HB[3] = {"PERFORM", "GENERATOR", "BRK SEQ"};   /* (5 Dec 2026, FLEXOR: BEGINNER, BRK SEQ
                                           * its presets; no SPLIT, CHAOS, CHAOS+, SHRED) */
         int32_t at = (int32_t)home_pos();
-        if (set.novice)
+        if (NOVICE)
             tabs_row(x, HB, 0, 3u, at >= 2 ? 2 : at);   /* (BRK SEQ: home_pos 7) */
         else
             tabs_row(x, HS, HE, HOME_N, at);
@@ -2984,7 +2984,7 @@ static void draw_tabs(void)
     else if (ui.page == PG_HSET)         /* (0.9.56: SYSTEM's tabs, SETTINGS lit) */
         glo_tabs(x, GLO_HSET);
     else if (ui.page == PG_OVL) {        /* (LOAF BREAKER: EXPERT, its three tabs; BEGINNER, ARP EFFECTS alone: no tab) */
-        if (!set.novice) {               /* (0.259, FLEXOR: MORE gone for now; 0.9.49 SEL KEYS; SEL WHITE and KITS
+        if (!NOVICE) {               /* (0.259, FLEXOR: MORE gone for now; 0.9.49 SEL KEYS; SEL WHITE and KITS
                                           * 0.9.50-0.9.70; 0.9.93 REC BLK, REC ASN; the names in full when they fit) */
             static const char *const OPAGE_LONG[9] = {"ARP", "BLACK", "SEL BLACK", "ASSIGN", "HOME K4", "MOTION",
                                                       "M SET", "REC BLK", "REC K"};
@@ -3020,7 +3020,7 @@ static void draw_tabs(void)
                                           * COMP's and DUCK's timing, what DUCK ducks; 0.9.97 FILTERS) */
         static const char *const MS[7] = {"LEVEL", "ROUTE", "MASTER", "DYN", "FILTER", "BRK MIX", "CROSS"};   /* (5 Dec
                                           * 2026: seven, the short names unless the long ones fit) */
-        tabs_row(x, MS, MP, set.novice ? 2u : 7u, (int32_t)ui.mpage);
+        tabs_row(x, MS, MP, NOVICE ? 2u : 7u, (int32_t)ui.mpage);
     } else if (ui.page == PG_SEQ || (ui.page == PG_GLOBAL && ui.gpage == GP_FILL)) {
         char pn[24] = "P", ps[16] = "P", bp[24];   /* LOAF BREAKER: the pattern and (3 Dec 2026, FLEXOR: "P0 + BP0") its
                                           * BRK SEQ pattern, then SELECT's tabs (seq.c pat_tab_pos) */
@@ -3029,7 +3029,7 @@ static void draw_tabs(void)
             text_cat(pn, ">");
         text_cat(ps, pn + 1);
         pl_name(set2.pl_cur % PL_WHEEL, bp);
-        if (!set.novice) {               /* (BEGINNER: no BRK SEQ, the pattern alone) */
+        if (!NOVICE) {               /* (BEGINNER: no BRK SEQ, the pattern alone) */
             text_cat(pn, "+");
             text_cat(pn, bp);
             text_cat(ps, set2.pl_cur % PL_WHEEL < PL_PATS ? "+" : "+PRE");   /* (no room: a preset's name left out) */
@@ -3092,7 +3092,7 @@ static void draw_tabs(void)
         }
         if (x + text_w(&FONT_T, part) + 16 > 236)
             part[0] = 0;
-    } else if (set.novice) {             /* SOUNDS: the drum (BEGINNER: KICK first, SELECT round them) */
+    } else if (NOVICE) {             /* SOUNDS: the drum (BEGINNER: KICK first, SELECT round them) */
         for (i = 0; i < NDRUMS; i++)
             x = tab(x, DRUM_TAG[i], i == ui.einst);
         sel_hint = 1;
@@ -3241,7 +3241,7 @@ static float foot_norm(int i)            /* the page's knob i, 0..1, or -1 (no g
     }
     if (ui.page == PG_GEN)
         return i == 0 ? set.gen.complexity : i == 1 ? set.gen.anchor : i == 2 ? set.gen.roll : set.gen.fill;
-    if (ui.page == PG_CHAOS && ui.chpg == 3u && set.novice && (i == 1 || i == 2)) {   /* (BEGINNER's BRK SEQ: HOME's
+    if (ui.page == PG_CHAOS && ui.chpg == 3u && NOVICE && (i == 1 || i == 2)) {   /* (BEGINNER's BRK SEQ: HOME's
                                           * two filters) */
         foot_bip = 1u;
         return sk_norm(i == 1 ? SK_BFLT : 18u, 0);
@@ -3363,12 +3363,12 @@ static const char *knob_name(int i)
             name = "HH / OH";            /* (0.9.97: the hat's step closed or open) */
         if (!ui.note_key && i == 1)
             name = sl_kick(ui.seq_lane) ? "KICK" : "SOUND";
-        if (set.novice)              /* (LOAF BREAKER: BEGINNER, no step menu) */
+        if (NOVICE)              /* (LOAF BREAKER: BEGINNER, no step menu) */
             name = KN_LANE[0][i];
-        if (set.novice && i == 1)
+        if (NOVICE && i == 1)
             name = sl_kick(ui.seq_lane) ? "KICK" : "SOUND";
     }
-    if (ui.page == PG_GLOBAL && !ui.gpage && i == 2 && !set.novice)
+    if (ui.page == PG_GLOBAL && !ui.gpage && i == 2 && !NOVICE)
         name = "METER";              /* (LOAF BREAKER, 0.213: SYSTEM › MIDI K3, EXPERT only) */
     return name ? name : "";
 }
@@ -3473,7 +3473,7 @@ static void draw_foot(const brk_status_t *st)
     for (i = 0; i < 4u; i++) {
         const char *name = knob_name((int)i);
         fc_ctx = (uint8_t)(ui.sel_foot == 2u && reck_fn(i) ? 3u : ui.sel_foot == 1u ? 2u :
-                           (ui.shown >= 100 && !set.novice) || (ui.x2_focus && i == 0u) || ui.kil_focus ||
+                           (ui.shown >= 100 && !NOVICE) || (ui.x2_focus && i == 0u) || ui.kil_focus ||
                            (foot_pad() >= 0 && pad_knob_name(foot_pad(), (int)i)) ? 1u : 0u);
         if (!fc_ctx && ui.page == PG_GLOBAL && ui.gpage == 2u && i == 2u && !ui.sel_foot)
             fc_ctx = 3u;                 /* (3 Dec 2026, FLEXOR: SETUP's K3 MODE stands out, framed in the bright colour) */
@@ -3496,7 +3496,7 @@ static void draw_foot(const brk_status_t *st)
             foot_card(i, SK_NAME[selk_fn(i)], C_AMB, t, sk_norm(selk_fn(i), 0), 0);
             continue;
         }
-        if (ui.shown >= 100 && !set.novice) {   /* (5 Dec 2026: BEGINNER, a key held: the page's knobs, not blanks) */           /* a white key held: its loop, or its slice's effect */
+        if (ui.shown >= 100 && !NOVICE) {   /* (5 Dec 2026: BEGINNER, a key held: the page's knobs, not blanks) */           /* a white key held: its loop, or its slice's effect */
             if (ui.key_layer)
                 slx_knob_value(ui.shown - 100, (int)i, t);
             else
@@ -3743,7 +3743,7 @@ void app_frame(void)
     pbp_poll();                          /* (3 Dec 2026: the pattern come in, its BRK SEQ pattern) */
     {                                    /* (7 Dec 2026: the header's BRK SEQ pattern, redrawn when it changes) */
         static uint32_t hsig = 0xFFFFFFFFu;
-        uint32_t s = set2.pl_cur | (uint32_t)pl_next << 8 | (uint32_t)poly_heard() << 16 | (uint32_t)set.novice << 17 |
+        uint32_t s = set2.pl_cur | (uint32_t)pl_next << 8 | (uint32_t)poly_heard() << 16 | (uint32_t)NOVICE << 17 |
                      (uint32_t)(ch_run + 1) << 18 | (uint32_t)(ch_pend + 1) << 22 | (uint32_t)(bch_run + 1) << 26 | (uint32_t)(bch_pend + 1) << 29;
         if (s != hsig) {
             hsig = s;
@@ -3813,7 +3813,7 @@ void app_frame(void)
             return;
         }
     }
-    if (set.tut == TUT_ASK && !ui.lobo_t) {   /* LOAF BREAKER (0.229): the mode asked, after the start screen (0.236:
+    if (!LB_CUSTOM && set.tut == TUT_ASK && !ui.lobo_t) {   /* LOAF BREAKER (0.229): the mode asked, after the start screen (0.236:
                                           * and after RESET ALL's own screen) */
         ask_draw();
         return;
@@ -3934,7 +3934,7 @@ void app_frame(void)
             ui.lobo_t = 0u;
             lcd_fill(0, 0, 240, 240, C_BLACK);
             ui.redraw = RG_ALL;
-            if (set.tut == TUT_ASK) {    /* (LOAF BREAKER, 0.236, FLEXOR: RESET ALL as a first start: the screen state as
+            if (!LB_CUSTOM && set.tut == TUT_ASK) {    /* (LOAF BREAKER, 0.236, FLEXOR: RESET ALL as a first start: the screen state as
                                           * at power-on, the start screen, then the mode asked) */
                 memset(&ui, 0, sizeof ui);
                 keasy_pg = 0u;
@@ -4460,7 +4460,7 @@ static int ed_kpart(uint32_t p)          /* (kick_part_set's KICK menu, no messa
 static int ed_enter(ed_ctx_t *c, uint32_t snd, uint32_t part)
 {
     c->page = ui.page; c->kpage = ui.kpage; c->klayer = ui.klayer; c->kks = ui.kks; c->keq = ui.keq_part;
-    c->novice = set.novice; c->pvoice = ui.pvoice; c->ppage = ui.ppage; c->ksect = ui.ksect;
+    c->novice = NOVICE; c->pvoice = ui.pvoice; c->ppage = ui.ppage; c->ksect = ui.ksect;
     c->kpos = ui.kpos[ui.ksect % KSECTS];
     c->fxf = ui.fx_focus; c->fxp = ui.fx_page; c->fxm = ui.fx_main;
     set.novice = 0u;
@@ -4662,7 +4662,7 @@ static void ed_seq(uint32_t code)
     o[k++] = (uint8_t)(set.kslot % KICK_MEMS);
     for (d = 0; d < 3u; d++)
         o[k++] = (uint8_t)*perc_slot(d);
-    o[k++] = (uint8_t)set.novice;
+    o[k++] = (uint8_t)NOVICE;
     o[k++] = (uint8_t)grp_changed();
     o[k++] = (uint8_t)(pat_next >= 0 ? pat_next : 0xFF);
     for (d = 0; d < NDRUMS; d++)
@@ -4686,7 +4686,7 @@ static void ed_seq(uint32_t code)
 static int ed_step(const uint8_t *u)
 {
     uint8_t lane = ui.seq_lane, step = ui.seq_step, nk = ui.note_key, nt = ui.note_turned, sb = ui.seq_brk;
-    uint8_t nov = set.novice;
+    uint8_t nov = NOVICE;
     uint32_t op = u[0], dr = u[1] % NDRUMS, at = u[2], kn = u[3] & 3u;
     int32_t d = (int8_t)u[4];
     int ok = 1;
@@ -4776,7 +4776,7 @@ static uint32_t edx_status(uint8_t *o, const uint8_t *u, uint32_t len)
     o[k++] = (uint8_t)(total >> 8);
     o[k++] = (uint8_t)(int8_t)(din > 127 ? 127 : din);
     o[k++] = (uint8_t)(set.kslot % KICK_MEMS);
-    o[k++] = set.novice;
+    o[k++] = NOVICE;
     o[k++] = (uint8_t)((set_dirty ? 1u : 0u) | (grp_changed() ? 2u : 0u));
     o[k++] = (uint8_t)(set.bkeys.bk[BK_BHALF] & 1u);
     o[k++] = set.wstyle;
@@ -4807,7 +4807,7 @@ typedef struct { uint8_t page, mpage, tpage, gpage, opage, bk, fxf, fxp, fxm, tr
 static int edx_page(const uint8_t *u, uint32_t len, uint8_t *o, uint32_t *n)
 {
     edx_ctx_t c = {ui.page, ui.mpage, ui.tpage, ui.gpage, ui.opage, ui.bk_sel, ui.fx_focus, ui.fx_page, ui.fx_main,
-                   ui.trk_cur, set.novice, ui.chpg, ui.sppg, ui.spgrid};
+                   ui.trk_cur, NOVICE, ui.chpg, ui.sppg, ui.spgrid};
     uint32_t pg = u[1], a = u[2], b = u[3], k = 0u, i;
     int32_t d = len >= 6u ? (int8_t)u[5] : 0;
     int ok = 1;
@@ -5065,7 +5065,7 @@ static uint32_t edx_model(uint8_t *o)
     brk_status(&st);
     o[0] = 9u;
     o[1] = ui.page;
-    o[2] = set.novice;
+    o[2] = NOVICE;
     ed_str(o + 3, dom_name(), 8u);
     o[EXM_NT + 1u] = 255u;
     for (i = 0; i < 4u; i++) {           /* (the KICK and drums' own cards: the page's knobs) */

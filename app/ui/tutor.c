@@ -52,7 +52,7 @@ static const struct {
 #define TUT_DONE 0xFEu
 #define TUT_WAIT 5000u                   /* (FLEXOR: a step done with a result to hear, 5 s before the next) */
 static uint32_t tut_ok;                  /* (a step done: when, |1; 0: none) */
-static int tut_on(void) { return set.tut >= 1u && set.tut <= TUT_N; }
+static int tut_on(void) { return !LB_CUSTOM && set.tut >= 1u && set.tut <= TUT_N; }   /* (the CUSTOM: none) */
 /* what the steps watch (common.c's counters, counted where it happens: main.c, seq.c), against the step's start */
 static struct {
     uint32_t wk, padm, padn, kturn, sk4, lane, saves, home, kpre, t, fx, ovlk;
@@ -120,7 +120,7 @@ static void ask_pick(uint32_t c)
 {
     set.novice = c < 2u ? 1u : 0u;
     set.tut = TUT_DONE;
-    if (set.novice)
+    if (NOVICE)
         novice_lengths();
     if (c == 1u)                         /* (0.250, FLEXOR: a first start, BEGINNER: AUTO SAVE on; the TUTORIAL: off
                                           * while it runs, on after it; EXPERT: as it was) */
@@ -299,7 +299,7 @@ static const char *tut_away(uint32_t c, uint16_t *btn)
             *btn = 1u << B_EDIT;
             return "PRESS EDIT: BACK TO THE KICK";
         }
-        if (set.novice && c != TC_PRESETS && c != TC_KEYS4 && keasy_pg != (c == TC_TAIL ? KEP_SHAPE : KEP_KICK)) {
+        if (NOVICE && c != TC_PRESETS && c != TC_KEYS4 && keasy_pg != (c == TC_TAIL ? KEP_SHAPE : KEP_KICK)) {
             *btn = 1u << B_EDIT;
             return c == TC_TAIL ? "PRESS EDIT: THE SHAPE TAB" : "PRESS EDIT: THE KICK TAB";
         }

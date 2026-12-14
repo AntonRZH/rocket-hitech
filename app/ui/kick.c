@@ -398,14 +398,14 @@ static void kick_part_set(uint32_t p);
 #define KP_ADV ((1u << 2) | (1u << 4) | (1u << 5) | (1u << 6) | (1u << 8) | (1u << 9) | \
                 (1u << 12) | (1u << 14) | (1u << 16) | (1u << 17) | (1u << 19) | (1u << 20) | (1u << 22) | (1u << 23) | \
                 (1u << 24) | (1u << 25) | (1u << 26) | (1u << 29) | (1u << 31))   /* (LAB: TAIL +, TOOLS) */
-static int kp_hidden(uint32_t p) { return set.novice && p < 32u && (KP_ADV >> p & 1u); }
+static int kp_hidden(uint32_t p) { return NOVICE && p < 32u && (KP_ADV >> p & 1u); }
 /* LOAF BREAKER (FLEXOR, 11 Nov 2026): BEGINNER's KICK, on OUT's part: 0.223 one page; 0.228 two; 0.229 three, FLEXOR's
  * eight picked on a checklist and MIX: KICK K1 PRESET (the built-in kicks), K2 DISTO, K3 SUB DRIVE (the SUB layer's DRIVE
  * effect, its GAIN: OFF at the left), K4 DRIVE (the kick's INTENSITY); SHAPE K1 P DROP (SYNTH's DROP), K2 DROP TIME
  * (SYNTH's TIME), K3 TAIL (the SUB's decay), K4 TAIL MODE (the LAB's: CLASSIC, CLEAN); MIX the four layers' levels, SUB,
  * PUNCH, GRIT, CLICK. EDIT again and ALGORITHM go round them (EXPERT: the menu) */
 #define KP_PART_OUT 10u                  /* (OUT's part, BODY's last) */
-static int kick_easy(void) { return set.novice && ui.page == PG_KICK && ui.kpage == KP_OUT; }
+static int kick_easy(void) { return NOVICE && ui.page == PG_KICK && ui.kpage == KP_OUT; }
 enum { KE_PRESET, KE_DISTO, KE_SUBDRV, KE_DRIVE, KE_DROP, KE_DTIME, KE_TAIL, KE_TMODE, KE_LSUB, KE_LPUNCH, KE_LGRIT,
        KE_LCLICK, KE_PREL, KE_PREM, KE_PREH, KE_XSUB, KE_EQL, KE_EQM, KE_EQH, KE_EQLV, KE_SCREAM, KE_DPDRV, KE_DPTYPE,
        KE_WRECK, KE_TUNE, KE_PUNCH, KE_RUMBLE, KE_REVB, KE_N };   /* (KE_SCREAM ..: 5 Dec 2026, FLEXOR: "plus d'options
@@ -443,7 +443,7 @@ static uint32_t ke(int i) { return KEASY[keasy_pg % KE_PAGES][i & 3]; }
 static void kick_open(void)              /* the KICK menu, at its section's part */
 {
     uint32_t s = ui.ksect % KSECTS;
-    if (set.novice) {                    /* (BEGINNER: its two pages, OUT's part; from another page, the first) */
+    if (NOVICE) {                    /* (BEGINNER: its two pages, OUT's part; from another page, the first) */
         if (ui.page != PG_KICK)
             keasy_pg = 0u;
         kick_part_set(KP_PART_OUT);
@@ -455,7 +455,7 @@ static void kick_open(void)              /* the KICK menu, at its section's part
 }
 static void kick_sect_next(void)         /* EDIT on the KICK menu */
 {
-    if (set.novice) {                    /* (BEGINNER: KICK, SHAPE, MIX) */
+    if (NOVICE) {                    /* (BEGINNER: KICK, SHAPE, MIX) */
         keasy_pg = (uint8_t)((keasy_pg + 1u) % KE_PAGES);
         kick_part_set(KP_PART_OUT);
         app_say("KICK", KE_PAGE[keasy_pg % KE_PAGES]);
@@ -473,7 +473,7 @@ static void kick_sect_turn(int32_t d)    /* LOAF BREAKER (0.264, FLEXOR): SELECT
 static void kick_sect_step(int32_t d)    /* ALGORITHM on it: the tabs at the bottom, its parts */
 {
     uint32_t s = ui.ksect % KSECTS, n = KSECT_N[s], k;
-    if (set.novice) {                    /* (BEGINNER: KICK, SHAPE, MIX, either way; 0.264) */
+    if (NOVICE) {                    /* (BEGINNER: KICK, SHAPE, MIX, either way; 0.264) */
         keasy_pg = (uint8_t)((keasy_pg + (d > 0 ? 1u : KE_PAGES - 1u)) % KE_PAGES);
         kick_part_set(KP_PART_OUT);
         app_say("KICK", KE_PAGE[keasy_pg % KE_PAGES]);
@@ -2469,7 +2469,7 @@ static void kick_picture(int32_t top)
                                           * dim); the tabs' letters if they fit, else smaller */
         uint32_t j;
         int32_t cx = 4, y = KV_BOT + 6;
-        if (set.novice) {                /* (BEGINNER: its pages, KICK, SHAPE, MIX, as tabs; EDIT the next) */
+        if (NOVICE) {                /* (BEGINNER: its pages, KICK, SHAPE, MIX, as tabs; EDIT the next) */
             for (j = 0; j < KE_PAGES; j++) {   /* (seven since 5 Dec 2026: SCULPT, EQ, DIST, TONE) */
                 int32_t x = cx + (int32_t)j * 33;
                 cv_rect(x, y, 32, 15, j == keasy_pg ? C_HI : C_DIM);

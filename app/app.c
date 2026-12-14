@@ -1352,7 +1352,7 @@ static uint32_t nbk(void) { return 11u; }   /* (0.9.93: the eleven, REC no longe
 #define RL_RSV 32u
 #define RL_TAG 0xB0u
 static uint32_t rl_ok(void) { return (kx2.rsv[RL_RSV] & 0xF0u) == RL_TAG; }
-static uint32_t rec_bk(void) { return !set.novice && rl_ok() && (kx2.rsv[RL_RSV] & 1u); }
+static uint32_t rec_bk(void) { return !NOVICE && rl_ok() && (kx2.rsv[RL_RSV] & 1u); }
 static uint8_t *rl_at(uint32_t i)        /* (i 0..14: the keys', then the knobs'; tagged first) */
 {
     if (!rl_ok()) {
@@ -1813,7 +1813,7 @@ static void fx_apply(void)
 {
     uint32_t k;
     brk_fx_t f = set.fx;
-    if (set.novice)                      /* (LOAF BREAKER, 0.229: BEGINNER's chain two slots, the others muted) */
+    if (NOVICE)                      /* (LOAF BREAKER, 0.229: BEGINNER's chain two slots, the others muted) */
         for (k = 2u; k < BRK_FX_SLOTS; k++)
             f.slot[k].on = 0u;
     kil_linked = kil_link_now();

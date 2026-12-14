@@ -556,7 +556,7 @@ enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_KICK, PG_MIX, PG_SEQ, PG_PERC, PG_T
                                           * (chpg 3) PATTERN's on 3 Dec 2026, HOME's last tab again on 4 Dec, FLEXOR) */   /* (HOME's parts: PERFORM, GENERATOR, SPLIT) */
 #define PL_PAGE (ui.page == PG_CHAOS && ui.chpg == 3u)   /* (HOME's BRK SEQ: the wave 20 rows,
                                          * the grid to 205, the cards alone from 206 as SEQ's) */
-#define BK_PAGE (ui.page == PG_OVL && (ui.opage == 1u || ui.opage == 2u || ui.opage == 7u) && !set.novice)   /* (4 Dec 2026,
+#define BK_PAGE (ui.page == PG_OVL && (ui.opage == 1u || ui.opage == 2u || ui.opage == 7u) && !NOVICE)   /* (4 Dec 2026,
                                          * FLEXOR: the black keys' pages, BLACK, SEL BLK, REC BLK, laid out as BRK SEQ: the
                                          * keys and every function at once) */
 #define TALL_PAGE (PL_PAGE || BK_PAGE)
@@ -751,7 +751,7 @@ static struct {
 } ui;
 /* the white keys play slices (or, on the SEQ, KICK and SNARE / HAT pages, steps) */
 static void page_say(void);              /* the header: the page's button and part, as its tabs (main.c) */
-#define SEQ_BRK (ui.seq_brk && !set.novice)
+#define SEQ_BRK (ui.seq_brk && !NOVICE)
 #if LB_BIG
 static uint8_t lb_ctl_slices;            /* (0.9.80, the VST: the FM-1 playing it, its white keys the slices on SEQ too,
                                           * as on HOME, FLEXOR: "ne pas commander les pas du séquenceur de la VST en mode
@@ -762,7 +762,7 @@ static uint8_t lb_ctl_slices;            /* (0.9.80, the VST: the FM-1 playing i
 #endif
 #define SV_STEP 3u                       /* (SEQ's STEP view, seq.c: the white keys the slices there) */
 static int slices_page(void) { return (ui.page != PG_SEQ || SEQ_BRK || !LB_SEQ_KEYS || ui.seqv == SV_STEP) && ui.page != PG_OVL &&
-                                         !(ui.page == PG_CHAOS && ui.chpg == 3u && !set.novice) &&
+                                         !(ui.page == PG_CHAOS && ui.chpg == 3u && !NOVICE) &&
                                          !(ui.page == PG_SPLIT && ui.spgrid && !ui.sppg) &&   /* (8 Dec 2026: the GRID) */   /* (1 Dec 2026: POLY, its
                                           * steps; BEGINNER's presets: the slices) */
                                          !(ui.page == PG_GLOBAL && (ui.gpage == 3u || !ui.gpage)); }   /* (0.9.81: MIDI, the keys tap) */   /* (GLO EFFECTS: keys 1-8) */   /* (ARP: overlays) */

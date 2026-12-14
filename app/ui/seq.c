@@ -570,7 +570,7 @@ static void lane_knob(int i, int32_t d)
     static const char *const NAME[4] = {"FILL", "SOUND", "LANE", "LENGTH"};
     uint32_t m = sl_get(pat_now(), ui.seq_lane), n = 0u, k;
     char t[16];
-    if (set.novice && ui.note_key) {
+    if (NOVICE && ui.note_key) {
         easy_no("STEP SETTINGS");        /* (BEGINNER: no step menu) */
         return;
     }                                    /* (5 Dec 2026: BEGINNER's drum lanes their LENGTH too, 16 / 32 / 64: 0.227's
