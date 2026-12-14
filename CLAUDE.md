@@ -34,6 +34,16 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   public"): vst/ the one VST as before 7 Dec 2026 (vstx.html, vstx_img/ and the VST entry's tabs gone). The VST gets a
   second mode, X, VST-X's window over the firmware's core (the VST's CLAUDE.md), "pour pouvoir éditer mes kicks comme sur
   la VSTX, mais sans avoir les menus de la FM1".
+- **CUSTOM** (14 Dec 2026, FLEXOR: "si je te dis publie tout et fais-moi une custom ... tu me sors un fichier que
+  j'installerai sur ma machine avec des breaks personnalisés ... si je te redis custom et que je te dis pas que j'ai
+  envie de changer les breaks, eh ben tu remets les mêmes breaks que sur le custom d'avant"): on "custom", after the
+  release (or alone), a PERSO build of the released commit with FLEXOR's own built-in breaks instead of the site's:
+  the branch `perso/custom` = the release's commit + one commit changing breaks/breaks.txt's `*` marks to his list (the
+  same order, BPM sorted as ever; within the 400 KB bank and the flash: check ./build.sh's image line), pushed (force:
+  the branch is rebuilt each time) -> the draft "LOAF BREAKER PERSO CUSTOM", its .fwsc's link given (the site's atelier/
+  installs it). His list lives in breaks/CUSTOM.txt on dev (one breaks.txt path a line, as breaks.txt names them):
+  not chosen yet (14 Dec 2026, "les breaks sont à déterminer"): ask him for them the first time; then the same list
+  every time until he says to change it. Never on loaf, the site or the VST.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its
