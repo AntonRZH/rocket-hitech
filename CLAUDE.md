@@ -76,6 +76,11 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   perso/custom: tools/custom_commit.py SPLASH SFX VINYL (lb_custom.h's switches, breaks.txt's marks from CUSTOM.txt;
   VINYL put back the same day, FLEXOR: "remet le disque de vinyl break": 574,724 B, ~6.8 KB left).
   tests/custom_break.sh and break_order.sh count the built-in breaks from breaks.txt (they assumed five).
+  The atelier serves the latest (14 Dec 2026, FLEXOR: "pouvoir télécharger le dernier build custom depuis la page
+  atelier"): loaf.yml, PERSO custom, force-pushes the branch `custom-build` (one commit: loaf-breaker-custom.fwsc and
+  custom.json, version / file / commit / date; no release, so the hub never sees it); atelier.js `atCustomInfo` reads it
+  at the branch's commit (api.github.com, else by name) from raw.githubusercontent.com: CHARGER POUR INSTALLER (into
+  atTake) and TÉLÉCHARGER LE .FWSC. The file is public by its URL (the repository is), linked from the atelier alone.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its
