@@ -1,0 +1,49 @@
+# LOAF BREAKER (14 Dec 2026, FLEXOR: "il peut y en avoir qu'un seul latché à la fois"): X2, X4 and TRI latched, one on
+# at a time: latching one on turns off the other latched ones (their LATCH kept); one held without LATCH leaves the
+# latched one on. FLEXOR LAYOUT (the simulator's start): key 6 TRI, 7 X4, 8 X2.
+#   app/build/host/loaf-breaker_host tests/scenarios/x2solo.txt app/build/scenarios
+wait 4200
+tapkey b7
+wait 100
+expect kx2on 1
+tapkey b6
+wait 100
+expect kx2on 2
+tapkey b5
+wait 100
+expect kx2on 4
+tapkey b7
+wait 100
+expect kx2on 1
+tapkey b7
+wait 100
+expect kx2on 0
+# X4's LATCH off (K1 left while held; its press latched it on first, then off when let go); X2 latched on again: X4
+# held adds to it; let go, X2 alone again
+key b6 down
+wait 100
+turn K1 -1 10
+wait 100
+key b6 up
+wait 100
+expect kx2on 0
+tapkey b7
+wait 100
+expect kx2on 1
+key b6 down
+wait 100
+expect kx2on 3
+key b6 up
+wait 100
+expect kx2on 1
+# X4's LATCH back on by K1 while held: X4 latched on, X2 off
+key b6 down
+wait 100
+turn K1 1 10
+wait 100
+key b6 up
+wait 100
+expect kx2on 2
+tapkey b6
+wait 100
+expect kx2on 0

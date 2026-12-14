@@ -2752,6 +2752,13 @@ static volatile uint8_t kick_x2;         /* LOAF BREAKER (0.9.48, FLEXOR): bit 0
                                           * kicks in 8th-note triplets (three a beat, from the next beat) instead */
 static volatile uint8_t kick_ovl;        /* (0.9.55, FLEXOR: the same three as ARP effects, KICK X2 X4 TRI: their bits, ovl.c's
                                           * ovl_push; the render takes kick_x2 | kick_ovl) */
+/* (14 Dec 2026, FLEXOR: "il peut y en avoir qu'un seul latché à la fois"): X2, X4 or TRI latched on turns off the other
+ * two that were latched on (their LATCH setting kept, as if the keys were swapped); one held without LATCH untouched */
+static void x2_solo(uint32_t q)
+{
+    uint32_t lat = ~(uint32_t)set.half_mt_off >> 3 & 7u;   /* (half_mt_off bits 3-5: LATCH OFF) */
+    kick_x2 = (uint8_t)(kick_x2 & ~(lat & ~(1u << q)));
+}
 /* (2 Dec 2026, FLEXOR: "quand je met des paramètres en on ou en off genre kill kick etc, quand je sauvegarde et que je
  * rallume la machine le kick ou les drums se sont unmute"): the black keys' latched switches kept with SAVE (set2.sw)
  * and as they were at power-on: KIL, KBR, X2 X4 TRI (each with its LATCH on: one held is never kept), the drums KDR

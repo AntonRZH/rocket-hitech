@@ -1383,8 +1383,10 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     else if (ui.x2_focus && k == EN_K1) {   /* (0.9.48: X2 held, K1: its LATCH, right on, left off; 0.9.55 X4, TRI) */
         uint8_t lb = (uint8_t)(8u << ((ui.x2_focus - 1u) % 3u));
         set.half_mt_off = (uint8_t)(d > 0 ? set.half_mt_off & ~lb : set.half_mt_off | lb);
-        if (d > 0)
+        if (d > 0) {
             kick_x2 = (uint8_t)(kick_x2 | 1u << ((ui.x2_focus - 1u) % 3u));
+            x2_solo((ui.x2_focus - 1u) % 3u);
+        }
         set_dirty = 1u;
         app_say(ui.x2_focus == 1u ? "X2 LATCH" : ui.x2_focus == 2u ? "X4 LATCH" : "TRI LATCH", d > 0 ? "ON" : "OFF");
         ui.redraw |= RG_FOOT;
@@ -2048,6 +2050,8 @@ static void input(void)
                                           * refused it) */
                 ui.x2_focus = (uint8_t)(q + 1u);
                 kick_x2 = set.half_mt_off & LB[q] ? (uint8_t)(kick_x2 | b) : (uint8_t)(kick_x2 ^ b);
+                if (kick_x2 & b && !(set.half_mt_off & LB[q]))
+                    x2_solo(q);          /* (14 Dec 2026: one of the three latched at a time) */
                 if (!(set.half_mt_off & LB[q]))
                     set_dirty = 1u;      /* (2 Dec 2026: latched, kept with SAVE, set2.sw) */
                 app_say(N[q], kick_x2 & b ? (set.half_mt_off & LB[q] ? "ON (HELD)" : "ON (LATCHED)") : "OFF");

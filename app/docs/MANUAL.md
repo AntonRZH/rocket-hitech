@@ -547,6 +547,9 @@ LATCH ON: a press turns it on, the next off. Off: on only while held.
 | X2 | The kicks doubled: a kick on every odd step of a bar with kicks | LATCH (ON to start) | | | |
 | X4 | A kick on every step of a bar with kicks | LATCH | | | |
 | TRI | The kicks in 8th-note triplets from the next beat | LATCH | | | |
+
+X2, X4 and TRI latched: one on at a time. Latching one on turns off the other latched one (its LATCH stays as set);
+one held without LATCH plays over the latched one and leaves it on.
 | DST | The kick's DISTO off / on (its amount kept) | DISTO | | | |
 | DRV | The kick's DRIVE off / on | DRIVE | | | |
 | SUB | The SUB layer's effect off / on | | | | |
