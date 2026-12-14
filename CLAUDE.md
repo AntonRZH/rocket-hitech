@@ -63,7 +63,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   (loaf.yml, lb_custom.h at 1): tests/scenarios/custom.txt alone, no Studio / kit / IMPORT tests. FLEXOR's choosing
   page: https://claude.ai/artifact/8GoxJ1sTWrnLWschKcswGR (store `custom/choix`: names, breaks (breaks.txt paths), back,
   cut (functions to put back / take out), free), the slot gauge, every function's room (measured or estimated), every
-  break heard; rebuild its data (scratchpad gen_breaks.py, data.json) when the library or the sizes change.
+  break heard; rebuild its data (scratchpad gen_breaks.py, data.json) when the library or the sizes change. His first choice (14 Dec 2026): breaks/CUSTOM.txt's nine, the
+  splash put back (lb_custom.h `LB_CUSTOM_SPLASH` 1 on perso/custom: a function put back is such a switch, 0 on dev):
+  572,840 B, ~8.7 KB left. The atelier/ installs it (its family FM-1_2623, checked), its draft "LOAF BREAKER PERSO custom".
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its

@@ -241,6 +241,8 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <li><strong>Une branche à toi</strong> : pousse-la en <code>perso/un-nom</code> (ou Actions › LOAF BREAKER › Run
       workflow sur ta branche) : un brouillon « LOAF BREAKER PERSO un-nom » arrive dans
       <a data-at="/releases" target="_blank" rel="noopener">Releases</a>.</li>
+    <li><strong>Ta CUSTOM</strong> : <a data-at="/releases" target="_blank" rel="noopener">Releases</a>, le brouillon
+      « LOAF BREAKER PERSO custom » (connecté à GitHub), fichier loaf-breaker-A.B.C-custom.fwsc.</li>
     <li><strong>Une ancienne version</strong> : <a data-at="/releases" target="_blank" rel="noopener">Releases</a>,
       loaf-breaker-A.B.C.fwsc.</li>
   </ul>"""

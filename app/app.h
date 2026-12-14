@@ -25,7 +25,7 @@
 void app_splash(void);
 #define CH_RESET_TURNS 15u              /* GLOUPI BREAKS: RESET ALL wants K4 turned 15 times (CHOPPAH: 2) */
 #define CH_RESET_TEXT "15"
-#define CH_LOGO (!LB_CUSTOM)             /* LOAF BREAKER: its picture on the splash, 1.5 s (splash_data.h), its
+#define CH_LOGO (!LB_CUSTOM || LB_CUSTOM_SPLASH)             /* LOAF BREAKER: its picture on the splash, 1.5 s (splash_data.h), its
                                           * lettering on the start screen (the splash's last rows since 29 Nov 2026:
                                           * title_data.h's 6.2 KB gone; the CUSTOM: words, screen.c txt_logo) */
 #define APP_PALETTE 3u                   /* gfx.c's red (GLOUPI BREAKS; CHOPPAH: 1u, amber) */

@@ -8,3 +8,6 @@
 #ifndef LB_CUSTOM
 #define LB_CUSTOM 0
 #endif
+#ifndef LB_CUSTOM_SPLASH                 /* (the CUSTOM with the start picture kept: FLEXOR, 14 Dec 2026, on his choosing page) */
+#define LB_CUSTOM_SPLASH 0
+#endif
