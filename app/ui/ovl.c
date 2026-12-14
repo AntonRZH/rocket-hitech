@@ -156,7 +156,8 @@ static void bk_custom_of(void)           /* a preset edited: CUSTOM, its copy (0
 #define BKG_NONE 0xFFu
 static const uint8_t BK_GRID[5][10] = {
     {0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 9u},
-    {10u, BKF_KBR, BKF_BTM, BKF_ARP, BKF_CHS, BKF_SPL, BKF_BRC, BKF_PLY, BKF_MOT, BKG_OWN},
+    {10u, BKF_KBR, BKF_BTM, BKF_ARP, BKF_CHS, BKF_SPL, BKF_BRC, BKF_PLY, LB_CUSTOM ? BKG_NONE : BKF_MOT, BKG_OWN},   /* (CUSTOM: no MOTION) */
+   
     {BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKF_DST, BKF_DRV, BKF_SUB, BKF_SDR, BKF_XSB, BKF_PEQ},
     {BKF_HRM, BKF_SCR, BKF_SCK, BKF_DPL, BKF_WRK, BKG_NONE, BKF_DEN, BKF_PNC, BKF_GRT, BKF_CLK},   /* (MBD's place empty:
                                           * MB DRIVE out on 9 Dec 2026, FLEXOR: "enlève le mb drive") */
@@ -442,11 +443,11 @@ static void draw_mset(void);
 static void ovl_value(int i, char *t)
 {
     t[0] = 0;
-    if (ui.opage == 6u) {
+    if (!LB_CUSTOM && ui.opage == 6u) {
         ms_value(i, t);
         return;
     }
-    if (ui.opage == 5u) {
+    if (!LB_CUSTOM && ui.opage == 5u) {
         mo_value(i, t);
         return;
     }
@@ -484,11 +485,11 @@ static void ovl_value(int i, char *t)
 static void ovl_turn(int i, int32_t d)
 {
     char t[16];
-    if (ui.opage == 6u) {
+    if (!LB_CUSTOM && ui.opage == 6u) {
         ms_turn(i, d);
         return;
     }
-    if (ui.opage == 5u) {
+    if (!LB_CUSTOM && ui.opage == 5u) {
         mo_turn(i, d);
         return;
     }
@@ -540,11 +541,11 @@ static void draw_ovl(void)
 {
     uint32_t band, i, on = ovl_sounding() | ovl_held | ovl_latched | ovl_pad_bits();
     char t[4];
-    if (ui.opage == 6u) {                /* (0.9.86: M SET) */
+    if (!LB_CUSTOM && ui.opage == 6u) {   /* (0.9.86: M SET) */
         draw_mset();
         return;
     }
-    if (ui.opage == 5u) {                /* (0.9.85: MOTION) */
+    if (!LB_CUSTOM && ui.opage == 5u) {   /* (0.9.85: MOTION) */
         draw_motion();
         return;
     }

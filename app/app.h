@@ -6,6 +6,7 @@
 #include "brk.h"
 #include "brk_fx.h"
 
+#include "lb_custom.h"                 /* (LB_CUSTOM: 1 on the branch perso/custom alone) */
 #define APP_NAME "LOAF BREAKER"     /* LOAF BREAKER (was GLOUPI BREAKS): the name on the platform's screens */
 #define APP_TAGLINE "AMEN CHOPPER"
 #define APP_SPLASH_RGB RGB(255, 132, 112)   /* GLOUPI BREAKS red (gfx.c RED's brightest) */
@@ -19,9 +20,9 @@
 void app_splash(void);
 #define CH_RESET_TURNS 15u              /* GLOUPI BREAKS: RESET ALL wants K4 turned 15 times (CHOPPAH: 2) */
 #define CH_RESET_TEXT "15"
-#define CH_LOGO 1                        /* LOAF BREAKER: its picture on the splash, 1.5 s (splash_data.h), its
+#define CH_LOGO (!LB_CUSTOM)             /* LOAF BREAKER: its picture on the splash, 1.5 s (splash_data.h), its
                                           * lettering on the start screen (the splash's last rows since 29 Nov 2026:
-                                          * title_data.h's 6.2 KB gone) */
+                                          * title_data.h's 6.2 KB gone; the CUSTOM: words, screen.c txt_logo) */
 #define APP_PALETTE 3u                   /* gfx.c's red (GLOUPI BREAKS; CHOPPAH: 1u, amber) */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_CANVAS_PX (240u * 60u)       /* draw in strips of 60 rows at most: the pool goes to the breaks (and the

@@ -25,9 +25,14 @@ static void sfx_toggle(uint32_t e, int on)   /* LOAF BREAKER: GLO EFFECTS: effec
 #define GP_BREAK 1u
 #define GP_FILL 6u
 #define GP_LIGHTS 7u                     /* (0.9.57, FLEXOR: the LEDs: GLOW and the PULSE) */
-#define NGLO 7u
 #define GLO_HSET 0xF0u                   /* (0.9.56, FLEXOR: HOME's SETTINGS, its page PG_HSET, now SYSTEM's, after SETUP) */
+#if LB_CUSTOM                            /* (CUSTOM: no SCREEN FX: its page ROLL VIEW alone, SCREEN SET gone) */
+#define NGLO 6u
+static const uint8_t GLO_ORD[NGLO] = {0u, 2u, GLO_HSET, 3u, GP_LIGHTS, 5u};
+#else
+#define NGLO 7u
 static const uint8_t GLO_ORD[NGLO] = {0u, 2u, GLO_HSET, 3u, 4u, GP_LIGHTS, 5u};
+#endif
 static uint32_t glo_next(int32_t d)      /* SYSTEM's next or previous part (from the break's or GROOVE: MIDI) */
 {
     uint32_t i, cur = ui.page == PG_HSET ? GLO_HSET : ui.gpage;
@@ -104,6 +109,8 @@ static void global_value(int i, char *t)
     }
     if (ui.gpage == 3u) {                /* (EFFECTS: K1 the one pointed at, K2 it on or off) */
         uint32_t e = ui.sfx_cur < SFX_CRT || ui.sfx_cur >= SFX_N ? SFX_CRT : ui.sfx_cur;
+        if (LB_CUSTOM && i < 2)          /* (CUSTOM: no SCREEN FX, ROLL VIEW alone) */
+            return;
         if (i == 0)
             text_cat(t, SFX_NAME[e]);
         else if (i == 1)
@@ -240,6 +247,8 @@ static void global_turn(int i, int32_t d)
     }
     if (ui.gpage == 3u) {                /* LOAF BREAKER: EFFECTS: K1 the effect, K2 it on (right) or off (left) */
         uint32_t e = ui.sfx_cur < SFX_CRT || ui.sfx_cur >= SFX_N ? SFX_CRT : ui.sfx_cur;
+        if (LB_CUSTOM && i < 2)
+            return;
         if (i == 0) {
             ui.sfx_cur = (uint8_t)clamp((int32_t)e + (d > 0 ? 1 : -1), SFX_CRT, SFX_N - 1);
             app_say("EFFECT", SFX_NAME[ui.sfx_cur]);
@@ -635,6 +644,15 @@ static void draw_global(const brk_status_t *st)
                                           * 0.9.30, FLEXOR: bigger, each one's picture with its effect on it */
         static const uint8_t TOP[3] = {44u, 92u, 140u}, HT[3] = {48u, 48u, 52u};
         uint32_t b;
+#if LB_CUSTOM                            /* (CUSTOM: ROLL VIEW alone) */
+        (void)TOP; (void)HT; (void)b;
+        cv_begin(240, 60, C_BLACK);
+        cv_text(6, 4, &FONT_T, "ROLL VIEW (K3)", C_GRAY);
+        cv_text(6, 22, &FONT_B, RV_NAME[rv_mode()], C_WHITE);
+        cv_text(6, 44, &FONT_XS, "A ROLL KEY HELD: THE PICTURE SHOWN", C_DIM);
+        cv_blit(0, 44);
+        return;
+#endif
         for (b = 0; b < 3u; b++) {
             cv_begin(240, HT[b], C_BLACK);
             sfx_cards(TOP[b]);

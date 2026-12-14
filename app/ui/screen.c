@@ -64,6 +64,7 @@ static int32_t gl_shift(int32_t row)     /* a band of rows: shifted, or not (a t
         return 0;
     return (int32_t)((h >> 8) % (uint32_t)(2 * gl_amt + 1)) - gl_amt;
 }
+#if CH_LOGO
 #define SPLASH_LOGO_ROW 164           /* (the splash's first row of its lettering, LOAF BREAKER, under the face) */
 static void grey_draw(const uint16_t *pal, int32_t w, int32_t h, int32_t x0,
                       int32_t y0, int32_t r0)   /* (rows r0.. at y0: 29 Nov 2026, the start screen's lettering the
@@ -115,8 +116,22 @@ static void grey_draw(const uint16_t *pal, int32_t w, int32_t h, int32_t x0,
         cv_blit(0, (uint32_t)(y0 + r - r0));
     }
 }
+#endif
 
 
+
+#if !CH_LOGO
+static void txt_logo(uint32_t y)         /* (the CUSTOM: no picture, its name in words, LOAF BREAKER and CUSTOM) */
+{
+    cv_begin(240, 52, C_BLACK);
+    cv_text2((240 - 2 * text_w(&FONT_B, "LOAF")) / 2, 0, &FONT_B, "LOAF", C_HI);
+    cv_blit(0, y);
+    cv_begin(240, 52, C_BLACK);
+    cv_text2((240 - 2 * text_w(&FONT_B, "BREAKER")) / 2, 0, &FONT_B, "BREAKER", C_HI);
+    cv_text((240 - text_w(&FONT_T, "CUSTOM")) / 2, 40, &FONT_T, "CUSTOM", C_AMB);
+    cv_blit(0, y + 40u);
+}
+#endif
 
 /* fm1-base's first screen at power-on, while the breaks are decoded (APP_SPLASH): the mark and the name (LOAF
  * BREAKER: its picture, nearly the whole screen, the version at the top right; held 1.5 s, app_frame) */
@@ -152,12 +167,7 @@ void app_splash(void)
     }
     splash_t = plat_ms() | 1u;
 #else
-    cv_begin(240, 60, C_BLACK);
-    mark(10, 16u, 0);
-    cv_blit(0, 50);
-    cv_begin(240, 56, C_BLACK);
-    title(0);
-    cv_blit(0, 118);
+    txt_logo(84);
     {
         char t[24];
         version_text(t);
@@ -209,9 +219,7 @@ static void intro_draw(uint32_t now)
         grey_draw(SPLASH_PAL, SPLASH_W, SPLASH_H, (240 - SPLASH_W) / 2, 116,
                   SPLASH_LOGO_ROW);      /* (the splash's lettering, its last rows) */
 #else
-        cv_begin(240, 56, C_BLACK);
-        title(0);
-        cv_blit(0, 118);
+        txt_logo(126);
 #endif
         cv_begin(240, 50, C_BLACK);
         t[0] = 0;

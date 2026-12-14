@@ -913,7 +913,7 @@ static float wv_norm(int i)
     const kick_wv_t *w = kwv_at(set.kslot);
     return i == 0 ? (float)dt_pos() / (float)KICK_WV_POS : i == 1 ? sk_norm(4u, 0)
            : i == 2 ? (KICK_WV_ON(w) ? ((float)w->scan + 70.0f) / 140.0f : 0.5f)
-                    : (float)dt_table() / (float)(KICK_WT_TABLES - 1u);
+                    : KICK_WT_TABLES > 1u ? (float)dt_table() / (float)(KICK_WT_TABLES - 1u) : 0.0f;
 }
 static void wv_set(int i, int32_t d)
 {

@@ -37,8 +37,13 @@ static uint32_t rm_t, rm_click_t;
 static uint32_t rec_mod(void) { return rec_bk() && (rm_hold || rm_lock); }
 static const uint8_t OP_ORD[9] = {0u, 1u, 2u, 7u, 8u, 3u, 4u, 5u, 6u};   /* (ARP's tabs in order: REC BLK and REC ASN
                                           * after SEL BLK, shown in REC MODE BLACK KEYS only) */
-static uint32_t op_n(void) { return rec_bk() ? 9u : 7u; }
-static uint32_t op_at(uint32_t i) { return rec_bk() ? OP_ORD[i % 9u] : i % 7u; }   /* (the i-th tab's page) */
+#if LB_CUSTOM                            /* (CUSTOM: no MOTION, nor M SET: their tabs 5 and 6, the last two) */
+#define OP_N(r) ((r) ? 7u : 5u)
+#else
+#define OP_N(r) ((r) ? 9u : 7u)
+#endif
+static uint32_t op_n(void) { return OP_N(rec_bk()); }
+static uint32_t op_at(uint32_t i) { return rec_bk() ? OP_ORD[i % OP_N(1)] : i % OP_N(0); }   /* (the i-th tab's page) */
 static void home_back(void)              /* (LOAF BREAKER, 0.9.2, FLEXOR: a page's button again, where SELECT and
                                           * ALGORITHM move in it: back to HOME, the main page) */
 {
@@ -1087,7 +1092,8 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     if (k >= EN_K1 && k <= EN_K4 && btn & 1u << B_SEL && !bk_knobs_held()) {   /* LOAF BREAKER: SEL + K1 DUCK, K2 TERROR 2, K3 COMP
                                       * (was LIMIT), K4 TERROR, on any page: its amount (its settings: ENV's KNOB) */
         selk_turn(selk_fn((uint32_t)(k - EN_K1)), 0, d);
-        mo_rec((uint32_t)(k - EN_K1));   /* (0.9.85: MOTION's REC on, playing: written into the pattern's motion) */
+        if (!LB_CUSTOM)
+            mo_rec((uint32_t)(k - EN_K1));   /* (0.9.85: MOTION's REC on, playing: written into the pattern's motion) */
         ui.redraw |= RG_FOOT;        /* (the foot shows them: SEL held or locked) */
         return;
     }
@@ -1241,7 +1247,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
                                       * the break there) */
         else if (ui.page == PG_OVL && ui.opage == 6u)
             ;                        /* (0.9.86: M SET, nothing) */
-        else if (ui.page == PG_OVL && ui.opage == 5u)
+        else if (!LB_CUSTOM && ui.page == PG_OVL && ui.opage == 5u)
             mo_turn(2, d);
         else if (ui.page == PG_OVL && ui.opage == 4u)
             hk_fam_turn(d);          /* (0.9.86: HOME K4, ALGORITHM a family on) */
@@ -1619,7 +1625,7 @@ static void input(void)
             continue;
         }
         if (ui.page == PG_GLOBAL && ui.gpage == 3u) {   /* LOAF BREAKER: GLO EFFECTS: keys 1-8 each an effect on or off */
-            if (i < SFX_N - 1u && kdn >> WK[i] & 1u)
+            if (!LB_CUSTOM && i < SFX_N - 1u && kdn >> WK[i] & 1u)
                 sfx_toggle(i + 1u, -1);
             continue;
         }
@@ -3296,7 +3302,7 @@ static const char *knob_name(int i)
                                                 {"BREAK FLT", "DRUM FLT", "RESO", "KICK SW"}};   /* (0.9.97: FILTERS) */
     static const char *const KN_MORE[3][4] = {{"SKIN", "KICK EQ", "MODE", "AUTO SAVE"},   /* SETUP (K2 WAVE ZOOM: HOME's
                                       * SETTINGS, 0.9.2) */
-                                              {"EFFECT", "ON / OFF", "ROLL VIEW", ""},   /* (LOAF BREAKER: EFFECTS; K3 DRUM FILTER, K4 KICK
+                                              {LB_CUSTOM ? "" : "EFFECT", LB_CUSTOM ? "" : "ON / OFF", "ROLL VIEW", ""},   /* (LOAF BREAKER: EFFECTS; K3 DRUM FILTER, K4 KICK
                                           * SWITCH until 0.9.96: MIX › FILTERS since, FLEXOR; */
                                               {"AMOUNT", "KICK", "DROP", "LENGTH"}};   /* FX SET) */
     static const char *const KN_TRK[8][4] = {{"TRACK", "FROM", "END", ""}, {"BUILD", "AFTER PAT", "AFTER KICK", "AFTER BRK"},
@@ -4177,7 +4183,8 @@ void app_frame(void)
         if (RST_ON)
             ui.redraw |= RG_BLOCKS | RG_FOOT;
     }
-    mo_frame(&st);                       /* (0.9.85: the pattern's MOTION, a step at a time) */
+    if (!LB_CUSTOM)
+        mo_frame(&st);                   /* (0.9.85: the pattern's MOTION, a step at a time) */
     kv_poll();                           /* (0.9.83: the kick's and the drums' pictures, a slice further a frame) */
     pw_poll();
     if (ui.page == PG_KICK && !ui.kclassic && kscope_hit && now - ui.kscope_drawn >= 200u && st.playing) {
@@ -4197,7 +4204,7 @@ void app_frame(void)
     {                                    /* (LOAF BREAKER: a screen effect's moment on a kick or the drop: the whole
                                           * screen redrawn as it starts and as it ends) */
         static int sfx_was;
-        int l = set.sfx_on ? sfx_live(now) : 0;
+        int l = !LB_CUSTOM && set.sfx_on ? sfx_live(now) : 0;
         if (l != sfx_was) {
             sfx_was = l;
             ui.redraw = RG_ALL;
@@ -4211,7 +4218,7 @@ void app_frame(void)
         ui.kick_seen = kick_hit_n;
         ui.kick_t = now;
     }
-    rain_m = rain_frame(now);            /* (0.9.87: LOAF RAIN moved before the header is drawn, so the header and the
+    rain_m = LB_CUSTOM ? 0u : rain_frame(now);   /* (0.9.87: LOAF RAIN moved before the header is drawn, so the header and the
                                           * rest show the loaves in the same place) */
     ui.redraw |= (uint8_t)(rain_m & RG_HEAD);
     hdr = (uint32_t)st.playing | (uint32_t)set.tempo_x10 << 1 | (uint32_t)set.brk << 13 | (b ? 1u : 0u) << 20 |
@@ -5644,6 +5651,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
     }
     if (z >= CU_NZ)
         return 0;
+#if !LB_CUSTOM                           /* (CUSTOM: no Studio: its commands 7-13 answered by nothing) */
     if (!z && cmd == 13u && n >= 6u && n <= 20u) {   /* (the editor's STATUS: small, often; the canvas left alone) */
         uint8_t q[16], o[32u + 240u * 4u], f[8u + (32u + 240u * 4u) * 8u / 7u + 8u];
         uint32_t m = unpack7(p + 4, n - 4u, q);
@@ -5677,6 +5685,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         }
         return 1;
     }
+#endif
     lcd_sync();
     ui.redraw |= RG_ALL;                 /* (the canvas taken: the screen drawn again) */
     len = unpack7(p + 4, n - 4u > 600u ? 600u : n - 4u, u);

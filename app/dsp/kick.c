@@ -423,7 +423,11 @@ BRK_COLD static void kc_make(const kick_t *k, kc_t *c, const volatile int8_t *sy
         {                                /* (9 Dec 2026) its shaper the wavetable: CLASSIC at D+ TYPE untagged */
             kick_wv_t w = *(const kick_wv_t *)&p_wv;
             if (KICK_WV_ON(&w)) {
+#if LB_CUSTOM                            /* (the CUSTOM: CLASSIC alone, another table read as it) */
+                c->tbase = 0u;
+#else
                 c->tbase = (uint8_t)((w.tag & 15u) * KICK_WT_CURVES);
+#endif
                 c->tpos = (float)(w.pos > KICK_WV_POS ? KICK_WV_POS : w.pos) * 0.1f;
                 c->tscan = (float)(w.scan < -80 ? -80 : w.scan > 80 ? 80 : w.scan) * 0.1f;
             } else {

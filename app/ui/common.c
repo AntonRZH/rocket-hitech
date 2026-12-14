@@ -315,7 +315,11 @@ static void crt_blit(uint32_t x, uint32_t y)   /* (the effects on, in this order
             cv_px[i] = (uint16_t)~cv_px[i];
     rows_send(x, y);                     /* (only the rows that changed) */
 }
+#if LB_CUSTOM
+#define cv_blit rows_send                /* (CUSTOM: no SCREEN FX, the strips go out as they are) */
+#else
 #define cv_blit crt_blit
+#endif
 static void scr_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 {
     rows_forget(y, h);                   /* (the rows it covers no longer known) */

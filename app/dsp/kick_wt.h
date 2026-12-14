@@ -5,15 +5,23 @@
 #include <stdint.h>
 #define KICK_WT_N 129u
 #define KICK_WT_ONE 16000.0f
+#include "../lb_custom.h"      /* (LB_CUSTOM: the CUSTOM keeps CLASSIC alone, the first nine curves) */
+#if LB_CUSTOM
+#define KICK_WT_TABLES 1u
+#define KICK_WT_LEGS {0, 1, 2, 3, 4, 5, 6, 7, 8}
+#define KICK_WT_TNAMES {"CLASSIC"}
+#define KICK_WT_NAMES {"FOLD", "CLIP", "CRUSH", "RECT", "TUBE", "HALF", "SINE", "WRAP", "FUZZ"}
+#else
 #define KICK_WT_TABLES 4u
-#define KICK_WT_CURVES 9u
 #define KICK_WT_LEGS {0, 1, 2, 3, 4, 5, 6, 7, 8, 1, 4, 4, 1, 5, 1, 8, 8, 8, 6, 6, 6, 6, 0, 0, 6, 6, 6, 2, 2, 2, 2, 3, 1, 8, 2, 8}
 #define KICK_WT_TNAMES {"CLASSIC", "FAT", "FOLD", "DIGITAL"}
 #define KICK_WT_NAMES {"FOLD", "CLIP", "CRUSH", "RECT", "TUBE", "HALF", "SINE", "WRAP", "FUZZ", "SOFT", "TAPE", "WARM", "THICK", "DIODE", "HARD", "BUZZ", "GRIND", "SQUARE", "SINE", "ROUND", "FOLD 2", "FOLD 3", "TWIN", "SHARP", "FOLD 5", "RIPPLE", "FOLD 7", "STEPS", "BITS", "CRUSH 8", "CRUSH 2", "OCTAVE", "GATE", "SPIKE", "GLITCH", "PULSE"}
+#endif
+#define KICK_WT_CURVES 9u
 #ifndef KICK_WT_NAMES_ONLY      /* (the UI: the names and counts alone, the curves through kick_wt_at) */
 static const uint8_t KICK_WT_PERB[36] = {1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1};
 static const uint8_t KICK_WT_DCB[36] = {0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0};
-static const int16_t KICK_WT[36][KICK_WT_N] = {
+static const int16_t KICK_WT[KICK_WT_TABLES * KICK_WT_CURVES][KICK_WT_N] = {
     {  /* CLASSIC FOLD */
         -16000, -15500, -15000, -14500, -14000, -13500, -13000, -12500, -12000, -11500, -11000, -10500, -10000, -9500, -9000, -8500,
         -8000, -7500, -7000, -6500, -6000, -5500, -5000, -4500, -4000, -3500, -3000, -2500, -2000, -1500, -1000, -500,
@@ -113,6 +121,7 @@ static const int16_t KICK_WT[36][KICK_WT_N] = {
         17432, 17507, 17580, 17650, 17719, 17785, 17849, 17912, 17972, 18031, 18088, 18144, 18198, 18250, 18302, 18351,
         18400,
     },
+#if !LB_CUSTOM
     {  /* FAT SOFT */
         -16000, -16000, -16000, -16000, -16000, -16000, -16000, -16000, -16000, -16000, -15999, -15998, -15994, -15987, -15975, -15954,
         -15921, -15874, -15808, -15722, -15612, -15476, -15312, -15120, -14898, -14647, -14367, -14060, -13728, -13372, -12995, -12598,
@@ -410,5 +419,6 @@ static const int16_t KICK_WT[36][KICK_WT_N] = {
         -13600, -13600, -13600, -13600, 0, 0, 0, 13600, 13600, 13600, 13600, 13600, 13600, 13600, 13600, 13600,
         13600,
     },
+#endif
 };
 #endif

@@ -47,8 +47,8 @@ extern uint32_t lb_bank_len;
 #endif
 #if CH_LOGO
 #include "splash_data.h"            /* LOAF BREAKER: the splash and the title (tools/make_egg.py) */
-#include "face_data.h"              /* LOAF BREAKER (0.9.30): the face on VINYL BREAK's record (tools/make_face.py) */
 #endif
+#include "face_data.h"              /* LOAF BREAKER (0.9.30): the face on VINYL BREAK's record (tools/make_face.py) */
 
 /* ------------------------------------------------------------------ settings --- */
 #define SET_MAGIC 0x37504843u            /* "CHP7" (the soundboard gone, the drums and patterns in): another magic
@@ -2448,7 +2448,11 @@ static kick_wv_t *kwv_at(uint32_t k) { return &kfxm.kwv[k % KICK_MEMS]; }
 static uint32_t dt_table(void)
 {
     const kick_wv_t *w = kwv_at(set.kslot);
+#if LB_CUSTOM
+    return 0u * (uint32_t)KICK_WV_ON(w);  /* (the CUSTOM: CLASSIC alone) */
+#else
     return KICK_WV_ON(w) ? (uint32_t)(w->tag & 15u) : 0u;
+#endif
 }
 static uint32_t dt_pos(void)
 {
