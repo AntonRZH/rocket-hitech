@@ -1621,7 +1621,8 @@ static void input(void)
                 poly_key(i);
             continue;
         }
-        if (ui.page == PG_GLOBAL && !ui.gpage) {   /* (0.9.81, FLEXOR: SYSTEM › MIDI: any white key a tap) */
+        if (!LB_CUT_METRO && ui.page == PG_GLOBAL && !ui.gpage) {   /* (0.9.81, FLEXOR: SYSTEM › MIDI: any white key a
+                                          * tap; the CUSTOM: the slices) */
             if (kdn >> WK[i] & 1u)
                 tap_tempo();
             continue;
@@ -3285,7 +3286,7 @@ static const char *knob_name(int i)
     static const char *const KN[NPAGES][4] = {{"GATE", "BRK FLT", "DRUM FLT", "SUB DECAY"},
                                               {"CMPLX", "ANCHOR", "ROLL", "FILL"},
                                               {"P1", "P2", "P3", "MIX"},
-                                              {"CLOCK IN", "CLOCK OUT", "", "BPM FINE"},   /* (0.9.81: BPM FINE TUNE, the foot too narrow for it) */
+                                              {"CLOCK IN", "CLOCK OUT", "", LB_CUT_METRO ? "" : "BPM FINE"},   /* (0.9.81: BPM FINE TUNE, the foot too narrow for it) */
                                               {"", "", "", ""},
 #if LB_BIG
                                               {"BREAK", "KICK", "PERC", ""},

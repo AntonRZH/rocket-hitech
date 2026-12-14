@@ -553,6 +553,12 @@ enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_KICK, PG_MIX, PG_SEQ, PG_PERC, PG_T
 #define IS_PERC (ui.page == PG_PERC)
 #define NOT_PERC (ui.page != PG_PERC)
 #endif
+#if LB_CUT_METRO                         /* (SYSTEM › MIDI's white keys a tap; the CUSTOM: none. Its own macro, the
+                                          * public build's expression as it was: (!ui.gpage && !0) changed its code) */
+#define MIDI_TAP 0
+#else
+#define MIDI_TAP (!ui.gpage)
+#endif
 #if LB_BIG
 #define KEQ_PG (ui.page == PG_KEQ)
 #else
@@ -772,7 +778,7 @@ static int slices_page(void) { return (ui.page != PG_SEQ || SEQ_BRK || !LB_SEQ_K
                                          !(ui.page == PG_CHAOS && ui.chpg == 3u && !NOVICE) &&
                                          !(ui.page == PG_SPLIT && ui.spgrid && !ui.sppg) &&   /* (8 Dec 2026: the GRID) */   /* (1 Dec 2026: POLY, its
                                           * steps; BEGINNER's presets: the slices) */
-                                         !(ui.page == PG_GLOBAL && (ui.gpage == 3u || !ui.gpage)); }   /* (0.9.81: MIDI, the keys tap) */   /* (GLO EFFECTS: keys 1-8) */   /* (ARP: overlays) */
+                                         !(ui.page == PG_GLOBAL && (ui.gpage == 3u || MIDI_TAP)); }   /* (0.9.81: MIDI, the keys tap) */   /* (GLO EFFECTS: keys 1-8) */   /* (ARP: overlays) */
 enum { RG_HEAD = 1, RG_WAVE = 2, RG_BLOCKS = 4, RG_FOOT = 8, RG_ALL = 15, RG_FX = 16 };
 
 static void text_cat(char *d, const char *s)

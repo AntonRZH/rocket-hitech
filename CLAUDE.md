@@ -69,8 +69,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   Then (14 Dec 2026, FLEXOR: "remet les screen fx et enlève l'image du vinyl break ... enlève aussi le métronome"):
   `LB_CUSTOM_SFX` 1 on perso/custom (SCREEN FX back: the guards read `LB_CUT_SFX`), and two more out, each its own
   keep-switch (`LB_CUT_x` = LB_CUSTOM && !LB_CUSTOM_x): `LB_CUSTOM_VINYL` (VINYL BREAK's platter and face, pads.c
-  draw_fx: the plain band instead, 2,316 B) and `LB_CUSTOM_METRO` (SYSTEM › MIDI's pyramid and pendulum, global.c
-  draw_midi: the tempo, its four beats, TAP and BPM FINE kept, 224 B): 574,688 B, ~6.9 KB left. The commit for
+  draw_fx: the plain band instead, 2,316 B) and `LB_CUSTOM_METRO` (FLEXOR: "tout ce qui a été ajouté avec ... le tap bpm":
+  SYSTEM › MIDI's page of 0.9.83, draw_midi, the metronome and its cards, the white keys' TAP and their beat, K4 BPM
+  FINE TUNE: draw_global's text page of before then, K4 empty; common.c `MIDI_TAP`, its own macro as IS_PERC, the
+  public expression as it was, 2,504 B): 572,408 B, ~9.2 KB left. The commit for
   perso/custom: tools/custom_commit.py SPLASH SFX (lb_custom.h's switches, breaks.txt's marks from CUSTOM.txt).
   tests/custom_break.sh and break_order.sh count the built-in breaks from breaks.txt (they assumed five).
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour

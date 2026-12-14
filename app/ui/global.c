@@ -146,6 +146,8 @@ static void global_value(int i, char *t)
         }
         return;
     }
+    if (i == 3 && LB_CUT_METRO)          /* (the CUSTOM: no BPM FINE TUNE) */
+        return;
     if (i == 3) {                        /* (0.9.81, FLEXOR: K4 BPM FINE TUNE, 0.1 BPM a detent) */
         if (ext_active())
             text_cat(t, "EXT CLOCK");
@@ -365,6 +367,8 @@ static void global_turn(int i, int32_t d)
         return;
     } else {                             /* (K4 REC KEY 0.9.58-0.9.69: gone, FLEXOR: REC set on ARP › BLACK alone;
                                           * 0.9.81, FLEXOR: K4 BPM FINE TUNE, 0.1 BPM a detent, SELECT's 1 BPM kept) */
+        if (LB_CUT_METRO)                /* (the CUSTOM: none) */
+            return;
         if (ext_active()) {
             app_say("BPM FINE TUNE", "EXT CLOCK");
             return;
@@ -483,7 +487,6 @@ static void draw_midi(const brk_status_t *st)
         uint32_t on = ((uint32_t)beats & 3u) == i;
         cv_rect(6 + (int32_t)i * 16, 38, 12, 4, on ? (i ? acc : C_WHITE) : C_LINE);
     }
-    if (!LB_CUT_METRO) {                 /* (the CUSTOM: no metronome, FLEXOR, 14 Dec 2026) */
     for (i = 0; i < 30u; i++) {          /* (its body: a pyramid, narrower up) */
         int32_t hw = 7 + (int32_t)i * 13 / 30;
         cv_rect(cx - hw, 12 + (int32_t)i, 2 * hw, 1, i == 29u ? C_GRAY : C_BLOCK);
@@ -497,7 +500,6 @@ static void draw_midi(const brk_status_t *st)
         cv_line(cx + 1, py, tx + 1, ty, acc);
         cv_rect(cx + (tx - cx) * 6 / 10 - 3, py + (ty - py) * 6 / 10 - 2, 7, 5, C_WHITE);   /* (its weight) */
         cv_rect(cx - 2, py - 1, 5, 3, C_GRAY);   /* (its pivot) */
-    }
     }
     cv_blit(0, 44);
     /* TAP (y 88 .. 139) */
@@ -726,7 +728,8 @@ static void draw_global(const brk_status_t *st)
         cv_blit(0, 140);
         return;
     }
-    if (!ui.gpage) {                     /* (0.9.83: SYSTEM › MIDI, the tempo and TAP first) */
+    if (!ui.gpage && !LB_CUT_METRO) {    /* (0.9.83: SYSTEM › MIDI, the tempo and TAP first; the CUSTOM: the page
+                                          * before it, below, FLEXOR, 14 Dec 2026: "le métronome ... le tap bpm etc") */
         draw_midi(st);
         return;
     }
@@ -793,7 +796,8 @@ static void draw_global(const brk_status_t *st)
         text_cat(t, "EXT CLOCK");
     else {
         tenths_text(set.tempo_x10, t);
-        text_cat(t, plat_ms() - tap_last < 2000u && tap_last ? "  TAPPING" : "  K4 FINE, KEYS TAP");
+        if (!LB_CUT_METRO)
+            text_cat(t, plat_ms() - tap_last < 2000u && tap_last ? "  TAPPING" : "  K4 FINE, KEYS TAP");
     }
     cv_text(96, 16, &FONT_T, t, ext_active() ? C_DIM : C_WHITE);
     t[0] = 0;
