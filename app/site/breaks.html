@@ -132,6 +132,7 @@ computer.</p>
     <span class="state" id="devStatus" role="status">Not connected.</span>
   </div>
   <h3>Built in (always there)</h3>
+  <p class="sub" id="builtWhere"></p>
   <div class="built" id="built"></div>
   <h3>Your breaks <span id="mineCount"></span></h3>
   <div class="list" id="mine" aria-live="polite"></div>
@@ -709,6 +710,7 @@ async function loadLib() {
   renderMine();
   $("built").innerHTML = lib.filter((e) => e.built).map((e) => `<span class="tag">${esc(e.name)}</span>`).join("");
   renderLib();
+  if (fwRead) fwBuilt(fwRead);   /* (the FM-1 read before the library came) */
 }
 $("search").oninput = (e) => { query = e.target.value; renderLib(); };
 $("libMore").onclick = () => { showAll = true; renderLib(); };
@@ -843,7 +845,32 @@ async function readOrder() {
   const list = [...d.subarray(4, 4 + n)];
   ord = { names, list, saved: list.slice(), cur: d[2], yours: n - (devUsers || 0) };
   view = null;
+  fwBuilt(names.slice(0, ord.yours));
   syncOrder();
+}
+/* (14 Dec 2026, FLEXOR: "quand je suis avec le custom sur la machine et que je vais sur la page break, les breaks ne
+   correspondent pas"): the breaks built in are the FM-1's own once it has been read (ORDER's names before the player's),
+   not the site's release's: a CUSTOM, a PERSO or an older firmware has others. Matched to the library by name; one the
+   library doesn't hold still shows in "Built in". */
+let fwRead = null;
+function fwBuilt(names) {
+  if (!names.length || !lib.length) { fwRead = names.length ? names : null; return; }
+  fwRead = names;
+  const has = new Set(names);
+  let same = true;
+  for (const e of lib) {
+    if (e.built0 === undefined) e.built0 = !!e.built;
+    e.built = has.has(e.name);
+  }
+  same = lib.every((e) => e.built === e.built0) && names.every((nm) => lib.some((e) => e.name === nm));
+  NB = names.length;
+  const rank = (e, i) => e.built ? names.indexOf(e.name) : e.folder === "FLEXOR" ? 1000 - i : 2000 + i;
+  lib = lib.map((e, i) => [rank(e, i), e]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  $("built").innerHTML = names.map((nm) => `<span class="tag">${esc(nm)}</span>`).join("");
+  $("builtWhere").textContent = same ? "" : "Read from your FM-1: its firmware holds other breaks than the site's (a custom or another version).";
+  if (heard && heard.from === "lib") heard.built = has.has(heard.name);
+  renderMine();
+  renderLib();
 }
 /* (2 Dec 2026, FLEXOR: "que les tuiles se mettent à jour toutes seules ... au fur et à mesure que je les ajoute"): the
    tiles follow the list as it changes: a break added shows at once, dashed, last (wherever it is dragged, it lands there

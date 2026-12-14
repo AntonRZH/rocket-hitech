@@ -151,7 +151,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   shows where it lands, the nearest tile's middle decides, the page scrolls at its edges; the tiles follow the list at
   once (`syncOrder` from renderMine, FLEXOR: "sans que j'ai à refresh"): a break added shows dashed, NOT SENT YET, and
   lands where it was dragged at the send (`keepOrder`, by name), one taken off the list struck through until then. Tests break_order.sh (firmware), order_page.sh
-  (the page, an FM-1 stand-in in Chromium). RESET ALL clears it.
+  (the page, an FM-1 stand-in in Chromium). RESET ALL clears it. The breaks built in as the FM-1 holds them (14 Dec 2026,
+  FLEXOR, a CUSTOM on it: "les breaks ne correspondent pas"): once read, breaks.html `fwBuilt` takes ORDER's names before
+  the player's as the built-in ones (the library's IN THE FIRMWARE marks, its "+ Add", "Built in", NB), not index.json's
+  `built`; `builtWhere` says so when they differ from the site's. order_page.sh checks it (a small library of its own).
 - Patterns (10 Nov 2026, 0.197): 64, four groups of 16 (`NGRP`, `NPAT_ALL`); the group in RAM is pats.p/kn/hits and
   steps.b (`set.pgrp`; `set.pattern` its slot; `pat_cur()` 0..63; `pat_go()` brings one in). Each group has its own
   objects (OBJ_PG0/KG0/SG0 + g; NG0's first is KICK 11-20 since 0.9.2, the others unused); SAVE (`store_all`) writes 11 (with OBJ_KLAB, OBJ_KMEM2, OBJ_KFXM, OBJ_DX, OBJ_KX2 since 0.9.45). Every drum 16, 32 or 64 steps (0.9.30, FLEXOR): the snare's, hat's, clap's bars 3-4 of all four groups in `dx` (OBJ_DX = OBJ_NG0 + 2, read through `dx_of`; `dx_tp` for a drop's pattern from another group), 64 = PAT_LEN bits 5-7 (`LEN64`), SEQ lanes S3 S4 H3 H4 C3 C4; their steps 33-64 share 1-32's stepb. Leaving a group with unsaved changes while playing is

@@ -16,4 +16,13 @@ rm -rf "$S"
 mkdir -p "$S"
 cp -r app/site/img "$S/img"
 python3 tools/site_style.py "$S" > /dev/null
+# (14 Dec 2026: the breaks built in read from the FM-1, a CUSTOM's: a small library whose "built" marks are the site's,
+# AMEN05 built in, DETEST not; the stand-in's FM-1 holds DETEST and not AMEN05)
+mkdir -p "$S/breaks/lib"
+python3 - "$S/breaks/lib/index.json" <<'P'
+import json, sys
+e = lambda i, n, b, bpm: {"id": i, "name": n, "title": "", "folder": "AMEN", "file": i + ".wav", "bpm": bpm, "bars": 2, "size": 30000, "built": b}
+json.dump([e("a10", "AMEN10 135", True, 135.0), e("a05", "AMEN05 158", True, 158.0), e("det", "DETEST 175", False, 175.0),
+           e("foc", "FOCUZ 175", True, 175.0), e("oth", "OTHER 160", False, 160.0)], open(sys.argv[1], "w"))
+P
 timeout -k 5 120 node tests/order_page.mjs "$S" "$O"
