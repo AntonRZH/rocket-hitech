@@ -100,6 +100,12 @@ await page.waitForFunction(() => !document.querySelector(".tile.drag"));
 if ((await names())[1] !== "MINE 170") fail("the added break dragged: " + await names());
 await page.evaluate(() => { mine.splice(0); renderMine(); });
 await page.waitForFunction(() => document.querySelectorAll("#order .tile").length === 6);
-if (!process.exitCode) console.log("order_page: read, a tile dragged between two, saved (6 0 5 1 2 3 4), ‹ ›, by tempo, as built; an added break's tile at once, dashed, dragged, gone with it");
+// (14 Dec 2026, FLEXOR: a CUSTOM's breaks): the library's "in the firmware" marks follow the FM-1 read, not the site's
+const fw = await page.$$eval("#lib .item.in-fw .nm", (e) => e.map((x) => x.textContent).sort().join());
+if (fw !== "AMEN10 135,DETEST 175,FOCUZ 175") fail("in the firmware, as the FM-1 holds them: " + fw);
+if (!(await page.$eval("#builtWhere", (e) => e.textContent))) fail("no word that the FM-1's breaks differ from the site's");
+const tags = await page.$$eval("#built .tag", (e) => e.map((x) => x.textContent).join());
+if (tags !== "AMEN10 135,UPDOWN 165,AMEN19 172,FOCUZ 175,DETEST 175,AMEN14 175") fail("built in: " + tags);
+if (!process.exitCode) console.log("order_page: read, a tile dragged between two, saved (6 0 5 1 2 3 4), ‹ ›, by tempo, as built; an added break's tile at once, dashed, dragged, gone with it; the built-in breaks as the FM-1 holds them");
 await browser.close();
 srv.close();
