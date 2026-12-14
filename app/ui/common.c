@@ -928,10 +928,29 @@ static int32_t cv_textn(int32_t x, int32_t y, const felucca_font_t *f, const cha
         int32_t ox = 0, oy = 0;
         uint32_t rows = f->h;
 #endif
+#ifdef FONT_PACK                         /* (14 Dec 2026, FLEXOR: "un espèce d'artefact bizarre ... pas le chiffre": since
+                                          * font_pack (9 Dec) the rows are Huffman-coded; read as nibbles they were noise.
+                                          * Decoded as cv_text does: through the cache, else in turn) */
+#ifdef FONT_CACHED
+        const uint8_t *ca = font_cached(f, gd, w * rows);
+#else
+        uint32_t bit = 0, prev = 0;
+#endif
+        (void)bpr;
+#endif
         for (gy = 0; gy < rows; gy++)
             for (gx = 0; gx < w; gx++) {
+#ifdef FONT_PACK
+#ifdef FONT_CACHED
+                uint32_t a = ca[gy * w + gx], k;
+#else
+                uint32_t a = font_alpha(f->data + FONT_HUF_SZ * (prev == 0u ? 0u : prev == 15u ? 1u : 2u), gd, &bit), k;
+                prev = a;
+#endif
+#else
                 uint32_t a = gd[gy * bpr + gx / 2u], k;
                 a = (gx & 1u) ? (a & 15u) : (a >> 4);
+#endif
                 if (!a)
                     continue;
                 for (k = 0; k < n * n; k++) {

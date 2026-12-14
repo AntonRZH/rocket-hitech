@@ -1569,7 +1569,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
 - Fonts: `font_trim` is on (fm1.toml, 9 Nov 2026); `font_pack` too since 9 Dec 2026 (FLEXOR: "ok pour A2", for room:
   each glyph's alphas Huffman-coded, -1,196 B), app.h APP_FONT_CACHE 1024 / APP_FONT_CACHE_BITS 6 the glyphs drawn lately
   decoded (RAM +1,408 B: free 3,636 of which 3,072 kept spare); the same pixels (the scenarios' shots identical), a glyph
-  not in the cache about 3x the work to draw (main loop only, never the audio). LOAF BREAKER draws in FONT_T, FONT_XS and FONT_B only (cv_text2 for
+  not in the cache about 3x the work to draw (main loop only, never the audio). Any code reading a glyph's rows itself
+  goes through gfx.c's `font_cached` / `font_alpha` under FONT_PACK (common.c cv_textn, the big text: it read the rows
+  as nibbles, noise from 9 Dec to 14 Dec 2026, FLEXOR: "un espèce d'artefact bizarre ... pas le chiffre"); the box's
+  three header bytes (left, top, rows) stay plain. LOAF BREAKER draws in FONT_T, FONT_XS and FONT_B only (cv_text2 for
   bigger: those doubled). fm1-base still generates S, M (~5 KB trimmed) and L (~9 KB trimmed, 31 px), left out of the
   image as never read. FLEXOR asked to be reminded of them whenever bigger or other text would help (a big tempo, a
   title): say what one would cost then.
