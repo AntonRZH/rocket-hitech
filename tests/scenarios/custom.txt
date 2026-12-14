@@ -1,0 +1,56 @@
+# LOAF BREAKER CUSTOM (14 Dec 2026, FLEXOR's own build, app/lb_custom.h LB_CUSTOM 1): its CI runs this instead of the
+# public scenarios. The start (CUSTOM over LOAF BREAKER), PLAY heard, EDIT the kick alone (SEL + EDIT the break), SEQ
+# the break's rows and the kick's lanes, SONG from DROP (no TRACKS, no PLAY), ARP's black keys, SYSTEM; no crash.
+#   app/build/host/loaf-breaker_host tests/scenarios/custom.txt app/build/scenarios
+wait 300
+shot custom_start.png
+wait 4200
+tap PLAY
+wait 200
+peakreset
+wait 1500
+expect playing 1
+expect peak_db_min -30
+shot custom_home.png
+tap EDIT
+wait 400
+expect page 4
+expect einst 0
+shot custom_kick.png
+tap EDIT
+wait 400
+expect page 4
+press SEL
+tap EDIT
+release SEL
+wait 300
+expect page 3
+shot custom_break.png
+tap SEQ
+wait 300
+expect page 6
+turn ALGO 9 10
+wait 300
+shot custom_seq.png
+tap ENV
+wait 300
+expect page 8
+expect tpage 2
+shot custom_song.png
+turn SELECT 1 10
+wait 200
+expect tpage 4
+tap ARP
+wait 300
+turn SELECT 1 10
+wait 300
+shot custom_black.png
+tap GLO
+wait 300
+expect page 3
+shot custom_system.png
+midi USB 90 26 64
+wait 100
+midi USB 80 26 00
+wait 1000
+expect playing 1

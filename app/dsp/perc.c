@@ -5,6 +5,12 @@
 #include "brk.h"
 #include "brk_math.h"
 #include "adpcm.h"
+#include "../lb_custom.h"
+#if LB_CUSTOM                            /* (FLEXOR's CUSTOM: no drums; .ram_text is kept whole, so not there) */
+#define PERC_RAM
+#else
+#define PERC_RAM BRK_RAM
+#endif
 
 const char *const PERC_VOICE_NAME[PERC_VOICES] = {"SNARE", "HAT", "CLAP", ""};   /* (LOAF BREAKER, 0.209: the fourth,
                                           * the MELODY's, gone: kicks and drums only; its place kept, the saves' layout) */
@@ -899,7 +905,7 @@ BRK_INL void voice_loop(uint32_t k, pv_t *v, const pc_t *c0, const pc_t *coh, fl
         rs[i] += x * ck->room;
     }
 }
-BRK_RAM static void voice_run_ram(uint32_t k, pv_t *v, const pc_t *c0, const pc_t *coh, float *out, float *rs,
+PERC_RAM static void voice_run_ram(uint32_t k, pv_t *v, const pc_t *c0, const pc_t *coh, float *out, float *rs,
                                   uint32_t n, const uint16_t *at, const uint8_t *who, uint32_t nat, const uint32_t *tk)
 {
     voice_loop(k, v, c0, coh, out, rs, n, at, who, nat, tk, 0u);
