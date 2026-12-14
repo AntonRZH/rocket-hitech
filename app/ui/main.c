@@ -1259,7 +1259,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
             bk_turn(1, d);           /* (0.9.26, FLEXOR: ARP › BLACK KEYS, ALGORITHM the key, as K2) */
         else if (ui.page == PG_TRACK && ui.tpage >= 8u)
             chain_algo(d);           /* (8 Dec 2026: CHAIN, BRK CHAIN, the places in turn) */
-        else if (ui.page == PG_TRACK && ui.tpage == 0u)
+        else if (!LB_CUSTOM && ui.page == PG_TRACK && ui.tpage == 0u)
             track_turn(-1, d);       /* LOAF BREAKER: ENV's TRACKS: the item (the break: SEL + ALGORITHM; K1 the
                                       * item's kick) */
         else if (ui.page == PG_GLOBAL && ui.gpage == GP_BREAK)   /* LOAF BREAKER: SOUNDS' BREAK: the break */
@@ -1366,7 +1366,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
             text_cat(t, "OFF");
         app_say("CRASH", t);
         ui.redraw |= RG_BLOCKS;
-    } else if (k == EN_PRESET && ui.page == PG_TRACK && ui.tpage < 2u)
+    } else if (!LB_CUSTOM && k == EN_PRESET && ui.page == PG_TRACK && ui.tpage < 2u)
         track_pick(d);               /* LOAF BREAKER: ENV: the track */
     else if (k == EN_PRESET && ui.page == PG_TRACK && ui.tpage == 4u) {   /* BUILD's BUILD KICK (29 Nov 2026, FLEXOR:
                                       * "supprime le tempo rise ... remplace le par Build kick"; DROP's PRESETS before) */
@@ -2129,10 +2129,10 @@ static void input(void)
             transport(st.playing, 1);
             app_say("RESET", "");
             ui.home_combo = 1u;          /* (not HOME's next part) */
-        } else if (ui.page == PG_TRACK && ui.tpage == 0u && btn & 1u << B_SEL) {
+        } else if (!LB_CUSTOM && ui.page == PG_TRACK && ui.tpage == 0u && btn & 1u << B_SEL) {
             track_from_here();           /* LOAF BREAKER: TRACKS, SEL + PLAY: PLAY starts the track there */
             ui.tap_combo = 1u;           /* (no SEL click) */
-        } else if (ui.page == PG_TRACK && ui.tpage <= 1u && !(st.playing && ui.trk_on))
+        } else if (!LB_CUSTOM && ui.page == PG_TRACK && ui.tpage <= 1u && !(st.playing && ui.trk_on))
             track_play(ui.tpage == 1u);  /* LOAF BREAKER: ENV's TRACKS or PLAY: the track from its first item (PLAY:
                                           * then HOME; TRACKS: it stays) */
         else
@@ -2272,7 +2272,7 @@ static void input(void)
         ui.tap_combo = 1u;               /* (no SEL click) */
     } else if (bdn & 1u << B_ENV) {      /* LOAF BREAKER: ENV: TRACKS; again, PLAY, DROP (TAP TEMPO gone). On TRACKS:
                                           * at its release; held 0.45 s, a gap after the item edited */
-        if (ui.page == PG_TRACK && ui.tpage == 0u) {
+        if (!LB_CUSTOM && ui.page == PG_TRACK && ui.tpage == 0u) {
             ui.env_hold = 1u;
             ui.env_t = now;
         } else if (ui.page == PG_TRACK)
@@ -3339,7 +3339,7 @@ static const char *knob_name(int i)
         name = SK_NAME[home_k4() % SK_N];   /* (0.9.86: ARP › HOME K4's function; SUB DECAY as ever otherwise) */
     if (ui.page == PG_OVL && ui.opage == 1u && i == 3 && bk_fn(ui.bk_sel) == BKF_ARP)
         name = "ARP FX";                 /* (0.9.45: BLACK KEYS, an ARP key's own effect) */
-    if (ui.page == PG_TRACK && !ui.tpage && !RST_ON && i >= 2 && trk_now()->it[ui.trk_cur % TRK_ITEMS] == TI_DROP)
+    if (!LB_CUSTOM && ui.page == PG_TRACK && !ui.tpage && !RST_ON && i >= 2 && trk_now()->it[ui.trk_cur % TRK_ITEMS] == TI_DROP)
         name = i == 2 ? "STUTTER" : "GAP KEEPS";   /* (0.9.26: a DROP item's K3, K4) */
     if (ui.page == PG_FX)            /* the focused slot's effect: its settings, then MIX */
         name = fx_param_name(ui.fx_focus, (int)i);
@@ -3984,7 +3984,8 @@ void app_frame(void)
             }
         }
     }
-    track_poll(&st);                     /* LOAF BREAKER: a track playing: its next item */
+    if (!LB_CUSTOM)
+        track_poll(&st);                 /* LOAF BREAKER: a track playing: its next item */
     {                                    /* LOAF BREAKER: a STUTTER build: the break rolled, 8ths, 16ths, then 32nds,
                                           * let go at the drop */
         static const float BF[3] = {0.0f, 0.5f, 0.75f};   /* (0.9.50, FLEXOR: SONG › BREAK, ROLL from) */
@@ -4081,7 +4082,7 @@ void app_frame(void)
     if (ui.page == PG_GLOBAL && now - ui.panel_drawn >= (ui.gpage == GP_LIGHTS || !ui.gpage ? 50u : 200u))   /* the GLOBAL page's
                                           * panel: five times a second (LIGHTS, MIDI's metronome: twenty, 0.9.83) */
         ui.redraw |= RG_BLOCKS;
-    if (ui.page == PG_TRACK && ui.tpage == 1u) {   /* LOAF BREAKER: PLAY's radio: the needle glides, PRESS PLAY blinks */
+    if (!LB_CUSTOM && ui.page == PG_TRACK && ui.tpage == 1u) {   /* LOAF BREAKER: PLAY's radio: the needle glides, PRESS PLAY blinks */
         float want = (float)(set.trk % NTRACKS), d = want - ui.radio;
         if (d > 0.01f || d < -0.01f || now - ui.panel_drawn >= 100u) {
             ui.radio += d * 0.35f;

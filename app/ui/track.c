@@ -11,8 +11,13 @@ static void break_ask(uint32_t i);      /* (main.c) */
 #define NTPART 10u
 static const char *const TPART[NTPART] = {"TRACKS", "PLAY", "DROP", "KNOB", "BUILD", "RESET", "BUILD BRK", "DROP BANK",
                                           "CHAIN", "BRK CHAIN"};
+#if LB_CUSTOM                            /* (14 Dec 2026, FLEXOR's CUSTOM: TRACKS and PLAY out, the chains kept) */
+#define NTORD 6u
+static const uint8_t TORDER[NTORD] = {2u, 4u, 6u, 7u, 8u, 9u};
+#else
 #define NTORD 8u
 static const uint8_t TORDER[NTORD] = {0u, 1u, 2u, 4u, 6u, 7u, 8u, 9u};   /* (8 Dec 2026, FLEXOR: CHAIN, BRK CHAIN last) */   /* (0.9.58, FLEXOR: DROPS, DROP 1-8, last) */   /* (0.9.50, FLEXOR: BREAK after BUILD, the break in the build) */
+#endif
 static const char *const BROLL_NAME[2] = {"STILL", "ROLL"};
 static const char *const BFROM_NAME[3] = {"BUILD START", "HALF WAY", "LAST QUARTER"};   /* (ENV's parts in order: BUILD after DROP; LOAF BREAKER TEST:
                                           * KNOB out (EDIT KICK's KNOBS has it all), RESET on GLO, its sixth part) */
@@ -599,7 +604,7 @@ static void track_play(int home) { (void)track_play_ex(home, 0); }
  * from its first item, as PLAY pressed there; anywhere else, or an empty track, the pattern as ever (app.c's 0xFA) */
 static int track_ext_start(void)
 {
-    if (ui.page != PG_TRACK || ui.tpage > 1u)
+    if (LB_CUSTOM || ui.page != PG_TRACK || ui.tpage > 1u)
         return 0;
     return track_play_ex(ui.tpage == 1u, 1);
 }
@@ -1571,6 +1576,8 @@ static void track_value(int i, char *t)
         }
         return;
     }
+    if (LB_CUSTOM)                       /* (the CUSTOM: no TRACKS, no PLAY) */
+        return;
     if (ui.tpage == 1u) {                /* PLAY */
         if (i == 0) {
             text_cat(t, "TRACK ");
@@ -1740,6 +1747,8 @@ static void track_turn(int i, int32_t d)
         } else                           /* (K3 AFTER DROP KICK: SAME, KICK 1-20) */
             set.drop_accel = (uint8_t)(AKICK_TAG | (uint32_t)clamp((int32_t)drop_akick() + dir, 0, (int32_t)KICK_MEMS));
         changed();
+    } else if (LB_CUSTOM) {
+        return;
     } else if (ui.tpage == 1u) {
         if (i == 0) {
             set.trk = (uint8_t)clamp((int32_t)set.trk + dir, 0, (int32_t)NTRACKS - 1);
@@ -2186,8 +2195,9 @@ static void track_picture(int32_t top)
         cv_oy = 0;
         return;
     }
-    if (ui.tpage == 1u) {                /* PLAY: the radio */
-        radio_picture();
+    if (LB_CUSTOM || ui.tpage == 1u) {   /* PLAY: the radio (the CUSTOM: nothing else) */
+        if (!LB_CUSTOM)
+            radio_picture();
         cv_oy = 0;
         return;
     }
@@ -2330,7 +2340,7 @@ static void track_open(void)
     }
     else {
         ui.page = PG_TRACK;
-        ui.tpage = 0u;
+        ui.tpage = TORDER[0];
     }
     ui.redraw |= RG_FOOT | RG_BLOCKS;
     page_say();

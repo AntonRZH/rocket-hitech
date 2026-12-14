@@ -396,7 +396,7 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
                 if (n && text_w(&FONT_T, nm) <= room)
                     x = cv_text(x + 5, 10, &FONT_T, nm, pl_next < PL_WHEEL ? C_AMB : poly_heard() ? C_GRAY : C_DIM);
             }
-            if (ui.trk_on) {             /* LOAF BREAKER: a track playing: "T1" */
+            if (!LB_CUSTOM && ui.trk_on) {   /* LOAF BREAKER: a track playing: "T1" */
                 t[0] = 'T';
                 int_text((int32_t)set.trk + 1, t + 1);
                 x = cv_text(x + 5, 10, &FONT_T, t, C_HI);
