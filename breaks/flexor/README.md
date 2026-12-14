@@ -40,6 +40,13 @@ library shows (0.9.40, FLEXOR: `Artist – Track (kind)`, the FM-1's short name 
 | `the_outside_agency_enlightened_species.wav` | The Outside Agency, "Enlightened Species" (break) | 175 | 2 | the library (TOASPC 175, 0.9.40) |
 | `the_outside_agency_enlightened_species_break_2.wav` | The Outside Agency, "Enlightened Species" (break 2) | 175 | 2 | the library (TOASPC2 175, 0.9.40) |
 | `the_satan_strangers.wav` | The Satan, "Strangers" (break) | 175 | 2 | the library (STRANGR 175, 0.9.40) |
+| `dolphin_the_polychronicon_vip.wav` | Dolphin, "The Polychronicon (VIP)" (break) | 190 | 2 | the library (POLYCHR 190, 0.9.132) |
+| `dolphin_the_polychronicon_vip_break_2.wav` | Dolphin, "The Polychronicon (VIP)" (break 2) | 190 | 2 | the library (POLYCH2 190, 0.9.132) |
+| `dolphin_the_polychronicon_vip_break_3.wav` | Dolphin, "The Polychronicon (VIP)" (break 3) | 190 | 2 | the library (POLYCH3 190, 0.9.132) |
+| `the_outside_agency_pass_the_buck_intro.wav` | The Outside Agency, "Pass The Buck" (intro break) | 200 | 2 | the library (BUCKINT 200, 0.9.132) |
+| `the_outside_agency_pass_the_buck.wav` | The Outside Agency, "Pass The Buck" (break) | 240 | 2 | the library (BUCK 240, 0.9.132) |
+| `krtm_horsepowder.wav` | [KRTM], "Horsepowder" (break) | 150 | 2 | the library (HORSEP 150, 0.9.132) |
+| `krtm_horsepowder_break_2.wav` | [KRTM], "Horsepowder" (break 2) | 150 | 2 | the library (HORSEP2 150, 0.9.132) |
 FLEXOR's breaks are sliced on an even grid (FLEXOR: "EVEN GRID", as he sends them from the BREAKS page): `*=` (or `-=`)
 in breaks.txt, as every break since 0.9.70; and at -12 LUFS (as heard, 0.9.42; -12 dBFS RMS before, which left them up to 5 dB apart; 0.9.35 had them at their files' own
 level, FLEXOR: too loud), 4 dB above the other breaks' -16 until 0.9.70, when every break was brought to -12 LUFS. **Every break put here gets that level** (FLEXOR, 14 Nov 2026: his DJ library, mastered

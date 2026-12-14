@@ -83,6 +83,13 @@
 -=  flexor/the_outside_agency_enlightened_species.wav 175     2     2   TOASPC 175
 -=  flexor/the_outside_agency_enlightened_species_break_2.wav 175     2     2   TOASPC2 175
 -=  flexor/the_satan_strangers.wav                  175     2     2   STRANGR 175
+-=  flexor/dolphin_the_polychronicon_vip.wav          190     2     2   POLYCHR 190
+-=  flexor/dolphin_the_polychronicon_vip_break_2.wav  190     2     2   POLYCH2 190
+-=  flexor/dolphin_the_polychronicon_vip_break_3.wav  190     2     2   POLYCH3 190
+-=  flexor/the_outside_agency_pass_the_buck_intro.wav 200     2     2   BUCKINT 200
+-=  flexor/the_outside_agency_pass_the_buck.wav       240     2     2   BUCK 240
+-=  flexor/krtm_horsepowder.wav                       150     2     2   HORSEP 150
+-=  flexor/krtm_horsepowder_break_2.wav               150     2     2   HORSEP2 150
 #
 # classics/: ten breaks from the records (32-bit float WAV, 4 bars each, tempos from their lengths)
 -=  classics/the_winstons_amen_brother.wav      141.82  3+4   4   AMEN 145
