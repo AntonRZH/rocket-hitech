@@ -66,6 +66,13 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   break heard; rebuild its data (scratchpad gen_breaks.py, data.json) when the library or the sizes change. His first choice (14 Dec 2026): breaks/CUSTOM.txt's nine, the
   splash put back (lb_custom.h `LB_CUSTOM_SPLASH` 1 on perso/custom: a function put back is such a switch, 0 on dev):
   572,840 B, ~8.7 KB left. The atelier/ installs it (its family FM-1_2623, checked), its draft "LOAF BREAKER PERSO custom".
+  Then (14 Dec 2026, FLEXOR: "remet les screen fx et enlève l'image du vinyl break ... enlève aussi le métronome"):
+  `LB_CUSTOM_SFX` 1 on perso/custom (SCREEN FX back: the guards read `LB_CUT_SFX`), and two more out, each its own
+  keep-switch (`LB_CUT_x` = LB_CUSTOM && !LB_CUSTOM_x): `LB_CUSTOM_VINYL` (VINYL BREAK's platter and face, pads.c
+  draw_fx: the plain band instead, 2,316 B) and `LB_CUSTOM_METRO` (SYSTEM › MIDI's pyramid and pendulum, global.c
+  draw_midi: the tempo, its four beats, TAP and BPM FINE kept, 224 B): 574,688 B, ~6.9 KB left. The commit for
+  perso/custom: tools/custom_commit.py SPLASH SFX (lb_custom.h's switches, breaks.txt's marks from CUSTOM.txt).
+  tests/custom_break.sh and break_order.sh count the built-in breaks from breaks.txt (they assumed five).
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its

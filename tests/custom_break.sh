@@ -114,6 +114,13 @@ expect n_breaks 6
 expect brk 5
 S
 } > "$O/custom.txt"
+B=$(grep -c '^\*' breaks/breaks.txt)  # (the firmware's own breaks: 5 on dev, the CUSTOM's its own; the script's numbers are for 5)
+python3 - "$O/custom.txt" "$B" <<'P2'
+import re, sys
+p, b = sys.argv[1], int(sys.argv[2])
+s = re.sub(r"^(expect (?:n_breaks|brk)) (\d+)$", lambda m: "%s %d" % (m.group(1), int(m.group(2)) - 5 + b), open(p).read(), flags=re.M)
+open(p, "w").write(s)
+P2
 sed -i "s|^sysex_out\$|sysex_log $PWD/$O/out.syx\nsysex_out|" "$O/custom.txt"
 rm -f "$O/out.syx"
 app/build/host/loaf-breaker_host "$O/custom.txt" app/build/scenarios > "$O/run.log" 2>&1 || { grep -E "FAIL|host:" "$O/run.log"; exit 1; }

@@ -1,6 +1,7 @@
 # FLEXOR's CUSTOM breaks (14 Dec 2026, his choosing page https://claude.ai/artifact/8GoxJ1sTWrnLWschKcswGR, store
 # custom/choix): breaks.txt's paths, one a line; perso/custom's commit marks these `*` and nothing else. The same list
-# at every "custom" until he changes it. His functions put back: the splash (LB_CUSTOM_SPLASH 1).
+# at every "custom" until he changes it. His functions put back: the splash (LB_CUSTOM_SPLASH 1),
+# SCREEN FX (LB_CUSTOM_SFX 1); VINYL BREAK's picture and the metronome out (LB_CUSTOM_VINYL / _METRO 0).
 flexor/detest_tripped_hardcore_to_the_penis_vocal.wav
 flexor/the_outside_agency_deep_sleep.wav
 flexor/dolphin_rotterdam_shuffle.wav

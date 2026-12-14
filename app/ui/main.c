@@ -1627,7 +1627,7 @@ static void input(void)
             continue;
         }
         if (ui.page == PG_GLOBAL && ui.gpage == 3u) {   /* LOAF BREAKER: GLO EFFECTS: keys 1-8 each an effect on or off */
-            if (!LB_CUSTOM && i < SFX_N - 1u && kdn >> WK[i] & 1u)
+            if (!LB_CUT_SFX && i < SFX_N - 1u && kdn >> WK[i] & 1u)
                 sfx_toggle(i + 1u, -1);
             continue;
         }
@@ -3306,7 +3306,7 @@ static const char *knob_name(int i)
                                                 {"BREAK FLT", "DRUM FLT", "RESO", "KICK SW"}};   /* (0.9.97: FILTERS) */
     static const char *const KN_MORE[3][4] = {{"SKIN", "KICK EQ", "MODE", "AUTO SAVE"},   /* SETUP (K2 WAVE ZOOM: HOME's
                                       * SETTINGS, 0.9.2) */
-                                              {LB_CUSTOM ? "" : "EFFECT", LB_CUSTOM ? "" : "ON / OFF", "ROLL VIEW", ""},   /* (LOAF BREAKER: EFFECTS; K3 DRUM FILTER, K4 KICK
+                                              {LB_CUT_SFX ? "" : "EFFECT", LB_CUT_SFX ? "" : "ON / OFF", "ROLL VIEW", ""},   /* (LOAF BREAKER: EFFECTS; K3 DRUM FILTER, K4 KICK
                                           * SWITCH until 0.9.96: MIX › FILTERS since, FLEXOR; */
                                               {"AMOUNT", "KICK", "DROP", "LENGTH"}};   /* FX SET) */
     static const char *const KN_TRK[8][4] = {{"TRACK", "FROM", "END", ""}, {"BUILD", "AFTER PAT", "AFTER KICK", "AFTER BRK"},
@@ -4210,7 +4210,7 @@ void app_frame(void)
     {                                    /* (LOAF BREAKER: a screen effect's moment on a kick or the drop: the whole
                                           * screen redrawn as it starts and as it ends) */
         static int sfx_was;
-        int l = !LB_CUSTOM && set.sfx_on ? sfx_live(now) : 0;
+        int l = !LB_CUT_SFX && set.sfx_on ? sfx_live(now) : 0;
         if (l != sfx_was) {
             sfx_was = l;
             ui.redraw = RG_ALL;
@@ -4224,7 +4224,7 @@ void app_frame(void)
         ui.kick_seen = kick_hit_n;
         ui.kick_t = now;
     }
-    rain_m = LB_CUSTOM ? 0u : rain_frame(now);   /* (0.9.87: LOAF RAIN moved before the header is drawn, so the header and the
+    rain_m = LB_CUT_SFX ? 0u : rain_frame(now);   /* (0.9.87: LOAF RAIN moved before the header is drawn, so the header and the
                                           * rest show the loaves in the same place) */
     ui.redraw |= (uint8_t)(rain_m & RG_HEAD);
     hdr = (uint32_t)st.playing | (uint32_t)set.tempo_x10 << 1 | (uint32_t)set.brk << 13 | (b ? 1u : 0u) << 20 |

@@ -1223,7 +1223,7 @@ static void draw_vinyl(const brk_status_t *st, uint32_t now)
 /* (drawn in two bands of FX_BAND rows: the canvas is 60 rows) */
 static void draw_fx(int pad, const brk_status_t *st, uint32_t now)
 {
-    if (pad == PAD_TAPESTOP) {
+    if (pad == PAD_TAPESTOP && !LB_CUT_VINYL) {   /* (the CUSTOM without its picture: the slice's, as the others) */
         draw_vinyl(st, now);
         return;
     }

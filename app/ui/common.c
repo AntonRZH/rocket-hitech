@@ -315,7 +315,7 @@ static void crt_blit(uint32_t x, uint32_t y)   /* (the effects on, in this order
             cv_px[i] = (uint16_t)~cv_px[i];
     rows_send(x, y);                     /* (only the rows that changed) */
 }
-#if LB_CUSTOM
+#if LB_CUT_SFX
 #define cv_blit rows_send                /* (CUSTOM: no SCREEN FX, the strips go out as they are) */
 #else
 #define cv_blit crt_blit
