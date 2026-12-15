@@ -705,7 +705,7 @@ function renderLib() {
   const q = query.trim().toUpperCase();
   const shown = lib.filter((e) => (filt === "ALL" || (filt === "BUILT IN" ? e.built : e.folder === filt)) &&
     (!q || e.name.includes(q) || (e.title || "").toUpperCase().includes(q) || String(Math.round(e.bpm)).startsWith(q) || e.file.toUpperCase().includes(q)));
-  const list = showAll || q ? shown : shown.slice(0, 40);
+  const list = shown;                   /* (every one: 15 Dec 2026, FLEXOR: "dans la page all, il n'y a pas tous les breaks") */
   $("libMore").classList.toggle("hidden", list.length === shown.length);
   $("libMore").textContent = `Show all ${shown.length}`;
   el.innerHTML = list.length ? "" : '<p class="empty">Nothing by that name.</p>';
@@ -732,6 +732,7 @@ async function loadLib() {
     lib = await (await fetch("lib/index.json")).json();
     /* (0.9.41, FLEXOR: the built-in first, then his own, the newest on top, then the rest; the list shows 40 before
      * Show all, so his are all in view) */
+    lib.forEach((e, i) => { e.ix = i; });   /* (index.json's order, breaks.txt's: every sort from it, 15 Dec 2026) */
     const rank = (e, i) => e.built ? i : e.folder === "FLEXOR" ? 1000 - i : 2000 + i;
     lib = lib.map((e, i) => [rank(e, i), e]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   } catch (e) { $("lib").innerHTML = '<p class="empty">The library is not here (it is built with the site).</p>'; return; }
@@ -906,8 +907,10 @@ function fwBuilt(names) {
   }
   same = lib.every((e) => e.built === e.built0) && names.every((nm) => lib.some((e) => e.name === nm));
   NB = names.length;
-  const rank = (e, i) => e.built ? names.indexOf(e.name) : e.folder === "FLEXOR" ? 1000 - i : 2000 + i;
-  lib = lib.map((e, i) => [rank(e, i), e]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  /* (15 Dec 2026, FLEXOR: "il manque tous les breaks que j'ai ajoutés": this ranked the list already sorted, so his
+     breaks came out oldest first and the newest fell past the 40 shown; from breaks.txt's order now, and all shown) */
+  const rank = (e) => e.built ? names.indexOf(e.name) : e.folder === "FLEXOR" ? 1000 - e.ix : 2000 + e.ix;
+  lib = lib.map((e) => [rank(e), e]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   $("built").innerHTML = names.map((nm) => `<span class="tag">${esc(nm)}</span>`).join("");
   $("builtWhere").textContent = same ? "" : "Read from your FM-1: its firmware holds other breaks than the site's (a custom or another version).";
   if (heard && heard.from === "lib") heard.built = has.has(heard.name);
