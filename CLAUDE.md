@@ -1365,6 +1365,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   play_pos, once a bar's last 16th (two of the tempo's in HALF: its bars were counted twice) and reset at a stop (a stale
   one skipped the first bar). Probes chdrop / chland 9-16 for BRK CHAIN's places. Scenarios chaindrop (four: place 1 to
   1; eight: 1 to 5), brkchaindrop (three: the loop's end; eight: 1 to 5).
+- Loops too (15 Dec 2026, FLEXOR: "c'est pour des breaks, mais c'est aussi pour des loops ... mettre l'accent sur le fait
+  que c'est aussi pour des loops"; "sampling", not sure: not used): the front page's title "Hardcore kicks, breakbeats
+  and loops on your FM-1", its CHOP card, the BREAKS page (its title, card 4 "A loop of your own"), the manual's opening,
+  README, fmhub.json's `what`, fm1.toml's tagline. Say "breaks and loops" where the player's own sound is meant.
 - Two FM-1s, theory only (15 Dec 2026, FLEXOR: "dans la théorie la plus pure ... un love breaker sur deux firmware
   qui communiquent entre eux ... pour un setup live"; "garde tout ça en mémoire ... continuons à théoriser, une machine
   break et une machine kick serait sympa"; nothing to build until he says so). Facts checked: no audio between two FM-1s
