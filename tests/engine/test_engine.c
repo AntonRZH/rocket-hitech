@@ -557,7 +557,7 @@ static void test_perc_sample(void)
 {
     static int16_t src[4410];
     static uint8_t a[2205];
-    static float o[44100];
+    static float o[44100 + BLOCK];  /* (+ BLOCK: the loops below render whole blocks past 44100) */
     perc_t p;
     uint8_t x[PX_N] = {0};
     uint32_t i, n = 4410u, rate = 22050u, last[3];
@@ -3480,7 +3480,7 @@ static void snare_lab_hit(const uint8_t *l, float drive, float *o, uint32_t n)
 }
 static void test_snare_lab(void)
 {
-    static float a[22050], b[22050];
+    static float a[22050 + BLOCK], b[22050 + BLOCK];   /* (whole blocks past 22050) */
     uint8_t l[SNL_N] = {0};
     uint32_t i, last = 0u;
     double e0 = 0.0, e1 = 0.0, d0 = 0.0, d1 = 0.0;
@@ -3561,7 +3561,7 @@ static void lab_hit(uint32_t v, const uint8_t *l, float *o, uint32_t n)
 }
 static void test_hat_clap_lab(void)
 {
-    static float a[22050], b[22050];
+    static float a[22050 + BLOCK], b[22050 + BLOCK];   /* (whole blocks past 22050) */
     uint8_t l[PL_N] = {0};
     uint32_t i, k, v, last = 0u, bad = 0u;
     double e0 = 0.0, e1 = 0.0, pk = 0.0;
