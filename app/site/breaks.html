@@ -643,6 +643,42 @@ function add(name, one, b, st = $("sendStatus"), id = "") {   /* (id: the librar
   return true;
 }
 
+/* (15 Dec 2026, FLEXOR: the CUSTOM's breaks "déjà inclus dans la mémoire"): breaks/#custom, opened from the atelier,
+   reads his memory breaks (breaks/CUSTOM_MEM.txt on dev, breaks.txt's paths, chosen on his CUSTOM breaks page) and,
+   once the FM-1 is read, makes them the list: Send puts them on it. Those already there stay where they are. */
+let cuWant = null;
+const CU_MEM = "https://raw.githubusercontent.com/FLEXOR-R/loaf-breaker/dev/breaks/CUSTOM_MEM.txt";
+async function customWant() {
+  if (location.hash !== "#custom") return;
+  try {
+    const r = await fetch(CU_MEM, { cache: "no-store" });
+    if (!r.ok) throw new Error(String(r.status));
+    cuWant = (await r.text()).split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+    say($("sendStatus"), cuWant.length ? `CUSTOM : ${cuWant.length} break${cuWant.length > 1 ? "s" : ""} à mettre en mémoire. Connecte la FM-1 (en haut).`
+                                       : "CUSTOM : aucun break en mémoire de choisi.");
+  } catch (e) { say($("sendStatus"), `CUSTOM : la liste des breaks en mémoire est introuvable (${esc(e.message)}).`, true); }
+}
+async function customFill() {
+  if (!cuWant || !lib.length || !out) return;
+  const want = cuWant, st = $("sendStatus");
+  cuWant = null;                         /* (once: after a Send the list is the FM-1's own) */
+  const es = want.map((f) => lib.find((e) => e.file === f)), miss = want.filter((_, i) => !es[i]);
+  const l = [];
+  for (const e of es.filter(Boolean)) {
+    const img = await libBank(e), c = crc32(img);
+    l.push(mine.find((m) => m.one.length === img.length && crc32(m.one) === c) ||
+           { name: e.name, bpm: e.bpm, one: img, b: readBank(img), sent: false, id: e.id });
+  }
+  const z = l.length <= MAX_MINE && plan(l);
+  if (!z) { say(st, "CUSTOM : ces breaks ne rentrent pas dans la mémoire de la FM-1.", true); return; }
+  mine = placed(l, z);
+  renderMine();
+  const todo = [0, 1].some((k) => sig(inZone(mine, k)) !== onDev[k]);
+  say(st, (todo ? `CUSTOM : ${mine.map((m) => `<b>${esc(m.name)}</b>`).join(", ")}. Appuie sur <b>${esc($("send").textContent)}</b>.`
+                : `CUSTOM : tes ${mine.length} breaks sont déjà sur la FM-1.`) +
+          (miss.length ? ` <span class="bad">Pas dans la bibliothèque : ${miss.map(esc).join(", ")}.</span>` : ""));
+}
+
 /* ---------------------------------------------------------------- listening */
 function listen(h, play) {
   heard = h;
@@ -699,7 +735,10 @@ async function loadLib() {
     const rank = (e, i) => e.built ? i : e.folder === "FLEXOR" ? 1000 - i : 2000 + i;
     lib = lib.map((e, i) => [rank(e, i), e]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   } catch (e) { $("lib").innerHTML = '<p class="empty">The library is not here (it is built with the site).</p>'; return; }
-  const folders = ["ALL", "BUILT IN", ...new Set(lib.map((e) => e.folder))];
+  /* (15 Dec 2026, FLEXOR: "d'abord Flexor, Built In, Classics, cyberworm, amen et all"; FLEXOR's the one shown first) */
+  const FIRST = ["FLEXOR", "BUILT IN", "CLASSICS", "CYBERWORM AMENS", "HUGE AMEN PACK"], have = new Set(lib.map((e) => e.folder));
+  const folders = FIRST.filter((f) => f === "BUILT IN" || have.has(f)).concat([...have].filter((f) => !FIRST.includes(f)), ["ALL"]);
+  if (have.has("FLEXOR")) filt = "FLEXOR";
   for (const f of folders) {
     const b = document.createElement("button");
     b.textContent = f === "ALL" ? `All ${lib.length}` : f === "BUILT IN" ? "Built in" : f.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
@@ -712,6 +751,7 @@ async function loadLib() {
   $("built").innerHTML = lib.filter((e) => e.built).map((e) => `<span class="tag">${esc(e.name)}</span>`).join("");
   renderLib();
   if (fwRead) fwBuilt(fwRead);   /* (the FM-1 read before the library came) */
+  await customFill();
 }
 $("search").oninput = (e) => { query = e.target.value; renderLib(); };
 $("libMore").onclick = () => { showAll = true; renderLib(); };
@@ -825,6 +865,7 @@ async function info() {
   renderMine();
   devUsers = n;
   await readOrder();
+  await customFill();
 }
 /* ---------------------------------------------------------------- the order on ALGORITHM (1 Dec 2026, FLEXOR) */
 /* ORDER (F0 7D 43 48 0E F7) -> {1, n, the break playing, 1 the player's order, n break numbers in play order, n names
@@ -1182,6 +1223,7 @@ document.addEventListener("keydown", (e) => {
 if (!navigator.requestMIDIAccess) say($("devStatus"), "This browser has no Web MIDI: use Chrome or Edge to send breaks. You can still hear the library and your samples.", true);
 renderMine();
 loadLib();
+customWant();
 </script>
 </body>
 </html>
