@@ -173,6 +173,14 @@ def emu(site):
          "<h1>Play it in your browser</h1><p>The real firmware, running in this page, with sound. <b>No FM-1 needed</b>: "
          "click the keys and the knobs, touch them, or use your computer's keyboard.</p></div>" + s[m.end():])
     s = s.replace('<details class="speak" id="speak">', EMU_START + '<details class="speak" id="speak">', 1)
+    if not (site / "emu" / "reader" / "tts.js").exists():   # (fm1-reader not shipped: no built-in voice to offer)
+        for old, new in (('<label><input type="radio" name="speak" value="voice"> Built-in voice</label>', ""),
+                         ('if (["sr", "voice", "off"].includes(prefs.speak))', 'if (["sr", "off"].includes(prefs.speak))'),
+                         ('const wordsLib = import("./reader/words.js").then((m) => { spoken = m.spoken; return m; }).catch(() => null);',
+                          "const wordsLib = Promise.resolve(null);")):
+            if s.count(old) != 1:
+                raise SystemExit(f"{page}: emulator's reader markup changed ({old[:40]})")
+            s = s.replace(old, new, 1)
     page.write_text(foot(s), encoding="utf-8")
 
 
