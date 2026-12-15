@@ -11,3 +11,5 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
 - Framing: every text in its box is now centred on its own letters and never touches its frame (the tabs, the knob
   cards, BRK SEQ's lanes, MIX's boxes, SPLIT, CHAOS, SONG › DROP, SYSTEM › MIDI, the black keys' pages ...); texts too
   long for their box (SHRED's values, SONG › DROP's help) shortened or made smaller.
+- The site's library: 29 new breaks of FLEXOR's (BSA, Deathmachine, Deformer / Angerfist, Dios, Dolphin, Lil Texas,
+  Stormtrooper, The DJ Producer, The Outside Agency, The Silence), to send from the BREAKS page.
