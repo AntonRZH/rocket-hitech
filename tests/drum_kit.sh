@@ -77,7 +77,37 @@ wait 300
 expect_sysex F0 7D 43 48 66 00 F7
 expect kit 0
 expect psmp 0
+# a kit whose snare entry's offset wraps 4 GB (its CRC right: a tool's own upload): the snare refused, the others kept
+# (15 Dec 2026: off + len / 2 wrapped under the kit's size and the snare played from 4 GB away; host SEGV)
+S
+python3 - "$O" <<'P' | tail -n +2
+import struct, sys, zlib
+sys.path.insert(0, "tools"); import kit_frames as k, cu_frames as cf
+o = sys.argv[1]
+img, _ = k.kit(k.parse([f"SN={o}/sn.wav:MYSNARE", f"HH={o}/hh.wav:MYHAT", f"CP={o}/cp.wav:MYCLAP"]))
+img = bytearray(img)
+off, n = struct.unpack_from("<II", img, 16)
+struct.pack_into("<I", img, 16, (1 << 32) - (n + 1) // 2)
+struct.pack_into("<I", img, 4, zlib.crc32(bytes(img[16:])))
+print("#")
+for kind, f in k.frames(bytes(img)):
+    print(f"sysex {cf.hexs(f)}")
+    print("wait 20" if kind == "data" else "wait 200")
+P
+cat <<'S'
+expect kit 6
+expect psmp 0
+press SEL
+tap EDIT
+release SEL
+wait 400
+turn K3 -1 60
+wait 300
+expect psmp 0
+peakreset
+tapkey w1
+wait 600
 S
 } > "$O/kit.txt"
 "$H" "$O/kit.txt" "$O"
-echo "drum_kit: three samples uploaded, the snare's PRESET its sample and heard, kept through a reboot, deleted"
+echo "drum_kit: three samples uploaded, the snare's PRESET its sample and heard, kept through a reboot, deleted; a wrapped offset refused"

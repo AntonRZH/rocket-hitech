@@ -3411,8 +3411,9 @@ static void kit_scan(void)
     if (p && h[0] == KIT_MAGIC && h[2] >= KIT_HEAD - 16u && h[2] <= KIT_CAP - 16u && crc32_of(p + 16, h[2]) == h[1])
         for (v = 0; v < 3u; v++) {
             const kit_ent_t *e = (const kit_ent_t *)(const void *)(p + 16u + v * 24u);
-            if (e->len && e->off >= KIT_HEAD && e->rate >= 8000u && e->rate <= 48000u && e->len <= 2u * KIT_CAP &&
-                e->off + (e->len + 1u) / 2u <= 16u + h[2])
+            if (e->len && e->off >= KIT_HEAD && e->off <= KIT_CAP && e->rate >= 8000u && e->rate <= 48000u &&
+                e->len <= 2u * KIT_CAP && e->off + (e->len + 1u) / 2u <= 16u + h[2])   /* (off bounded first: the sum
+                                          * could wrap past 4 GB, 15 Dec 2026) */
                 kit_has |= (uint8_t)(1u << v);
         }
     for (v = 0; v < 3u && !LB_CUSTOM; v++) {
