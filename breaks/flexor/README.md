@@ -47,6 +47,35 @@ library shows (0.9.40, FLEXOR: `Artist – Track (kind)`, the FM-1's short name 
 | `the_outside_agency_pass_the_buck.wav` | The Outside Agency, "Pass The Buck" (break) | 240 | 2 | the library (BUCK 240, 0.9.132) |
 | `krtm_horsepowder.wav` | [KRTM], "Horsepowder" (break) | 150 | 2 | the library (HORSEP 150, 0.9.132) |
 | `krtm_horsepowder_break_2.wav` | [KRTM], "Horsepowder" (break 2) | 150 | 2 | the library (HORSEP2 150, 0.9.132) |
+| `bsa_clubwalker.wav` | BSA, "Clubwalker" (break) | 175 | 2 | the library (CLUBWLK 175, 0.9.134) |
+| `bsa_clubwalker_intro.wav` | BSA, "Clubwalker" (intro break) | 175 | 2 | the library (CLUBINT 175, 0.9.134) |
+| `deathmachine_dred.wav` | Deathmachine, "Dred" (break) | 195 | 2 | the library (DRED 195, 0.9.134) |
+| `deathmachine_dred_break_2.wav` | Deathmachine, "Dred" (break 2) | 195 | 2 | the library (DRED2 195, 0.9.134) |
+| `deformer_the_bone_breaker_angerfist_remix.wav` | Deformer, "The Bone Breaker (Angerfist Remix)" (break) | 220 | 2 | the library (BONEBRK 220, 0.9.134) |
+| `deformer_the_bone_breaker_angerfist_remix_break_2.wav` | Deformer, "The Bone Breaker (Angerfist Remix)" (break 2) | 220 | 2 | the library (BONEBR2 220, 0.9.134) |
+| `deformer_the_bone_breaker_angerfist_remix_break_3.wav` | Deformer, "The Bone Breaker (Angerfist Remix)" (break 3) | 220 | 2 | the library (BONEBR3 220, 0.9.134) |
+| `dios_bass_pressure.wav` | Dios, "Bass Pressure" (break) | 160 | 2 | the library (BASSPRS 160, 0.9.134) |
+| `dios_bass_pressure_intro.wav` | Dios, "Bass Pressure" (intro break) | 160 | 2 | the library (BASSINT 160, 0.9.134) |
+| `dolphin_automaticity_intro.wav` | Dolphin, "Automaticity" (intro break) | 175 | 2 | the library (AUTOMAT 175, 0.9.134) |
+| `lil_texas_double_bassdrum.wav` | Lil Texas, "Double Bassdrum" (break) | 215 | 2 | the library (DBLBASS 215, 0.9.134) |
+| `lil_texas_double_bassdrum_intro.wav` | Lil Texas, "Double Bassdrum" (intro break) | 215 | 2 | the library (DBLBINT 215, 0.9.134) |
+| `lil_texas_lekker_cowboy.wav` | Lil Texas, "Lekker Cowboy" (break) | 210 | 2 | the library (COWBOY 210, 0.9.134) |
+| `lil_texas_lekker_cowboy_break_2.wav` | Lil Texas, "Lekker Cowboy" (break 2) | 210 | 2 | the library (COWBOY2 210, 0.9.134) |
+| `stormtrooper_beautiful_music.wav` | Stormtrooper, "Beautiful Music" (break) | 170 | 2 | the library (BEAUTY 170, 0.9.134) |
+| `stormtrooper_beautiful_music_intro.wav` | Stormtrooper, "Beautiful Music" (intro break) | 170 | 2 | the library (BEAUINT 170, 0.9.134) |
+| `the_dj_producer_future_incognito.wav` | The DJ Producer, "Future Incognito" (break) | 205 | 2 | the library (INCOGN 205, 0.9.134) |
+| `the_outside_agency_here_be_dragons.wav` | The Outside Agency, "Here Be Dragons" (break) | 160 | 2 | the library (DRAGONS 160, 0.9.134) |
+| `the_silence_something_hardcore_extended.wav` | The Silence, "Something Hardcore (Extended)" (break) | 145 | 2 | the library (SMTHC 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_2.wav` | The Silence, "Something Hardcore (Extended)" (break 2) | 145 | 2 | the library (SMTHC2 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_3.wav` | The Silence, "Something Hardcore (Extended)" (break 3) | 145 | 2 | the library (SMTHC3 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_4.wav` | The Silence, "Something Hardcore (Extended)" (break 4) | 145 | 2 | the library (SMTHC4 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_5.wav` | The Silence, "Something Hardcore (Extended)" (break 5) | 145 | 2 | the library (SMTHC5 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_6.wav` | The Silence, "Something Hardcore (Extended)" (break 6) | 145 | 2 | the library (SMTHC6 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_7.wav` | The Silence, "Something Hardcore (Extended)" (break 7) | 145 | 2 | the library (SMTHC7 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_8.wav` | The Silence, "Something Hardcore (Extended)" (break 8) | 145 | 2 | the library (SMTHC8 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_9.wav` | The Silence, "Something Hardcore (Extended)" (break 9) | 145 | 2 | the library (SMTHC9 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_10.wav` | The Silence, "Something Hardcore (Extended)" (break 10) | 145 | 2 | the library (SMTHC10 145, 0.9.134) |
+| `the_silence_something_hardcore_extended_break_11.wav` | The Silence, "Something Hardcore (Extended)" (break 11) | 145 | 2 | the library (SMTHC11 145, 0.9.134) |
 FLEXOR's breaks are sliced on an even grid (FLEXOR: "EVEN GRID", as he sends them from the BREAKS page): `*=` (or `-=`)
 in breaks.txt, as every break since 0.9.70; and at -12 LUFS (as heard, 0.9.42; -12 dBFS RMS before, which left them up to 5 dB apart; 0.9.35 had them at their files' own
 level, FLEXOR: too loud), 4 dB above the other breaks' -16 until 0.9.70, when every break was brought to -12 LUFS. **Every break put here gets that level** (FLEXOR, 14 Nov 2026: his DJ library, mastered
