@@ -481,9 +481,8 @@ static void drop_kick_text(char *t)      /* (DROP's PRESETS: SAME, KICK n) */
 static void drop_start(uint32_t to) { drop_start_k(to, -1); }
 /* (15 Dec 2026, FLEXOR: "si je fais une chaîne de 8 patterns ... quand je lance un drop ... ça arrive forcément donc sur
  * le premier pattern ou sur le 5e pattern ... à la moitié et dans les temps"): a drop by hand while a chain plays lands
- * on the chain's first place or its half (of n places: 1 and n / 2 + 1 when n is even, the first alone when odd), the
- * first such boundary its build has the room for; the chain plays on from there (DROP's AFTER no matter then) */
-static int8_t ch_drow = -1;              /* (the place the chain's drop lands on, -1 none) */
+ * on one of its places every four (chain_landing: 1 and 5 of eight, 1 of four), the first such boundary its build has
+ * the room for; the chain plays on from there (DROP's AFTER no matter then). BRK CHAIN's too, with 4 or 8 places */
 static uint32_t chain_len16(uint32_t pi) /* (a chain place's pattern: its length in 16ths, as pat_full16; another group's:
                                           * the loop's) */
 {
@@ -498,41 +497,71 @@ static uint32_t chain_len16(uint32_t pi) /* (a chain place's pattern: its length
         }
     return l;
 }
-static uint32_t chain_rows(uint8_t *rows, int32_t *at)   /* the chain playing's places with a pattern, in order; at: the
-                                          * one playing's (-1: none) */
+static uint32_t chain_rows(uint8_t *rows, int32_t *at)   /* the chain playing's places with something, in order (the
+                                          * patterns' chain, else BRK CHAIN's: chain_brk); at: the one playing's (-1: none) */
 {
     uint32_t r, n = 0u;
+    int brk = ch_run < 0;
+    int32_t run = brk ? bch_run : ch_run, pos = brk ? bch_pos : ch_pos;
     *at = -1;
-    if (ch_run < 0)
+    if (run < 0)
         return 0u;
     for (r = 0; r < 8u; r++)
-        if (set2.chn[ch_run][r]) {
-            if ((int32_t)r == ch_pos)
+        if ((brk ? kfxm.bchn : set2.chn)[run][r]) {
+            if ((int32_t)r == pos)
                 *at = (int32_t)n;
             rows[n++] = (uint8_t)r;
         }
     return n;
 }
-static int chain_landing(uint32_t o, uint32_t n) { return o == 0u || (!(n & 1u) && o == n / 2u); }
-static int chain_land(uint32_t need, uint16_t *at)   /* need: the build's 16ths (1: none); the place it lands on and
-                                          * its first step (as play_pos), -1 no chain */
+#define chain_brk() (ch_run < 0 && bch_run >= 0)
+/* (15 Dec 2026, FLEXOR: "quand une chaîne est sur 4 ou sur 8, un drop arrive forcément au bon moment, donc à la fin de la
+ * chaîne ou tous les 4 patterns"): a drop lands every four places, 1 and 5 of eight, 1 of four */
+static int chain_landing(uint32_t o, uint32_t n) { (void)n; return !(o & 3u); }
+static uint32_t bch_bars_of(uint32_t c)  /* (a BRK SEQ pattern's bars, as bch_len: its longest lane) */
+{
+    pl_pat_t p;
+    plx_t x;
+    uint32_t l, b = 1u, n;
+    if (c < PL_PATS) {
+        p = set2.pl[c];
+        x = set2.plx[c];
+    } else
+        pl_pre_load(&p, &x, c - PL_PATS);
+    for (l = 0u; l < 5u; l++)
+        if ((n = pl_steps(l < 3u ? p.len[l] : x.len[l > 3u])) > 16u && n / 16u > b)
+            b = n / 16u;
+    return b;
+}
+static int chain_land(uint32_t need, uint16_t *at)   /* need: the build's 16ths (1: none); the place it lands on (BRK
+                                          * CHAIN's: 8 + it) and its first step (as play_pos), -1 no chain */
 {
     brk_status_t bs;
     uint8_t rows[8];
     int32_t o;
     uint32_t n, k, b, full;
+    int brk = chain_brk();
     brk_status(&bs);
-    if (ui.trk_on || ch_pend >= 0 || bs.pat_pos == 0xFFFFu || (n = chain_rows(rows, &o)) == 0u || o < 0)
+    if (ui.trk_on || ch_pend >= 0 || bch_pend >= 0 || bs.pat_pos == 0xFFFFu || (n = chain_rows(rows, &o)) == 0u ||
+        o < 0 || (brk && n != 4u && n != 8u))   /* (BRK CHAIN any length: a drop on its places with 4 or 8 only) */
         return -1;
-    full = pat_full16();
-    b = ((uint32_t)bs.pat_pos / full + 1u) * full;   /* (the end of the one playing: its first step's distance) */
+    if (brk) {                           /* (its place's bars, in the tempo's 16ths: BREAK TIME's bar) */
+        uint32_t m = bt_mode(), bar = m == 1u ? 32u : m == 3u ? 8u : 16u, len = bch_len();
+        uint32_t kd = bch_bars + ((bt_bpos(bs.pat_pos) & 15u) == 15u && (uint16_t)(bs.play_pos - bch_at) <= 2u ? 0u : 1u);
+        full = bar;
+        b = ((uint32_t)bs.pat_pos / bar + 1u) * bar + (len > kd ? (len - kd) * bar : 0u);
+    } else {
+        full = pat_full16();
+        b = ((uint32_t)bs.pat_pos / full + 1u) * full;   /* (the end of the one playing: its first step's distance) */
+    }
     for (k = 0; k < 4u * n + 4u; k++) {
         o = (int32_t)(((uint32_t)o + 1u) % n);
-        if (chain_landing((uint32_t)o, n) && b > (uint32_t)bs.pat_pos + need) {
+        if (chain_landing((uint32_t)o, n) && b > (uint32_t)bs.pat_pos + need && !(b & 15u)) {
             *at = (uint16_t)(bs.play_pos - bs.pat_pos + b);
-            return rows[o];
+            return brk ? 8 + rows[o] : rows[o];
         }
-        b += chain_len16((uint32_t)set2.chn[ch_run][rows[o]] - 1u);
+        b += brk ? bch_bars_of((uint32_t)kfxm.bchn[bch_run][rows[o]] - 1u) * full
+                 : chain_len16((uint32_t)set2.chn[ch_run][rows[o]] - 1u);
     }
     return -1;
 }
@@ -551,8 +580,8 @@ static void drop_start_k(uint32_t to, int item)   /* item: a track's DROP item (
         ch_drow = -1;
         if (item < 0) {                  /* (15 Dec 2026: a chain playing: on its place 1 or its half) */
             uint32_t bb = DROP_BARS[set.drop_bars % 5u];
-            if ((cr = chain_land(bb ? 16u * bb : 1u, &cat)) >= 0)
-                to = (uint32_t)set2.chn[ch_run][cr] - 1u;
+            if ((cr = chain_land(bb ? 16u * bb : 1u, &cat)) >= 0 && cr < 8)
+                to = (uint32_t)set2.chn[ch_run][cr] - 1u;   /* (BRK CHAIN's: DROP's AFTER as ever, the place its own) */
         }
         if (item >= 0 && trk_dropn_of(set.trk, (uint32_t)item))   /* (0.9.58: a DROP item's own drop, selected as it
                                           * builds, as an item's kick) */
@@ -601,7 +630,9 @@ static void drop_start_k(uint32_t to, int item)   /* item: a track's DROP item (
         int_text((int32_t)ui.drop_pat + 1, t + 3);
         if (cr >= 0) {                   /* (the chain's: its place, "PLACE 5 > P12") */
             char c[24] = "PLACE ";
-            int_text(cr + 1, c + 6);
+            int_text((cr & 7) + 1, c + 6);
+            if (cr >= 8)                 /* (BRK CHAIN's place: its BRK SEQ pattern) */
+                pl_name((uint32_t)kfxm.bchn[bch_run][cr & 7] - 1u, t);
             text_cat(c, " ");
             text_cat(c, t);
             ch_drow = (int8_t)cr;
@@ -612,7 +643,7 @@ static void drop_start_k(uint32_t to, int item)   /* item: a track's DROP item (
             app_say(build_bars ? "BUILD, DROP AT LOOP END" : "DROP AT LOOP END", t);
     } else if (ch_dm && ch_drow >= 0) {  /* (a chain's drop: always on its place, never sooner) */
         char c[16] = "ON PLACE ";
-        int_text(ch_drow + 1, c + 9);
+        int_text((ch_drow & 7) + 1, c + 9);
         app_say("DROP", c);
         return;
     } else if (build_p >= 0.0f) {
@@ -1452,7 +1483,7 @@ static void chain_poll(void)             /* each frame: the patterns' chain play
         brk_status_t bs;
         uint32_t need = build_bars ? 16u * build_bars : 1u;
         brk_status(&bs);
-        if (ch_run < 0 || (int16_t)(uint16_t)(ch_dt - need - bs.play_pos) <= 0) {
+        if ((ch_drow < 8 ? ch_run : bch_run) < 0 || (int16_t)(uint16_t)(ch_dt - need - bs.play_pos) <= 0) {
             ch_dm = 0u;
             ch_drow = -1;
         }
@@ -1486,6 +1517,7 @@ static void chain_stop_poll(int playing)
             }
             bch_pos = (int8_t)r;
         }
+        bch_at = 0xFFF0u;                /* (its bars counted afresh from PLAY) */
         ui.redraw |= RG_HEAD | RG_BLOCKS;
     }
     was = playing;

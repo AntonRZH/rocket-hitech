@@ -1525,9 +1525,17 @@ static void poly_frame(const brk_status_t *st)   /* (main.c each frame: the patt
     bch_nrow = bch_run >= 0 ? (int8_t)chain_after(kfxm.bchn, (uint32_t)bch_run, (uint32_t)bch_pos) : (int8_t)-1;
     if (bch_run < 0)
         bch_arm = 0u;
-    if (bch_run >= 0 && last && st->pat_pos != bch_at) {   /* (8 Dec 2026: a BRK CHAIN, its place's bars counted) */
-        bch_at = st->pat_pos;
+    if (bch_run >= 0 && last && (uint16_t)(st->play_pos - bch_at) > 2u) {   /* (8 Dec 2026: a BRK CHAIN, its place's
+                                          * bars counted; once a bar's last 16th, which is two of the tempo's in HALF:
+                                          * by play_pos, a pattern's restart never mistaken for it, 15 Dec 2026) */
+        bch_at = st->play_pos;
         if (++bch_bars >= bch_len() && pl_next >= PL_WHEEL && bch_nrow >= 0 && bch_nrow != bch_pos) {
+            pl_next = (uint8_t)(kfxm.bchn[bch_run][bch_nrow] - 1u);
+            bch_arm = 1u;
+        }
+        if (ch_dm && ch_drow >= 8 && (uint16_t)(ch_dt - st->play_pos) <= 2u && (pl_next >= PL_WHEEL || bch_arm)) {
+            bch_nrow = (int8_t)(ch_drow & 7);   /* (15 Dec 2026: BRK CHAIN's drop: its place in on the drop, the
+                                          * chain on from there) */
             pl_next = (uint8_t)(kfxm.bchn[bch_run][bch_nrow] - 1u);
             bch_arm = 1u;
         }

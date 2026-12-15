@@ -466,7 +466,7 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
         if (!ui.trk_on)
             for (i = 0; i < n; i++) {
                 int32_t x = 2 + (int32_t)(i * 240u / n);
-                uint16_t c = ch_drow == (int8_t)rows[i] && (int32_t)i != at ? (plat_ms() >> 8 & 1u ? C_WHITE : C_GRAY)
+                uint16_t c = ch_drow == (int8_t)(rows[i] + (chain_brk() ? 8u : 0u)) && (int32_t)i != at ? (plat_ms() >> 8 & 1u ? C_WHITE : C_GRAY)
                            : (int32_t)i == at ? C_HI : chain_landing(i, n) ? C_GRAY : C_DIM;
                 cv_rect(x, 0, (int32_t)(240u / n) - 4, 2, c);
             }

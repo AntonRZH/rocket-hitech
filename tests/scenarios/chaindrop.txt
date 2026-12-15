@@ -1,9 +1,9 @@
 # LOAF BREAKER (15 Dec 2026, FLEXOR: "si je fais une chaîne de 8 patterns ... juste en dessous des onglets du haut dans
 # le menu Home ... des carrés ... qui suivent le nombre de patterns sur lesquels je suis ... quand je lance un drop ... ça
 # arrive forcément donc sur le premier pattern ou sur le 5e pattern ... à la moitié et dans les temps"): SONG › CHAIN,
-# C1 = P1 P2 P3 P4, DROP's BUILD 1 bar; C1 playing, SEL + ENV in place 1: the drop lands on place 3 (the chain's half),
-# P3, the chain on from there; again in place 3: on place 1. HOME's bands under the tabs, a place each. Then P5-P8
-# in: eight places, a drop from place 1 on place 5.
+# C1 = P1 P2 P3 P4, DROP's BUILD 1 bar; C1 playing, SEL + ENV in place 1: the drop lands on place 1 again, the chain's
+# end (15 Dec 2026, FLEXOR: "à la fin de la chaîne ou tous les 4 patterns"; on place 3, its half, before), the chain on
+# from there. HOME's bands under the tabs, a place each. Then P5-P8 in: eight places, a drop from place 1 on place 5.
 #   app/build/host/loaf-breaker_host tests/scenarios/chaindrop.txt app/build/scenarios
 wait 4200
 tap ENV
@@ -39,29 +39,23 @@ press SEL
 tap ENV
 release SEL
 wait 300
-expect chland 3
+expect chland 1
 shot chaindrop_wait.png
-wait 2600
-expect pattern 1
-expect chland 3
-wait 2900
+wait 5500
 expect pattern 2
-expect chpos 2
-expect chdrop 3
+expect chland 1
+wait 5600
+expect pattern 0
+expect chpos 0
+expect chdrop 1
 expect chland 0
 expect chrun 0
 shot chaindrop_home.png
-wait 300
 press SEL
 tap ENV
 release SEL
 wait 300
 expect chland 1
-wait 5700
-expect pattern 0
-expect chpos 0
-expect chdrop 1
-expect chrun 0
 tap PLAY
 wait 300
 # eight patterns: the bands eight, a drop from place 1 lands on place 5

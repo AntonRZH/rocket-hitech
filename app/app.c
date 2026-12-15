@@ -2740,6 +2740,7 @@ static volatile uint8_t ch_dm;           /* (15 Dec 2026, FLEXOR: "si je suis da
                                           * drop's step ch_dt (since PLAY, as play_pos: a place of the chain's start or
                                           * half) instead of the loop's end; the build ends on it */
 static volatile uint16_t ch_dt;
+static int8_t ch_drow = -1;              /* (the place the chain's drop lands on, -1 none; BRK CHAIN's 8 + it) */
 static volatile float drop_gain = 1.0f;  /* the crash's level */
 static volatile uint8_t b_gapm;          /* (0.9.26, FLEXOR: what the GAP keeps: 0 nothing, 1 the break, 2 the drums, 3
                                           * the echoes (the sources quiet, the FX ringing on); a track's DROP item's K4) */

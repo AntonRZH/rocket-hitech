@@ -870,14 +870,16 @@ plays, it goes back to its first place, so PLAY starts it again from there. The 
 The grid shows the chain playing lit, its place playing in the highlight colour, the next one in amber.
 **ALGORITHM** moves along the places, a chain after the other.
 
-On **HOME**, a chain playing draws a thin band per pattern between the tabs and the waveform, four or eight: the one
-playing in the highlight colour, the chain's first and its half (5 of 8, 3 of 4) brighter. (The small ticks under the
-header are the bar's four beats, not the chain.)
+On **HOME**, a chain playing draws a thin band per place between the tabs and the waveform (a pattern chain's, else
+BRK CHAIN's): the one playing in the highlight colour, the places a drop lands on (1 and 5) brighter. (The small ticks
+under the header are the bar's four beats, not the chain.) BRK CHAIN takes any number of BRK SEQ patterns.
 
-**A drop in a chain** (SEL + ENV while a chain plays) always lands on the chain's **first place or its half**: places 1
-and 5 of eight, 1 and 3 of four. It takes the first of them its BUILD has the
+**A drop in a chain** (SEL + ENV while a chain plays) always lands **every four places**: on place 1 or 5 of eight, on
+place 1 of four (the chain's end). The same for **BRK CHAIN** when it has 4 or 8 places (with another count, and with no
+chain, the drop comes at the loop's end as ever); there DROP's AFTER pattern still comes in, and BRK CHAIN plays on from
+its place. It takes the first of them its BUILD has the
 time for, plays the build so that it ends right there, and the chain carries on from that place (DROP's AFTER is not
-used then). The header says **CHAIN DROP, PLACE 5 > P5**; the band it lands on blinks until then. Asked again during
+used then). The header says **CHAIN DROP, PLACE 5 > P5** (BRK CHAIN: **PLACE 5 BP5**); the band it lands on blinks until then. Asked again during
 the build, it changes nothing: the drop stays on that place.
 
 | Knob | CHAIN | BRK CHAIN |

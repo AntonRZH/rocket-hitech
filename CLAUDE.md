@@ -1353,8 +1353,18 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   A pattern chain 4 or 8 (15 Dec 2026, FLEXOR: "il faut un nombre pair de patterns qui soit 4 ou 8 pour faire une
   chaîne. Voilà. Nouvelle règle."): seq.c `chain_count` / `chain_ok` (4 or 8 places filled); chain_pick refuses another
   count (4 OR 8 PATTERNS, ch_pend left as the wheel's place), track.c chain_poll starts only a chain_ok one, chain_turn's
-  K3 says n PATTERNS, READY TO PLAY / PLAYS WITH 4 OR 8, chain_picture dims its name (C_LINE) meanwhile. BRK CHAIN not
-  bound by it (FLEXOR to say). Scenarios chain (3 refused, 4 plays), chaindrop (eight: place 1 to 5).
+  K3 says n PATTERNS, READY TO PLAY / PLAYS WITH 4 OR 8, chain_picture dims its name (C_LINE) meanwhile. Scenario
+  chain (3 refused, 4 plays). BRK CHAIN free, a drop every four places (15 Dec 2026, FLEXOR: "laisser breakchain libre en
+  termes de combien de patterns ... quand une chaîne est sur 4 ou sur 8, un drop arrive forcément au bon moment, donc à
+  la fin de la chaîne ou tous les 4 patterns"): track.c `chain_landing` every four places (1 and 5 of eight, 1 of four:
+  a 4-pattern chain no longer on its 3), both chains; BRK CHAIN any count, a drop on its places only with 4 or 8
+  (chain_land, `chain_brk()` when no pattern chain: each place's bars `bch_bars_of` (presets loaded on the stack) times
+  BREAK TIME's bar, 32 / 16 / 8 tempo 16ths; the place playing from bch_bars; a landing step a pattern bar's start);
+  ch_drow 8 + the place (now in app.c), global.c poly_frame arms that place on the drop's last 16th, the chain on from
+  there; DROP's AFTER pattern as ever; chain_rows shows BRK CHAIN's bands on HOME when no pattern chain plays. bch_at by
+  play_pos, once a bar's last 16th (two of the tempo's in HALF: its bars were counted twice) and reset at a stop (a stale
+  one skipped the first bar). Probes chdrop / chland 9-16 for BRK CHAIN's places. Scenarios chaindrop (four: place 1 to
+  1; eight: 1 to 5), brkchaindrop (three: the loop's end; eight: 1 to 5).
 - Two FM-1s, theory only (15 Dec 2026, FLEXOR: "dans la théorie la plus pure ... un love breaker sur deux firmware
   qui communiquent entre eux ... pour un setup live"; "garde tout ça en mémoire ... continuons à théoriser, une machine
   break et une machine kick serait sympa"; nothing to build until he says so). Facts checked: no audio between two FM-1s

@@ -3910,7 +3910,7 @@ void app_frame(void)
                 pat_next = -1;
                 pat_apply();
                 set_dirty = 1u;
-                if (ch_drow >= 0 && ch_run >= 0) {   /* (15 Dec 2026: a chain's drop: the chain on from its place) */
+                if (ch_drow >= 0 && ch_drow < 8 && ch_run >= 0) {   /* (15 Dec 2026: a chain's drop: the chain on from its place) */
                     ch_pos = ch_drow;
                     ch_seen = (int32_t)pat_cur();
                     ch_adv = 0u;
@@ -3918,7 +3918,7 @@ void app_frame(void)
             }
             ui.drop_pat = 0xFFu;
         }
-        drop_chp = (uint8_t)(ch_run >= 0 ? ch_pos + 1 : 0);   /* (the chain's place as the drop came: the scenarios') */
+        drop_chp = (uint8_t)(ch_run >= 0 ? ch_pos + 1 : bch_run >= 0 ? bch_pos + 9 : 0);   /* (the chain's place as the drop came: the scenarios') */
         ch_drow = -1;
         drop_kat = (uint8_t)(set.kslot % KICK_MEMS + 1u);   /* (the kick as the drop came: the scenarios' check) */
         {                                /* (the drop's kick, unless in ahead already: 29 Nov 2026) */
