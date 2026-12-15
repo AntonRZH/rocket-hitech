@@ -1369,6 +1369,11 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   que c'est aussi pour des loops"; "sampling", not sure: not used): the front page's title "Hardcore kicks, breakbeats
   and loops on your FM-1", its CHOP card, the BREAKS page (its title, card 4 "A loop of your own"), the manual's opening,
   README, fmhub.json's `what`, fm1.toml's tagline. Say "breaks and loops" where the player's own sound is meant.
+  The break as a drum kit (same day, FLEXOR: "utiliser les breaks comme instruments et de les mixer ... les breaks sont
+  reconnus comme étant des kicks, des snares ... c'est pour ça que dans ma version custom, je n'utilise pas de snare, de
+  hi-hat et de clap"): the front page's section "Your break is your drum kit" (#kit: the Slice Map, BRK SEQ, BREAK MIX,
+  CROSS; home-slices, brkseq, mix-brkmix) and the manual's opening paragraph. Tell it so: the break's hits first, the
+  built-in drums an extra.
 - Two FM-1s, theory only (15 Dec 2026, FLEXOR: "dans la théorie la plus pure ... un love breaker sur deux firmware
   qui communiquent entre eux ... pour un setup live"; "garde tout ça en mémoire ... continuons à théoriser, une machine
   break et une machine kick serait sympa"; nothing to build until he says so). Facts checked: no audio between two FM-1s
