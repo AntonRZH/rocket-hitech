@@ -455,6 +455,22 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
         if (st->slice >= 0)
             cv_rect((int32_t)((uint32_t)st->pos * 240u / b->len), 0, 1, H, C_WHITE);
     }
+    if (HOME_PG(ui.page)) {              /* (15 Dec 2026, FLEXOR: "juste en dessous des onglets du haut dans le menu Home
+                                          * ... des carrés qui soient au nombre de 8 ... qui suivent le nombre de patterns
+                                          * sur lesquels je suis", as the bar's beats under the header): the chain playing,
+                                          * a band a place over the wave's top, the one playing lit, the places a drop
+                                          * lands on (its first and its half) brighter, the one a drop goes to blinking */
+        uint8_t rows[8];
+        int32_t at;
+        uint32_t n = chain_rows(rows, &at), i;
+        if (!ui.trk_on)
+            for (i = 0; i < n; i++) {
+                int32_t x = 2 + (int32_t)(i * 240u / n);
+                uint16_t c = ch_drow == (int8_t)rows[i] && (int32_t)i != at ? (plat_ms() >> 8 & 1u ? C_WHITE : C_GRAY)
+                           : (int32_t)i == at ? C_HI : chain_landing(i, n) ? C_GRAY : C_DIM;
+                cv_rect(x, 0, (int32_t)(240u / n) - 4, 2, c);
+            }
+    }
     cv_blit(0, 44);
 }
 

@@ -868,6 +868,15 @@ plays, it goes back to its first place, so PLAY starts it again from there. The 
 The grid shows the chain playing lit, its place playing in the highlight colour, the next one in amber.
 **ALGORITHM** moves along the places, a chain after the other.
 
+On **HOME**, a chain playing draws a thin band per place between the tabs and the waveform: the place playing in the
+highlight colour, the chain's first place and its half (5 of 8, 3 of 4) brighter.
+
+**A drop in a chain** (SEL + ENV while a chain plays) always lands on the chain's **first place or its half**: places 1
+and 5 of eight, 1 and 3 of four, 1 alone when the chain's length is odd. It takes the first of them its BUILD has the
+time for, plays the build so that it ends right there, and the chain carries on from that place (DROP's AFTER is not
+used then). The header says **CHAIN DROP, PLACE 5 > P5**; the band it lands on blinks until then. Asked again during
+the build, it changes nothing: the drop stays on that place.
+
 | Knob | CHAIN | BRK CHAIN |
 |---|---|---|
 | K1 CHAIN | The chain edited, C1–C8 | B1–B8 |

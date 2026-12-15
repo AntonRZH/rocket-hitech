@@ -2135,6 +2135,11 @@ uint32_t brk_step_events(uint16_t *off, uint8_t *idx, uint32_t max)
     return n;
 }
 
+uint16_t brk_step_abs(uint32_t i)       /* (15 Dec 2026: the render's steps are the last ev_cnt begun, one after another) */
+{
+    return (uint16_t)(steps_total - ev_cnt + i);
+}
+
 uint32_t brk_hit_events(uint16_t *off, uint8_t *role, uint32_t max)
 {
     uint32_t i, n = hs_cnt < max ? hs_cnt : max;

@@ -1336,6 +1336,20 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   `NCH_TAG` 0xA0 | 1..16 (`notes_ch`, global.c `notes_ch_turn`), the NOTES IN card "ALL CH5"; a note on another channel
   no note-on (its note-off still lets a held slice go); the clock, Start, Stop any channel; the VST's core (LB_BIG) never
   filters. Probe notesch; scenario midistart (btmkey's MIDI ALGORITHM now the channel).
+- A drop in a chain, HOME's chain bands (15 Dec 2026, FLEXOR: "si je fais une chaîne de 8 patterns ... juste en dessous
+  des onglets du haut dans le menu Home ... des carrés ... qui suivent le nombre de patterns sur lesquels je suis ...
+  quand je lance un drop ... ça arrive forcément donc sur le premier pattern ou sur le 5e pattern ... à la moitié et dans
+  les temps"): screen.c draw_wave on HOME_PG, a chain playing (not a track): a 2-row band a place with a pattern over
+  the wave's top rows (track.c `chain_rows`), the one playing C_HI, `chain_landing` places (the first, n / 2 when n is
+  even) C_GRAY, the rest C_DIM, the drop's place blinking. A drop by hand (drop_start_k, item < 0) while a chain plays
+  (ch_run, no ch_pend): track.c `chain_land(need)` walks the places' lengths (`chain_len16`: pat_full16, another
+  group's the loop) from the one playing to the first landing place whose start leaves the build's 16ths (1: none);
+  `to` its pattern (DROP's AFTER unused), `ch_drow` its place, app.c `ch_dm` / `ch_dt` the drop's step as play_pos
+  (dsp brk.c `brk_step_abs`, each step event's steps_total, no RAM); the render: the build starts at ch_dt - 16 x bars,
+  the drop (lend) on ch_dt - 1 whatever the loop's place; SEL + ENV again changes nothing (ON PLACE n); main.c's drop
+  puts ch_pos on it (the chain's own advance does too); a start missed (late frame) or the chain left: the loop's end as
+  before (chain_poll). Probes chdrop (the place as the drop came, + 1) chland (+ 1); scenario chaindrop. SRAM free 3,076
+  of 3,072 kept spare: 4 B left.
 - Two FM-1s, theory only (15 Dec 2026, FLEXOR: "dans la théorie la plus pure ... un love breaker sur deux firmware
   qui communiquent entre eux ... pour un setup live"; "garde tout ça en mémoire ... continuons à théoriser, une machine
   break et une machine kick serait sympa"; nothing to build until he says so). Facts checked: no audio between two FM-1s

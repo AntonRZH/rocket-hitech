@@ -479,6 +479,63 @@ static void drop_kick_text(char *t)      /* (DROP's PRESETS: SAME, KICK n) */
     }
 }
 static void drop_start(uint32_t to) { drop_start_k(to, -1); }
+/* (15 Dec 2026, FLEXOR: "si je fais une chaîne de 8 patterns ... quand je lance un drop ... ça arrive forcément donc sur
+ * le premier pattern ou sur le 5e pattern ... à la moitié et dans les temps"): a drop by hand while a chain plays lands
+ * on the chain's first place or its half (of n places: 1 and n / 2 + 1 when n is even, the first alone when odd), the
+ * first such boundary its build has the room for; the chain plays on from there (DROP's AFTER no matter then) */
+static int8_t ch_drow = -1;              /* (the place the chain's drop lands on, -1 none) */
+static uint32_t chain_len16(uint32_t pi) /* (a chain place's pattern: its length in 16ths, as pat_full16; another group's:
+                                          * the loop's) */
+{
+    uint32_t l = loop_len16(), d;
+    if (pi == pat_cur())
+        return pat_full16();
+    if (pi / NPAT % NGRP == set.pgrp)
+        for (d = 0; d < NDRUMS; d++) {
+            uint32_t b = drum_bars(&pats.p[pi % NPAT], d) * BRK_STEPS_PER_BAR;
+            if (b > l)
+                l = b;
+        }
+    return l;
+}
+static uint32_t chain_rows(uint8_t *rows, int32_t *at)   /* the chain playing's places with a pattern, in order; at: the
+                                          * one playing's (-1: none) */
+{
+    uint32_t r, n = 0u;
+    *at = -1;
+    if (ch_run < 0)
+        return 0u;
+    for (r = 0; r < 8u; r++)
+        if (set2.chn[ch_run][r]) {
+            if ((int32_t)r == ch_pos)
+                *at = (int32_t)n;
+            rows[n++] = (uint8_t)r;
+        }
+    return n;
+}
+static int chain_landing(uint32_t o, uint32_t n) { return o == 0u || (!(n & 1u) && o == n / 2u); }
+static int chain_land(uint32_t need, uint16_t *at)   /* need: the build's 16ths (1: none); the place it lands on and
+                                          * its first step (as play_pos), -1 no chain */
+{
+    brk_status_t bs;
+    uint8_t rows[8];
+    int32_t o;
+    uint32_t n, k, b, full;
+    brk_status(&bs);
+    if (ui.trk_on || ch_pend >= 0 || bs.pat_pos == 0xFFFFu || (n = chain_rows(rows, &o)) == 0u || o < 0)
+        return -1;
+    full = pat_full16();
+    b = ((uint32_t)bs.pat_pos / full + 1u) * full;   /* (the end of the one playing: its first step's distance) */
+    for (k = 0; k < 4u * n + 4u; k++) {
+        o = (int32_t)(((uint32_t)o + 1u) % n);
+        if (chain_landing((uint32_t)o, n) && b > (uint32_t)bs.pat_pos + need) {
+            *at = (uint16_t)(bs.play_pos - bs.pat_pos + b);
+            return rows[o];
+        }
+        b += chain_len16((uint32_t)set2.chn[ch_run][rows[o]] - 1u);
+    }
+    return -1;
+}
 static void drop_start_k(uint32_t to, int item)   /* item: a track's DROP item (its kick), -1 none (DROP's PRESETS) */
 {
     if (!playing_now()) {
@@ -488,7 +545,15 @@ static void drop_start_k(uint32_t to, int item)   /* item: a track's DROP item (
     if (build_p < 0.0f && !build_wait) {
         const pat_t *p;
         uint32_t d, b;
-        char t[8] = "> P";
+        char t[16] = "> P";
+        uint16_t cat = 0u;
+        int cr = -1;
+        ch_drow = -1;
+        if (item < 0) {                  /* (15 Dec 2026: a chain playing: on its place 1 or its half) */
+            uint32_t bb = DROP_BARS[set.drop_bars % 5u];
+            if ((cr = chain_land(bb ? 16u * bb : 1u, &cat)) >= 0)
+                to = (uint32_t)set2.chn[ch_run][cr] - 1u;
+        }
         if (item >= 0 && trk_dropn_of(set.trk, (uint32_t)item))   /* (0.9.58: a DROP item's own drop, selected as it
                                           * builds, as an item's kick) */
             drop_go(trk_dropn_of(set.trk, (uint32_t)item) - 1u);
@@ -534,7 +599,22 @@ static void drop_start_k(uint32_t to, int item)   /* item: a track's DROP item (
         ui.build_said = plat_ms();
         ui.drop_early = ui.drop_asked = 0u;
         int_text((int32_t)ui.drop_pat + 1, t + 3);
-        app_say(build_bars ? "BUILD, DROP AT LOOP END" : "DROP AT LOOP END", t);
+        if (cr >= 0) {                   /* (the chain's: its place, "PLACE 5 > P12") */
+            char c[24] = "PLACE ";
+            int_text(cr + 1, c + 6);
+            text_cat(c, " ");
+            text_cat(c, t);
+            ch_drow = (int8_t)cr;
+            ch_dt = cat;
+            ch_dm = 1u;
+            app_say(build_bars ? "BUILD, CHAIN DROP" : "CHAIN DROP", c);
+        } else
+            app_say(build_bars ? "BUILD, DROP AT LOOP END" : "DROP AT LOOP END", t);
+    } else if (ch_dm && ch_drow >= 0) {  /* (a chain's drop: always on its place, never sooner) */
+        char c[16] = "ON PLACE ";
+        int_text(ch_drow + 1, c + 9);
+        app_say("DROP", c);
+        return;
     } else if (build_p >= 0.0f) {
         app_say("DROP", "AT LOOP END");
         ui.drop_early = 1u;
@@ -1366,6 +1446,16 @@ static void chain_poll(void)             /* each frame: the patterns' chain play
         ch_adv = 0u;
         ch_pend = -1;
     }
+    if (ch_dm && build_wait) {           /* (15 Dec 2026: the chain's drop: its build's first step gone by unseen (a
+                                          * late frame), or the chain left: the loop's end as ever) */
+        brk_status_t bs;
+        uint32_t need = build_bars ? 16u * build_bars : 1u;
+        brk_status(&bs);
+        if (ch_run < 0 || (int16_t)(uint16_t)(ch_dt - need - bs.play_pos) <= 0) {
+            ch_dm = 0u;
+            ch_drow = -1;
+        }
+    }
     ch_nrow = ch_run >= 0 ? (int8_t)chain_after(set2.chn, (uint32_t)ch_run, (uint32_t)ch_pos) : (int8_t)-1;
     ch_next = ch_nrow >= 0 && ch_nrow != ch_pos ? (int32_t)set2.chn[ch_run][ch_nrow] - 1 : -1;
 }
@@ -1377,6 +1467,7 @@ static void chain_stop_poll(int playing)
     static int was;
     int32_t r;
     if (was && !playing) {
+        ch_drow = -1;
         if (ch_run >= 0 && (r = chain_after(set2.chn, (uint32_t)ch_run, 7u)) >= 0 && r != ch_pos &&
             pat_go((uint32_t)set2.chn[ch_run][r] - 1u)) {
             pat_apply();

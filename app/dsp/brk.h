@@ -306,6 +306,7 @@ float brk_sync_err(void);                /* (2 Dec 2026) the last brk_sync's dis
  * place in four bars (0..63: & 15 its place in the bar; counted from the reset like the outside clock's, whatever the
  * loop's length). The drums' lanes play from these (the kick's over four bars). */
 uint32_t brk_step_events(uint16_t *off, uint8_t *idx, uint32_t max);
+uint16_t brk_step_abs(uint32_t i);       /* (15 Dec 2026) step event i's place since PLAY (as brk_status's play_pos) */
 /* (5 Dec 2026) the slices the sequencer began in the last render, one a step at most: their sample offsets and their
  * roles (1 << BRK_ROLE_*, the Slice Map's; 0 none known). The render's crossbreed reads them */
 uint32_t brk_hit_events(uint16_t *off, uint8_t *role, uint32_t max);

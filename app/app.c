@@ -2735,6 +2735,11 @@ static uint32_t loop_len16(void) { return set.bkeys.bk[BK_BHALF] & 1u ? 64u : (s
 static volatile uint8_t build_bars = 4u; /* the next build's (the main loop's, as it asks for it) */
 static volatile uint32_t build_len;      /* the build's steps (the render's) */
 static volatile uint8_t build_wait;      /* asked for: it starts at the next bar (none: the drop at this bar's end) */
+static volatile uint8_t ch_dm;           /* (15 Dec 2026, FLEXOR: "si je suis dans une chaîne ... le drop ... tombera
+                                          * toujours ... sur le pattern 5 ou sur le pattern 1"): a chain's drop, the
+                                          * drop's step ch_dt (since PLAY, as play_pos: a place of the chain's start or
+                                          * half) instead of the loop's end; the build ends on it */
+static volatile uint16_t ch_dt;
 static volatile float drop_gain = 1.0f;  /* the crash's level */
 static volatile uint8_t b_gapm;          /* (0.9.26, FLEXOR: what the GAP keeps: 0 nothing, 1 the break, 2 the drums, 3
                                           * the echoes (the sources quiet, the FX ringing on); a track's DROP item's K4) */
@@ -4640,7 +4645,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 }
             }
             if (!st.playing)
-                b_on = b_drop = b_rew = build_wait = gap_now = 0u;   /* (stopped: no build) */
+                b_on = b_drop = b_rew = build_wait = gap_now = ch_dm = 0u;   /* (stopped: no build) */
             if (b_on && half_due >= 0 && half_due < (int32_t)m) {   /* (the 32nd between two steps) */
                 pa[np] = (uint16_t)half_due;
                 who[np++] = 1u << PV_SNARE;
@@ -4655,9 +4660,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             for (k = 0; k < ne; k++) {
                 uint32_t s = idx[k] & 15u;   /* the step's place in the bar (idx: in four bars, the kick's) */
                 uint32_t lpos = idx[k] % lp, lend = lpos == lp - 1u;   /* (the break loop's place, its last 16th) */
+                uint16_t ab = brk_step_abs(k);   /* (its place since PLAY: a chain's drop) */
+                if (ch_dm)               /* (a chain: the drop on its step, the loop's end no matter) */
+                    lend = (uint16_t)(ab + 1u) == ch_dt;
                 if (!idx[k])
                     pat_cycle++;
-                if (build_wait && s == 0u && build_bars && (lpos + 16u * build_bars) % lp == 0u) {   /* the build
+                if (build_wait && s == 0u && build_bars && (ch_dm ? (uint16_t)(ab + 16u * build_bars) == ch_dt
+                                                                  : (lpos + 16u * build_bars) % lp == 0u)) {   /* the build
                                           * asked for: from the bar that makes it end with the loop */
                     build_wait = 0u;
                     b_on = 1u;
@@ -4675,7 +4684,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                             gev_v[ngev++] = 0u;
                             gap_now = 0u;
                         }
-                        b_on = b_drop = b_rew = 0u;
+                        b_on = b_drop = b_rew = ch_dm = 0u;
                         half_due = -1;
                         if (drum_next_ok)
                             for (dd = 0; dd < NDRUMS; dd++)
@@ -4686,7 +4695,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                         crash = drop_gain;
                     } else if (build_len) {
                         uint32_t q4 = b_steps * 4u / build_len, div = q4 < 1u ? 4u : q4 < 2u ? 2u : 1u, q;
-                        uint32_t sty = b_style, rem = b_drop ? lp - lpos : build_len - b_steps;
+                        uint32_t sty = b_style, rem = ch_dm ? (uint16_t)(ch_dt - ab) : b_drop ? lp - lpos
+                                                                                    : build_len - b_steps;
                         if (b_gap && rem <= b_gap && !gap_now && ngev < 4u) {   /* (LOAF BREAKER: the GAP: silence
                                           * till the drop) */
                             gev_at[ngev] = off[k];
@@ -4708,7 +4718,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                         }
                         if (b_steps < build_len)
                             b_steps++;
-                        if (lend && (b_drop || b_steps >= build_len)) {   /* the loop's last step: the next
+                        if (lend && (b_drop || b_steps >= build_len || ch_dm)) {   /* the loop's last step: the next
                                           * is the drop, the new pattern's step 1 (its break's steps in now) */
                             b_rew = 1u;
                             brk_rewind();
