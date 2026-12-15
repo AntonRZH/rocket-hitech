@@ -1,0 +1,141 @@
+# LOAF BREAKER (15 Dec 2026, the saves' sweep): RESET ALL clears what it had left behind, saved with the rest: every
+# break's split DISPO, B LEVEL and CHANGE (kfxm.spd / spl / spc: a break change still went BY SPLIT with every split
+# off), each track item's break and kick (steps.tb / tk: track 1's P1 played the old break), the steps' own settings
+# (steps.b: a break step's ROLL, a drum step's HITS, COND, NUDGE, NOTE, HH / OH) and the drums' bars 3-4 of the groups
+# not in RAM (dx.b: P17's snare step 33 back when its lane went to 64 again).
+#   app/build/host/loaf-breaker_host tests/scenarios/resetall.txt app/build/scenarios
+wait 4200
+# HOME › SPLIT: ON, DISPO QUARTER; SPLIT+: B LEVEL 80 %, CHANGE BY SPLIT
+tap HOME
+wait 150
+tap HOME
+wait 300
+expect page 12
+turn K1 1 10
+wait 400
+turn K3 1 10
+wait 300
+expect spd 1
+tap HOME
+wait 300
+expect sppg 1
+turn K3 -10 10
+wait 300
+expect spl 80
+turn K4 1 10
+wait 300
+expect spc 1
+# SONG › TRACKS: track 1's P1 on break 3
+tap ENV
+wait 300
+expect page 8
+expect trk_it 1
+turn K4 3 10
+wait 300
+# PATTERN › STEP: step 1 a 3/16 ROLL
+tap SEQ
+wait 300
+turn SELECT 1 10
+wait 200
+expect seqv 3
+key w0 down
+wait 100
+turn K3 2 10
+wait 100
+key w0 up
+wait 100
+expect sroll0 2
+turn SELECT -1 10
+wait 200
+# P17 (the second group): the snare 64 steps, step 33 on; SAVE, back to P1
+turn PRESET 16 10
+wait 300
+expect pattern 16
+turn ALGO -20 80
+wait 150
+turn ALGO 6 80
+wait 150
+expect seq_lane 6
+turn K4 1 10
+wait 150
+expect lane_steps 64
+turn ALGO 2 80
+wait 150
+expect seq_lane 8
+key w0 down
+wait 60
+key w0 up
+wait 150
+expect lane_mask 1
+tap SAVE
+wait 600
+turn PRESET -16 10
+wait 300
+expect pattern 0
+# SYSTEM › RESET › EVERYTHING
+tap GLO
+wait 100
+turn SELECT -1 10
+wait 300
+turn K4 20 10
+turn K2 5 10
+wait 200
+tap GLO
+wait 400
+expect lobo 1
+wait 4000
+expect split 0
+expect spd 0
+expect spl 100
+expect spc 0
+expect sroll0 0
+tap ENV
+wait 300
+expect page 8
+expect tpage 0
+shot resetall_track.png
+# P17's snare back to 64 steps: bar 3 empty
+tap SEQ
+wait 300
+turn PRESET 16 10
+wait 300
+expect pattern 16
+turn ALGO -20 80
+wait 150
+turn ALGO 6 80
+wait 150
+expect seq_lane 6
+expect lane_steps 32
+turn K4 1 10
+wait 150
+expect lane_steps 64
+turn ALGO 2 80
+wait 150
+expect seq_lane 8
+expect lane_mask 0
+turn PRESET -16 10
+wait 300
+expect pattern 0
+# track 1 played: P1 on the break playing; a break change CUT
+tap ENV
+wait 300
+tap PLAY
+wait 600
+expect trk_on 1
+expect brk 0
+tap PLAY
+wait 300
+tap PLAY
+wait 300
+tap HOME
+wait 2700
+expect page 0
+turn ALGO 1 10
+wait 3200
+expect brk 1
+expect spv 0
+reboot
+wait 4200
+expect spd 0
+expect spc 0
+expect sroll0 0

@@ -569,6 +569,8 @@ static void reset_all(void)
     memset(kx2.sp, 0, sizeof kx2.sp);   /* (0.9.71: no split on any break) */
     memset(kx2.chaos, 0, sizeof kx2.chaos);   /* (0.9.75: CHAOS off) */
     memset(kfxm.bchn, 0, sizeof kfxm.bchn);   /* (8 Dec 2026: no BRK CHAIN; CHAIN's in set2, set2_defaults) */
+    memset(kfxm.spg, 0, KFXM_WV - KFXM_SPL);   /* (15 Dec 2026: every break's DISPO, GRID, B LEVEL and CHANGE CUT, as
+                                          * an older kfxm reads; they outlived RESET ALL with the split off) */
     ch_run = ch_pend = bch_run = bch_pend = -1;
     kx2.ch_sw = CH_SW;                   /* (0.9.76: the CHS key's switch on) */
     kx2.ch_tag = CH_TAG;
@@ -590,6 +592,12 @@ static void reset_all(void)
     if (n_bank)
         set.brk = (uint8_t)n_synth;      /* the bank's first break */
     pat_defaults();
+    memset(dx.b, 0, sizeof dx.b);       /* (15 Dec 2026: every group's drums' bars 3-4, not the group in RAM's alone:
+                                          * the loop below saves dx with each group) */
+    memset(steps.b, 0, sizeof steps.b); /* (the steps' own settings: HITS, COND, NUDGE, NOTE, HH / OH, a break step's
+                                          * ROLL; the loop below saves them into every group) */
+    memset(steps.tb, 0, sizeof steps.tb);   /* (each track item's break and kick: SAME, as trk_defaults' items) */
+    memset(steps.tk, 0, sizeof steps.tk);
     if (ble_was_off)
         plat_ble_enable(1);              /* (Bluetooth MIDI on again, as at the start) */
     break_ask(set.brk);
