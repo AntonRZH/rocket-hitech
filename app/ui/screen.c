@@ -339,9 +339,18 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
     char t[24];
     cv_begin(240, 28, C_BLACK);
     ui.meter_x = 0;
-    if (now < ui.msg_until) {
-        int32_t x = cv_text(8, 6, &FONT_B, ui.msg[0], C_WHITE);
-        cv_text(x + 8, 6, &FONT_B, ui.msg[1], C_HI);
+    if (now < ui.msg_until) {            /* (15 Dec 2026, FLEXOR: "bien cadré": never under the battery, x 220: FONT_B,
+                                          * else FONT_XS, else on two lines as the TUTORIAL's) */
+        if (text_w(&FONT_B, ui.msg[0]) + 8 + text_w(&FONT_B, ui.msg[1]) <= 212) {
+            int32_t x = cv_text(8, 6, &FONT_B, ui.msg[0], C_WHITE);
+            cv_text(x + 8, 6, &FONT_B, ui.msg[1], C_HI);
+        } else if (text_w(&FONT_XS, ui.msg[0]) + 6 + text_w(&FONT_XS, ui.msg[1]) <= 212) {
+            int32_t x = cv_text(8, 7, &FONT_XS, ui.msg[0], C_WHITE);
+            cv_text(x + 6, 7, &FONT_XS, ui.msg[1], C_HI);
+        } else {
+            text_in(6, 1, 214, 12, ui.msg[0], C_WHITE, 0, 1);
+            text_in(6, 13, 214, 12, ui.msg[1], C_HI, 0, 1);
+        }
     } else if (tut_on()) {               /* LOAF BREAKER: the TUTORIAL: its step, what to do */
         char a[40], w[40];
         tut_head(a, w);
@@ -502,7 +511,8 @@ static void draw_blocks(const brk_status_t *st, uint32_t keys)
                                  r & 1u << BRK_ROLE_HAT ? "H" : r & 1u << BRK_ROLE_PERC ? "P" : "";
                 if (rl[0])               /* (white, as at first, the shape lower so they never meet: FLEXOR "pas fan
                                           * des couleurs") */
-                    cv_text(x + 3, 1, &FONT_XS, rl, on ? C_BLACK : C_WHITE);
+                    cv_text(x + 3, 0, &FONT_XS, rl, on ? C_BLACK : C_WHITE);   /* (15 Dec 2026: a pixel up, clear of
+                                          * the shape) */
             }
             int_text((int32_t)k + 1, t);
             cv_text(x + 3, 35, &FONT_T, t, on ? C_BLACK : have ? C_AMB : C_LINE);

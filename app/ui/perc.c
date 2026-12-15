@@ -1251,10 +1251,10 @@ static void perc_picture(const brk_status_t *st, int32_t top)
         int32_t x = 4 + (int32_t)i * 59;
         int sel = i == ui.einst, hit = ui.aud_d == i && plat_ms() - ui.aud_t < 150u;
         cv_rect(x, PW_MID + PW_AMP + 7, 55, 12, hit ? C_HI : sel ? C_BLOCK_HI : C_BLOCK);
-        cv_text(x + 3, PW_MID + PW_AMP + 8, &FONT_T, DRUM_NAME[i], hit ? C_BLACK : sel ? C_WHITE : C_GRAY);
+        cv_text(x + 3, PW_MID + PW_AMP + 7, &FONT_T, DRUM_NAME[i], hit ? C_BLACK : sel ? C_WHITE : C_GRAY);
         if (!st->playing) {
             char kn[2] = {(char)('1' + i), 0};
-            cv_text(x + 52 - text_w(&FONT_T, kn), PW_MID + PW_AMP + 8, &FONT_T, kn, hit ? C_BLACK : C_DIM);
+            cv_text(x + 52 - text_w(&FONT_T, kn), PW_MID + PW_AMP + 7, &FONT_T, kn, hit ? C_BLACK : C_DIM);
         }
     }
     else {                               /* (EXPERT, 29 Nov 2026: the section's parts, the tabs at the bottom, as the
@@ -1371,7 +1371,8 @@ static void draw_perc(const brk_status_t *st)
     for (i = 0; i < 6u; i++) {
         int32_t x = 6 + (int32_t)(i % 4u) * 58, y = 16 + (int32_t)(i / 4u) * 18;
         int lit = (i >= 4u) == (perc_pg() == 1u);
-        cv_text(x, y, &FONT_XS, perc_kname(ui.pvoice, i / 4u, (int)(i % 4u)), lit ? C_GRAY : C_DIM);
+        cv_text(x, i >= 4u ? y - 2 : y, &FONT_XS, perc_kname(ui.pvoice, i / 4u, (int)(i % 4u)), lit ? C_GRAY : C_DIM);   /* (15 Dec
+                                          * 2026: the second row between the two bars, centred) */
         cv_rect(x, y + 13, 52, 3, C_BLOCK);
         cv_rect(x, y + 13, (int32_t)(52.0f * P[i] + 0.5f), 3, lit ? C_HI : C_DIM);
     }

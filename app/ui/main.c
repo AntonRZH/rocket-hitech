@@ -2864,7 +2864,7 @@ static int32_t tab_pad(int32_t x, const char *s, int on, int32_t pad, int32_t ga
     cap_tab(s, on);
     int32_t w = text_w(&FONT_T, s) + 2 * pad;
     cv_rect(x, 0, w, 13, on ? C_HI : C_BLOCK);
-    cv_text(x + pad, 1, &FONT_T, s, on ? C_BLACK : C_GRAY);
+    text_in(x, 0, w, 13, s, on ? C_BLACK : C_GRAY, 0, 0);   /* (15 Dec 2026: on its ink) */
     return x + w + gap;
 }
 static int32_t tab(int32_t x, const char *s, int on) { return tab_pad(x, s, on, 4, 3); }
@@ -2875,7 +2875,7 @@ static int32_t tab(int32_t x, const char *s, int on) { return tab_pad(x, s, on, 
 #define TABS_R 238
 static void tabs_row(int32_t x, const char *const *nm, const char *const *lng, uint32_t n, int32_t on)
 {
-    int32_t tw = 0, gap = 2, room, i;
+    int32_t tw = 0, gap = 2, room, i, x0 = x;
     const char *const *s = nm;
     if (!n)
         return;
@@ -2892,13 +2892,21 @@ static void tabs_row(int32_t x, const char *const *nm, const char *const *lng, u
         gap = 1;
         room = TABS_R - x - ((int32_t)n - 1) - tw;
     }
-    if (room < 2 * (int32_t)n)
-        room = 2 * (int32_t)n;
-    for (i = 0; i < (int32_t)n; i++) {
-        int32_t t = text_w(&FONT_T, s[i]), w = t + room * (i + 1) / (int32_t)n - room * i / (int32_t)n;
+    for (i = 0; i < (int32_t)n; i++) {   /* (15 Dec 2026: never past the screen; too many, each its share of the row and
+                                          * its letters tightened, text_in) */
+        int32_t t = text_w(&FONT_T, s[i]), w;
+        if (room >= 0)
+            w = t + room * (i + 1) / (int32_t)n - room * i / (int32_t)n;
+        else {
+            int32_t av = TABS_R - x0 - gap * ((int32_t)n - 1), a0 = 0, a1 = 0, k;
+            for (k = 0; k < i; k++)
+                a0 += text_w(&FONT_T, s[k]);
+            a1 = a0 + t;
+            w = av * a1 / tw - av * a0 / tw;   /* (32 bits: no 64-bit division on the FM-1) */
+        }
         cap_tab(s[i], i == on);
         cv_rect(x, 0, w, 13, i == on ? C_HI : C_BLOCK);
-        cv_text(x + (w - t) / 2, 1, &FONT_T, s[i], i == on ? C_BLACK : C_GRAY);
+        text_in(x, 0, w, 13, s[i], i == on ? C_BLACK : C_GRAY, 0, 0);
         x += w + gap;
     }
 }
@@ -3417,19 +3425,17 @@ static void foot_card(uint32_t i, const char *name, uint16_t ncol, const char *v
                                           * the card outlined, its name in a band on top, the value centred under it, the
                                           * fader at its foot; a context's card: a 2 px frame and the band in the
                                           * context's colour, the name black on it) */
-    int32_t x = 2 + (int32_t)i * 60, t = fc_ctx ? 2 : 1, vw = text_w(&FONT_XS, v);
+    int32_t x = 2 + (int32_t)i * 60, t = fc_ctx ? 2 : 1;
     uint16_t cc = fc_ctx == 2u ? C_AMB : fc_ctx == 3u ? C_HI : C_WHITE, fr = fc_ctx ? cc : C_LINE;
     cap_card(i, name, v, norm, bip, fc_ctx);
-    const felucca_font_t *vf = vw > 50 ? &FONT_T : &FONT_XS;
-    vw = text_w(vf, v);
     cv_rect(x, 15, 56, 33, fr);          /* (the band 15..25, FONT_T's 8 rows of ink 2 under its y; the body from 26, the
                                           * value's ink (FONT_XS 9 rows 3 under its y) centred above the fader) */
-    cv_rect(x + t, 26, 56 - 2 * t, 22 - t, C_BLACK);
-    if (name[0])
-        cv_text(x + (56 - text_w(&FONT_T, name)) / 2, 15, &FONT_T, name,
-                fc_ctx ? C_BLACK : ncol == C_GRAY ? C_WHITE : ncol);
+    cv_rect(x + t, 27, 56 - 2 * t, 21 - t, C_BLACK);   /* (the band 12 rows since 15 Dec 2026: a Q's tail clear of it) */
+    if (name[0])                         /* (15 Dec 2026: each centred on its own letters in its room, text_in: the
+                                          * name in the band, the value above the fader or, none, in the whole body) */
+        text_in(x + t, 15, 56 - 2 * t, 12, name, fc_ctx ? C_BLACK : ncol == C_GRAY ? C_WHITE : ncol, 0, 0);
     if (v[0])
-        cv_text(x + (56 - vw) / 2, vf == &FONT_XS ? 26 : 28, vf, v, C_WHITE);
+        text_in(x + t, 27, 56 - 2 * t, norm >= 0.0f ? 15 : 21 - t, v, C_WHITE, 1, 0);
     if (norm >= 0.0f) {
         int32_t w = (int32_t)(46.0f * brk_clampf(norm, 0.0f, 1.0f) + 0.5f);
         uint16_t on = fc_ctx ? cc : C_HI;

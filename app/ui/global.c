@@ -547,9 +547,9 @@ static void draw_midi(const brk_status_t *st)
                     text_cat(t, v);
                 }
             }
-            cv_rect(x, 0, 74, 31, C_BLOCK);
-            cv_text(x + 4, 0, &FONT_XS, CN[i], C_GRAY);
-            cv_text(x + 4, 13, &FONT_T, t, c);
+            cv_rect(x, 0, 74, 34, C_BLOCK);    /* (15 Dec 2026: three bands, each line on its ink in its own) */
+            text_in(x + 2, 1, 70, 11, CN[i], C_GRAY, 0, 1);
+            text_in(x + 2, 12, 70, 11, t, c, 0, 1);
             if (i == 0u && ext_active() && ext.run && st->playing) {   /* (3 Dec 2026, issue #6: how far the loop is
                                           * from the clock, in ms, > 0 ahead: a few at most, steady) */
                 int32_t ms = (int32_t)(brk_sync_err() * 15000.0f / (ext.bpm > 1.0f ? ext.bpm : 1.0f) +
@@ -559,10 +559,10 @@ static void draw_midi(const brk_status_t *st)
                 int_text(ms < 0 ? -ms : ms, v);
                 text_cat(t, v);
                 text_cat(t, " MS");
-                cv_text(x + 4, 23, &FONT_XS, t, ms > 5 || ms < -5 ? C_HI : C_GRAY);
+                text_in(x + 2, 23, 70, 10, t, ms > 5 || ms < -5 ? C_HI : C_GRAY, 0, 1);
             }
         }
-        cv_text(6, 36, &FONT_XS, "IN / OUT", C_DIM);
+        cv_text(6, 38, &FONT_XS, "IN / OUT", C_DIM);
         for (i = 0; i < NPORTS; i++) {   /* (USB and TRS: lit in the last 0.3 s; no Bluetooth) */
             int32_t x = 64 + (i == PORT_TRS ? 1 : 0) * 70;
             int in, out;
@@ -570,10 +570,10 @@ static void draw_midi(const brk_status_t *st)
                 continue;
             in = plat_midi_ago((int)i, 0) < 300u;
             out = i != PORT_TRS && plat_midi_ago((int)i, 1) < 300u;
-            cv_text(x, 35, &FONT_T, PORT_NAME[i], in || out ? C_WHITE : C_GRAY);
-            cv_rect(x + 30, 40, 8, 6, in ? C_HI : C_LINE);
+            cv_text(x, 37, &FONT_T, PORT_NAME[i], in || out ? C_WHITE : C_GRAY);
+            cv_rect(x + 30, 42, 8, 6, in ? C_HI : C_LINE);
             if (i != PORT_TRS)
-                cv_rect(x + 42, 40, 8, 6, out ? C_HI : C_LINE);
+                cv_rect(x + 42, 42, 8, 6, out ? C_HI : C_LINE);
         }
     }
     cv_blit(0, 140);
@@ -1017,8 +1017,8 @@ static void draw_split(void)
     for (r = 0; r < 2u; r++) {
         cv_begin(240, 52, C_BLACK);
         if (!r) {
-            cv_text(4, 2, &FONT_XS, break_name(set.brk), on ? C_GRAY : C_DIM);   /* (A grey, B red: as their frames) */
-            cv_text(124, 2, &FONT_XS, break_name(split_b_of(set.brk)), on ? C_AMB : C_DIM);
+            cv_text(4, 1, &FONT_XS, break_name(set.brk), on ? C_GRAY : C_DIM);   /* (A grey, B red: as their frames) */
+            cv_text(124, 1, &FONT_XS, break_name(split_b_of(set.brk)), on ? C_AMB : C_DIM);
             cv_text(4, 40, &FONT_XS, g ? "KEYS: A OR B. K3: THE BAR. PRESETS: DISPO" : on ? "PRESETS: THE GRID" :
                     "K1: ON", on ? C_GRAY : C_DIM);
         }
@@ -1651,7 +1651,7 @@ static void poly_strip(const brk_status_t *st, int32_t top)
         int_text((int32_t)nb, u);
         text_cat(t, u);
         bx = 237 - text_w(&FONT_XS, t);
-        cv_text(bx, 65, &FONT_XS, t, nb > 1u ? C_WHITE : C_DIM);
+        cv_text(bx, 63, &FONT_XS, t, nb > 1u ? C_WHITE : C_DIM);
         pl_name(set2.pl_cur, nm);
         nx[0] = 0;
         if (pl_next < PL_WHEEL)
@@ -1662,12 +1662,12 @@ static void poly_strip(const brk_status_t *st, int32_t top)
         if (pre && xx + text_w(&FONT_XS, "PRESET") + 4 + need + nxw > bx - 4)
             pre = 0;
         if (pre)
-            xx = cv_text(xx, 65, &FONT_XS, "PRESET", C_AMB) + 4;
-        xx = cv_text(xx, 65, &FONT_XS, nm, C_WHITE) + 6;
-        xx = cv_text(xx, 65, &FONT_XS, st_, poly_off ? C_DIM : C_HI) + 6;
+            xx = cv_text(xx, 63, &FONT_XS, "PRESET", C_AMB) + 4;
+        xx = cv_text(xx, 63, &FONT_XS, nm, C_WHITE) + 6;
+        xx = cv_text(xx, 63, &FONT_XS, st_, poly_off ? C_DIM : C_HI) + 6;
         if (nx[0]) {
-            xx = cv_text(xx, 65, &FONT_XS, xx + nxw > bx - 4 ? ">" : "NEXT", C_DIM) + 4;
-            cv_text(xx, 65, &FONT_XS, nx, C_AMB);
+            xx = cv_text(xx, 63, &FONT_XS, xx + nxw > bx - 4 ? ">" : "NEXT", C_DIM) + 4;
+            cv_text(xx, 63, &FONT_XS, nx, C_AMB);
         }
     }
     if (pl_v16()) {                      /* (6 Dec 2026, FLEXOR: SYSTEM › DISPLAY's BRK SEQ 16: one bar across the screen,
@@ -1681,9 +1681,9 @@ static void poly_strip(const brk_status_t *st, int32_t top)
                 cv_rect(0, y - 1, 240, h + 1, C_WHITE);
                 cv_rect(1, y, 238, h - 1, C_LINE);
                 cv_rect(1, y, 15, h - 1, LC[l]);
-                cv_text(1 + (15 - text_w(&FONT_XS, LT[l])) / 2, y + (h - 7) / 2, &FONT_XS, LT[l], C_BLACK);
+                text_in(1, y, 15, h - 1, LT[l], C_BLACK, 1, 0);
             } else
-                cv_text(1 + (15 - text_w(&FONT_XS, LT[l])) / 2, y + (h - 7) / 2, &FONT_XS, LT[l], own ? LC[l] : C_DIM);
+                text_in(1, y, 15, h - 1, LT[l], own ? LC[l] : C_DIM, 1, 0);
             for (s = 0; s < 16u && s < pl_n(l); s++) {
                 uint32_t q = b * 16u + s, n = pl_n(l);
                 int32_t xx = 18 + (int32_t)s * 13 + (int32_t)(s / 4u), ww = 12;   /* (16 steps: the beats apart) */
@@ -1695,8 +1695,7 @@ static void poly_strip(const brk_status_t *st, int32_t top)
                 }
                 cv_rect(xx, y + 1, ww, h - 2, c);
                 if (l == PL_FXL && on)
-                    cv_text(xx + (ww - text_w(&FONT_XS, pl_fx_mark(x->fx[q]))) / 2, y + (h - 7) / 2, &FONT_XS,
-                            pl_fx_mark(x->fx[q]), C_BLACK);
+                    { LC_LOOSE(1); text_in(xx, y + 1, ww, h - 2, pl_fx_mark(x->fx[q]), C_BLACK, 1, 0); LC_LOOSE(0); }
             }
         }
     } else {                             /* (5 Dec 2026, FLEXOR: "la même vision ... 32 pas ... les deux parties de 16 pas
@@ -1711,10 +1710,10 @@ static void poly_strip(const brk_status_t *st, int32_t top)
             int now = pl_step_now(st, l), sel = !on_mix && r / 4u == l;
             y = y0 + (int32_t)l * h;
             if (sel) {
-                cv_rect(1, y + 1, 15, h - 2, LC[l]);
-                cv_text(1 + (15 - text_w(&FONT_XS, LT[l])) / 2, y + (h - 7) / 2, &FONT_XS, LT[l], C_BLACK);
+                cv_rect(1, y + 1, 15, h - 2, LC[l]);   /* (15 Dec 2026, FLEXOR: the H "collé au bas de la case": on its ink) */
+                text_in(1, y + 1, 15, h - 2, LT[l], C_BLACK, 1, 0);
             } else
-                cv_text(1 + (15 - text_w(&FONT_XS, LT[l])) / 2, y + (h - 7) / 2, &FONT_XS, LT[l], LC[l]);
+                text_in(1, y + 1, 15, h - 2, LT[l], LC[l], 1, 0);
             for (hb = 0; hb < 2u; hb++) {
                 uint32_t bb = w0 + hb, nbl = pl_bars(l), b = bb % nbl, n = pl_n(l);
                 int own = bb < nbl;
@@ -1730,8 +1729,7 @@ static void poly_strip(const brk_status_t *st, int32_t top)
                     }
                     cv_rect(xx, y + 2, ww, h - 4, c);
                     if (l == PL_FXL && on && ww >= 5)
-                        cv_text(xx + (ww - text_w(&FONT_XS, pl_fx_mark(x->fx[q]))) / 2, y + (h - 7) / 2, &FONT_XS,
-                                pl_fx_mark(x->fx[q]), C_BLACK);
+                        { LC_LOOSE(1); text_in(xx, y + 2, ww, h - 4, pl_fx_mark(x->fx[q]), C_BLACK, 1, 0); LC_LOOSE(0); }
                 }
             }
             if (sel) {                   /* (the row edited: underlined under the bar framed) */
@@ -2122,8 +2120,8 @@ static void draw_chaos(void)
         cv_rect(x, 0, 56, 50, C_BLOCK);
         cv_text(x + 4, 3, &FONT_XS, ui.chpg == 2u ? BC_NAME[i] : ui.chpg ? CH2_NAME[i] : N[i], C_GRAY);
         chaos_value((int)i, t);
-        cv_text(x + 4, 32, text_w(&FONT_T, t) > 50 ? &FONT_XS : &FONT_T, t,
-                !ui.chpg && i == 3u ? (on ? C_WHITE : C_DIM) : lit ? C_HI : C_DIM);
+        text_in(x, 24, 56, 26, t, !ui.chpg && i == 3u ? (on ? C_WHITE : C_DIM) : lit ? C_HI : C_DIM, 1, 0);   /* (15 Dec
+                                          * 2026: centred in its card, never past it) */
     }
     cv_blit(0, 88);
     cv_begin(240, 52, C_BLACK);
@@ -2134,10 +2132,10 @@ static void draw_chaos(void)
         const char *l = r & 1u << BRK_ROLE_KICK ? "K" : r & 1u << BRK_ROLE_SNARE ? "S" : r & 1u << BRK_ROLE_HAT ? "H" :
                         r & 1u << BRK_ROLE_PERC ? "P" : "";
         uint16_t c = r & 1u << BRK_ROLE_KICK ? C_WHITE : r & 1u << BRK_ROLE_SNARE ? C_AMB : r ? C_GRAY : C_BLOCK;
-        cv_rect(x0, 2, x1 - x0, 14, r ? C_BLOCK : C_BLACK);
+        cv_rect(x0, 1, x1 - x0, 15, r ? C_BLOCK : C_BLACK);
         cv_rect(x0, 14, x1 - x0, 2, c);
         if (l[0] && x1 - x0 >= 6)
-            cv_text(x0 + (x1 - x0 - text_w(&FONT_XS, l)) / 2, 4, &FONT_XS, l, c);
+            text_in(x0, 1, x1 - x0, 13, l, c, 1, 0);   /* (15 Dec 2026: clear of its bar) */
     }
     if (ui.chpg == 2u) {                 /* (BRKCORE: how the move comes; the schemes POLY's) */
         cv_text(6, 24, &FONT_XS, set2.bc[1] ? (set2.bc[2] == BC_EV_OFF ? "OFF: THE SHR KEY, ITS KNOBS ALONE" :
@@ -2184,7 +2182,7 @@ static void draw_hset(void)
                 cv_text(x + 4, 13, &FONT_XS, n + j + 1, C_GRAY);
         }
         hset_value((int)i, t);
-        cv_text(x + 4, 32, text_w(&FONT_T, t) > 50 ? &FONT_XS : &FONT_T, t, C_HI);
+        text_in(x, 24, 56, 26, t, C_HI, 1, 0);   /* (15 Dec 2026: centred in its card) */
     }
     cv_blit(0, 88);
     cv_begin(240, 52, C_BLACK);          /* what they do */

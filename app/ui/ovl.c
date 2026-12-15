@@ -348,7 +348,7 @@ static void bk_draw_at(int32_t y0)       /* (drawn in page coordinates, 0 = scre
     (void)y0;
     for (j = 0; j < nbk() + (sl ? 2u : 0u); j++) {   /* (2 Dec 2026: SEL BLK / REC BLK, OCT- and OCT+ at the left) */
         uint32_t f = j < 11u ? bk_fn(j) : BKF_N, sf = rl ? recb_fn(j) : selb_fn(j);
-        int32_t kw = sl ? 15 : 17, x = sl ? (j >= 11u ? 2 + (int32_t)(j - 11u) * 17
+        int32_t kw = sl ? 16 : 18, x = sl ? (j >= 11u ? 2 + (int32_t)(j - 11u) * 17
                                             : 40 + (int32_t)j * 17 + (int32_t)GRP[j] * 3)
                                      : 4 + (int32_t)j * 19 + (int32_t)GRP[j] * 6;
         int sel = j == ui.bk_sel, chop = sl ? !sf : f == BK_LAY[0][j];
@@ -363,8 +363,8 @@ static void bk_draw_at(int32_t y0)       /* (drawn in page coordinates, 0 = scre
             text_cat(t, j == 11u ? "O-" : "O+");
         else
             int_text((int32_t)j + 1, t);
-        cv_text(x + (kw - text_w(&FONT_T, t)) / 2, 3, &FONT_T, t, sel ? C_BLACK : C_DIM);
-        cv_text(x + (kw - text_w(&FONT_T, n)) / 2, 16, &FONT_T, n, sel ? C_BLACK : sl && !sf ? C_DIM : C_WHITE);
+        text_in(x + 1, 2, kw - 2, 13, t, sel ? C_BLACK : C_DIM, 0, 0);   /* (15 Dec 2026: on their ink, the keys a pixel wider) */
+        text_in(x + 1, 15, kw - 2, 13, n, sel ? C_BLACK : sl && !sf ? C_DIM : C_WHITE, 0, 0);
     }
     bk_key_name(ui.bk_sel, t);           /* (the key, its family, its function in full) */
     if (sl)
@@ -400,7 +400,7 @@ static void bk_draw_at(int32_t y0)       /* (drawn in page coordinates, 0 = scre
         use = g < BKF_N && (used[g >> 5] >> (g & 31u) & 1u);
         cv_rect(x, y, 22, 15, on ? C_HI : C_BLOCK);
         cv_rect(x, y + 13, 22, 2, on ? C_HI : BKG_COL[fm]);
-        cv_text(x + (22 - text_w(&FONT_T, n)) / 2, y + 2, &FONT_T, n, on ? C_BLACK : use ? C_WHITE : C_GRAY);
+        text_in(x, y, 22, 13, n, on ? C_BLACK : use ? C_WHITE : C_GRAY, 0, 0);
     }
 }
 static void draw_bk(void)

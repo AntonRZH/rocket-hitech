@@ -126,6 +126,16 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   when the kick changed meanwhile; none while not shown (PRE EQ, SUB SPLIT: in frequency). On the host plat_ms stands
   still in a frame: a picture is whole in one, as before. Never put a whole render back in a frame. SYSTEM › MIDI K3 METER (EXPERT only, 0.213) shows CPU / IMG / FR on the device. CI's 30-minute
   random soak (`tools/soak.py`, seed = run number) at every release is off since 16 Nov 2026 (FLEXOR: "pas besoin des soak test, juste publie"; loaf.yml `if: false`).
+- **Framing, every time** (15 Dec 2026, FLEXOR: "que tout soit bien cadré ... une erreur qui ne se reproduise pas ...
+  que tu vérifies systématiquement ... ça fait partie de l'esthétique du firmware"): a text in a box is drawn with
+  common.c `text_in(x, y, w, h, s, colour, big, left)` (the font by tier: big 2 FONT_B, then XS, then T, up to 2 px
+  tighter a letter; centred on its own letters, `text_ink`, or 2 px in with left) or `text_fit(font, ...)` (the font
+  given), never cv_text at a guessed offset. tools/layout_check.sh (CI, after the scenarios; ./build.sh --host first):
+  the host's checker (common.c lc_*, LOAF_LAYOUT=file, LOAF_LAYOUT_CROPS=dir for crops) looks at every text of every
+  scenario in the strip it goes out in: TOUCH (a side at 0 px from an edge), VCENTER (2 px or more off), HCENTER (3 px
+  or more, not for text_in's left), CLIP; tests/layout_ok.txt the cases on purpose (labels over pictures: KIND
+  @function, KIND "TEXT"), LC_LOOSE round a mark in a cell too small to frame (BRK SEQ's FX letters). Run it after any
+  change to a page; fix what it prints, never add a box's text to layout_ok.txt. Shots for FLEXOR: look at them too.
 - Names (10 Nov 2026, 0.191): what the code calls TERROR, TERROR 2, TERROR + the screen and the docs call DISTO,
   SCREAM, DISTO + (D+ TYPE: FOLD CLIP CRUSH RECT TUBE, 0.255 HALF SINE WRAP FUZZ, `KICK_T_TYPES`; FILTER MORPH PUNCH FEEDBACK GRIT SLEW STARVE were in 0.9.108 only, 2 Dec 2026, FLEXOR: "toujours aucune différence": at DISTO 16 % and D+ DRIVE -50 every type sounds alike, a new one must change the kick at the levels he plays (his kick 12) to be worth it; a kick saved on one reads as FOLD; D+ SCREECH ..); the black key DST. Keep newcomers' names on the screen; TERROR stays the
   genre (README's tagline: HARDCORE - GABBER - BREAKCORE - TERROR - SPEEDCORE, FLEXOR 11 Nov 2026) and a STYLE.

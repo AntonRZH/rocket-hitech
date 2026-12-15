@@ -1,0 +1,34 @@
+# The framing check's accepted cases (tools/layout_check.sh, 15 Dec 2026): what a drawing does on purpose. A line:
+# KIND @function (every such case of that function), KIND "TEXT", or KIND "TEXT" x,y. Anything new that the check
+# prints is to be fixed (text_in / text_fit: centred in its box on its own letters), not added here, unless it is a
+# label over a picture or a mark in a cell too small to frame (then LC_LOOSE in the code, or a line here, and why).
+TOUCH @kpx_picture          # the EQ bands' letters on their points, over the curve
+TOUCH @cdj_picture          # the bar numbers and DROP IN over the waveform
+HCENTER @cdj_picture
+VCENTER @draw_ovl           # the black keys' number over their name; ARP's effect names over their level's bar
+HCENTER @draw_ovl
+TOUCH "WRK"                 # a lit black key's name, three letters in a key 16 px wide
+TOUCH "NO MOTION ON THIS PATTERN"
+VCENTER @seq_picture        # the lanes' bar numbers beside rows of unequal heights
+TOUCH @sv_cell              # a step's NUDGE / HITS in its 10 px cell
+VCENTER @sv_numbers         # the white keys' numbers under the steps, the one playing underlined
+HCENTER @sv_numbers
+TOUCH @sv_step_picture
+HCENTER @sv_lane_picture
+VCENTER @draw_blocks        # the slices' numbers over their picture
+VCENTER @draw_drums         # each drum's name and key over its hit's picture
+HCENTER @draw_drums
+TOUCH @draw_drums
+TOUCH @track_picture        # TRACKS' markers on their line; a cell's two lines
+HCENTER @track_picture
+VCENTER @track_picture
+VCENTER @draw_list          # ARP › ASSIGN's empty knob, "-"
+TOUCH @big_card             # K1-K4 drawn as keys in the card's band
+HCENTER @big_card
+TOUCH @app_frame            # a big say over the page (the knob's value turned)
+TOUCH @draw_kick            # a part's name over the kick's picture
+HCENTER @draw_kick
+TOUCH @mix_picture          # OFF on a fader's foot
+HCENTER @mix_picture        # BRK MIX's knob names over their fader
+TOUCH @draw_global          # the MIDI page's help line over the TAP card
+HCENTER @draw_foot          # a held key's value beside its name

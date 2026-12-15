@@ -2039,9 +2039,8 @@ static void ksect_row(int32_t y)
         tw = text_w(f, c);
         sw = tw + (int32_t)pad + (int32_t)(extra / n) + (j < extra % n ? 1 : 0);   /* (the room shared) */
         cv_rect(cx, y, sw, 15, p == open ? C_HI : C_BLOCK);
-        cv_text(cx + (sw - tw + 1) / 2, f == &FONT_T ? y + 2 : y, f, c,   /* (0.9.30, FLEXOR: the small
-                                          * letters centred, they sat low and left) */
-                p == open ? C_BLACK : kp_hidden(p) ? C_DIM : C_GRAY);
+        text_fit(f, cx, y, sw, 15, c, p == open ? C_BLACK : kp_hidden(p) ? C_DIM : C_GRAY, 0);   /* (15 Dec
+                                          * 2026: centred on their own letters) */
         cx += sw + 2;
     }
 }
@@ -2473,8 +2472,7 @@ static void kick_picture(int32_t top)
             for (j = 0; j < KE_PAGES; j++) {   /* (seven since 5 Dec 2026: SCULPT, EQ, DIST, TONE) */
                 int32_t x = cx + (int32_t)j * 33;
                 cv_rect(x, y, 32, 15, j == keasy_pg ? C_HI : C_DIM);
-                cv_text(x + 16 - text_w(&FONT_T, KE_PAGE[j]) / 2, y + 2, &FONT_T, KE_PAGE[j],
-                        j == keasy_pg ? C_BLACK : C_GRAY);
+                text_fit(&FONT_T, x, y, 32, 15, KE_PAGE[j], j == keasy_pg ? C_BLACK : C_GRAY, 0);
             }
         } else
             ksect_row(y);
@@ -2528,7 +2526,7 @@ static void draw_kick_classic(const brk_status_t *st)   /* LOAF BREAKER: the men
     for (i = 0; i < KICK_LAYERS; i++) {  /* the layers' levels */
         int32_t x = 6 + (int32_t)i * 58;
         int lit = i == ui.klayer && (ui.kpage == KP_LAYER || ui.kpage == KP_FX);   /* (MIX: the row above is them) */
-        cv_text(x, 34, &FONT_XS, KICK_LAYER_NAME[i], lit ? C_GRAY : C_DIM);
+        cv_text(x, 32, &FONT_XS, KICK_LAYER_NAME[i], lit ? C_GRAY : C_DIM);
         cv_rect(x, 47, 52, 3, C_BLOCK);
         cv_rect(x, 47, (int32_t)(52.0f * k->l[i].level + 0.5f), 3, lit ? C_HI : k->l[i].fx ? C_AMB : C_DIM);
     }

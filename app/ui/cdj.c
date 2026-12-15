@@ -48,7 +48,7 @@ static void cdj_picture(const brk_status_t *st, uint32_t w, int32_t top)
             if (din > 0 && din <= 8) {
                 char d[16] = "DROP IN ";
                 int_text(din, d + 8);
-                cv_text(234 - text_w(&FONT_XS, d), 6, &FONT_XS, d, din <= 1 ? C_WHITE : C_AMB);
+                cv_text(232 - text_w(&FONT_XS, d), 6, &FONT_XS, d, din <= 1 ? C_WHITE : C_AMB);   /* (clear of the playhead) */
             }
         }
     }

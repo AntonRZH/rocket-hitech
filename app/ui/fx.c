@@ -1129,8 +1129,8 @@ static void draw_xview(uint32_t now)
         text_cat(nm, SLOT_NUM[i]);
         text_cat(nm, " ");
         text_cat(nm, o->type ? fx_name(j) : "-");
-        cv_rect(2 + (int32_t)i * 60, 0, 56, 11, j == k ? C_HI : C_BLOCK);
-        cv_text(5 + (int32_t)i * 60, 0, &FONT_T, nm, j == k ? C_BLACK : o->on ? C_GRAY : C_DIM);
+        cv_rect(2 + (int32_t)i * 60, 0, 56, 12, j == k ? C_HI : C_BLOCK);
+        text_in(2 + (int32_t)i * 60, 0, 56, 12, nm, j == k ? C_BLACK : o->on ? C_GRAY : C_DIM, 0, 1);
     }
     cv_rect(0, 14, 176, 38, C_BLOCK);    /* the modulator: its cycle, where it is, what it moves */
     shape = brk_idx(xx[FXX_SHAPE], BRK_MOD_SHAPES);

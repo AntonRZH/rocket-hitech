@@ -49,7 +49,7 @@ static const char *const RST_WHAT[NRST] = {"BUILD 4 BARS, NEXT PATTERN, SAME BRE
                                           "BRK SEQ: BP1-BP16 EMPTY, 32 STEPS (ITS PRESETS AND SCHEMES KEPT)",
                                           "SEL + A BLACK KEY OR REC: ITS OWN",
                                           "THIS TRACK: FROM ITEM 1, EVERY ITEM'S BREAK SAME",
-                                          "SKIN RED, SCREEN EFFECTS OFF, THEIR SETTINGS 50%, WAVE ZOOM 1 BAR, DRUM VIEW ZOOM AUTO, THE LIGHTS",
+                                          "SKIN RED, SCREEN FX OFF AND 50%, WAVE ZOOM 1 BAR, DRUM ZOOM AUTO, LIGHTS",
                                           "ALL LOAF BREAKER SAVES ERASED, FOR ANOTHER FIRMWARE: INSTALL IT NEXT",
                                           "EVERYTHING AS IT CAME, ALL 64 PATTERNS, SAVED AT ONCE: 15 TURNS"};
 /* LOAF BREAKER (0.263, FLEXOR): WIPE MEMORY, before installing another firmware: every sector LOAF BREAKER saves in
@@ -2184,7 +2184,7 @@ static void track_picture(int32_t top)
         {                                /* (what it puts back, in lines of ~18) */
             const char *p = RST_WHAT[w];
             int32_t y = 22;
-            while (*p && y < 100) {
+            while (*p && y <= 82) {   /* (15 Dec 2026: the last line clear of the box under it) */
                 char line[20];
                 uint32_t n = 0u, cut = 0u;
                 while (p[n] && n < 18u) {
@@ -2315,11 +2315,11 @@ static void track_picture(int32_t top)
             cv_rect(120, y + 6, 1, 20, C_LINE);
         }
         cv_text(132, 12, &FONT_XS, "SEL + ENV: THE DROP", C_HI);
-        cv_text(132, 26, &FONT_XS, "ENDING WITH THE LOOP", C_GRAY);
+        cv_text(132, 26, &FONT_XS, "AT THE LOOP'S END", C_GRAY);
         cv_text(132, 46, &FONT_XS, "NONE: THE LOOP", C_GRAY);
         cv_text(132, 58, &FONT_XS, "PLAYING ENDS IN IT", C_GRAY);
         cv_text(132, 78, &FONT_XS, "SEL + ENV BUILDING:", C_GRAY);
-        cv_text(132, 90, &FONT_XS, "THE DROP AT LOOP END", C_GRAY);
+        cv_text(132, 90, &FONT_XS, "DROP AT LOOP END", C_GRAY);
         cv_text(132, 110, &FONT_XS, "PRESETS: CRASH", C_GRAY);   /* (29 Nov 2026; BUILD KICK before) */
         s[0] = 0;
         if (set.drop_crash) {
@@ -2399,15 +2399,12 @@ static void track_picture(int32_t top)
                 int_text((int32_t)(*trk_brk(i) >> 3 & 15u), dn + 1);
             }
             if (t->it[i] == TI_DROP && kk[0]) {   /* (LOAF BREAKER: its build's kick under it, S its STUTTER) */
-                cv_text(x + (28 - text_w(&FONT_XS, dn)) / 2, y + 3, &FONT_XS, dn, c);
-                {                        /* (too wide, "K20SE": the smaller face) */
-                    const felucca_font_t *kf = text_w(&FONT_XS, kk) > 27 ? &FONT_T : &FONT_XS;
-                    cv_text(x + (28 - text_w(kf, kk)) / 2, y + 16, kf, kk, c);
-                }
+                text_in(x, y, 28, 14, dn, c, 1, 0);   /* (15 Dec 2026: two lines, each in its half of the 28) */
+                text_in(x, y + 14, 28, 14, kk, c, 1, 0);
             } else if (t->it[i] == TI_DROP)
-                cv_text(x + (28 - text_w(&FONT_XS, dn)) / 2, y + 9, &FONT_XS, dn, c);
+                text_in(x, y, 28, 28, dn, c, 1, 0);
             else {
-                cv_text(x + (28 - text_w(&FONT_T, s)) / 2, y + 3, &FONT_T, s, c);
+                text_in(x, y, 28, r[0] ? 14 : 28, s, c, 0, 0);
                 if (r[0]) {                  /* (its loops, its own break, its own kick: "X4 B3 K7", the first ones
                                           * left out where they don't fit) */
                     char b[4] = "B", kk[4] = "K";
@@ -2437,7 +2434,7 @@ static void track_picture(int32_t top)
                     }
                     x0 = x + (28 - w) / 2;
                     for (q = a; q < np; q++) {
-                        cv_text(x0, y + 16, &FONT_XS, part[q], col[q]);
+                        cv_text(x0, y + 13, &FONT_XS, part[q], col[q]);   /* (its ink 16..24: centred in the lower half) */
                         x0 += text_w(&FONT_XS, part[q]) + 3;
                     }
                 }
@@ -2845,15 +2842,15 @@ static void draw_mset(void)
                 int_text((int32_t)mo_len(k), t + 7);
                 text_cat(t, " STEPS");
             }
-            cv_text(2, 3, &FONT_T, t, C_WHITE);
+            cv_text(2, 1, &FONT_T, t, C_WHITE);
             if (k) {
                 t[0] = 0;
                 int_text((int32_t)(mo_len(k) / 16u), t);
                 text_cat(t, " BARS");
-                cv_text(238 - text_w(&FONT_T, t), 3, &FONT_T, t, C_DIM);
+                cv_text(238 - text_w(&FONT_T, t), 1, &FONT_T, t, C_DIM);
             }
             if (mo_off())
-                cv_text(110, 3, &FONT_T, "MOT OFF", C_AMB);
+                cv_text(110, 1, &FONT_T, "MOT OFF", C_AMB);
             for (m = 0; m < MO_N; m++) {     /* (0.9.99: eight, 29 px each; a recorded one its bar under the name) */
                 int32_t x = 2 + (int32_t)m * 29;
                 int in = k && m >= lo && m < lo + n, now = in && p >= 0 && m == lo + (uint32_t)p / MO_STEPS;
@@ -3039,8 +3036,8 @@ static void draw_list(int hk)
             t[0] = 0;
             text_cat(t, as_kname(k));
             int_text((int32_t)k + 1, t + 7);
-            cv_text(3, y + 2, &FONT_T, t, on ? C_BLACK : C_DIM);
-            cv_text(3, y + 11, &FONT_XS, f == AS_NONE ? "-" : sk_short(f), on ? C_BLACK : C_WHITE);
+            text_in(1, y, 88, 10, t, on ? C_BLACK : C_DIM, 0, 1);   /* (15 Dec 2026: each line in its band, on its ink) */
+            text_in(1, y + 10, 88, 11, f == AS_NONE ? "-" : sk_short(f), on ? C_BLACK : C_WHITE, 1, 1);
             cv_rect(60, y + 21, 29, 2, on ? C_BLACK : C_LINE);   /* (its value's bar) */
             if (f != AS_NONE)
                 cv_rect(60, y + 21, (int32_t)(sk_norm(f, 0) * 29.0f + 0.5f), 2, on ? C_WHITE : C_HI);
@@ -3055,14 +3052,14 @@ static void draw_list(int hk)
             cv_rect(95, y, 145, 12, on ? C_HI : C_BLOCK);
             cv_rect(95, y, 2, 12, on ? C_BLACK : fc);
             if (at == AS_FAM_AT[g] || r == 0u)   /* (a family's first, and the list's top row: its name) */
-                cv_text(99, y + 1, &FONT_T, AS_FAM_NAME[g], on ? C_BLACK : fc);
-            cv_text(134, y + 1, &FONT_XS, SK_NAME[f % SK_N], on ? C_BLACK : C_WHITE);
+                text_in(97, y, 36, 12, AS_FAM_NAME[g], on ? C_BLACK : fc, 0, 1);
+            text_in(132, y, 88, 12, SK_NAME[f % SK_N], on ? C_BLACK : C_WHITE, 1, 1);
             for (j = 0; j < 4u; j++)     /* (the other knobs that have it) */
                 if ((hk || j != as_foc) && as_kf(j) == f) {
                     t[0] = 'K';
                     t[1] = (char)('1' + j);
                     t[2] = 0;
-                    cv_text(236 - text_w(&FONT_T, t), y + 3, &FONT_T, t, on ? C_BLACK : C_HI);
+                    text_in(222, y, 16, 12, t, on ? C_BLACK : C_HI, 0, 0);
                 }
         }
         cv_blit(0, 88u + band * 52u);

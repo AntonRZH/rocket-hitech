@@ -157,11 +157,9 @@ static void mix_picture(int32_t top)
                                           * 6 Dec 2026, FLEXOR: "que tout soit parfaitement cadré": 52 x 16, the name
                                           * centred in it, the six down to the cards) */
             int sel = bmx_act() == j;
-            int32_t by = 15 + (int32_t)j * 17, w = text_w(&FONT_XS, BMX_ACT_NAME[j]);
-            const felucca_font_t *f = w <= 51 ? &FONT_XS : &FONT_T;
-            w = text_w(f, BMX_ACT_NAME[j]);
+            int32_t by = 15 + (int32_t)j * 17;
             cv_rect(183, by, 55, 16, sel ? C_BLOCK_HI : C_BLOCK);
-            cv_text(183 + (55 - w) / 2, by + (f == &FONT_XS ? 1 : -1), f, BMX_ACT_NAME[j], sel ? C_BLACK : C_GRAY);
+            text_in(183, by, 55, 16, BMX_ACT_NAME[j], sel ? C_BLACK : C_GRAY, 1, 0);   /* (15 Dec 2026: on its ink) */
         }
         return;
     }
@@ -171,13 +169,13 @@ static void mix_picture(int32_t top)
             for (j = 0; j < BRK_DFTS; j++) {
                 int on = (c ? dft_kind() : set2.bft % BRK_DFTS) == j;
                 cv_rect((int32_t)c * 60 + 6, 16 + (int32_t)j * 21, 48, 18, on ? C_BLOCK_HI : C_BLOCK);
-                cv_text((int32_t)c * 60 + 10, 20 + (int32_t)j * 21, &FONT_XS, DFT_NAME[j], on ? C_BLACK : C_GRAY);
+                text_in((int32_t)c * 60 + 6, 16 + (int32_t)j * 21, 48, 18, DFT_NAME[j], on ? C_BLACK : C_GRAY, 1, 0);
             }
         mix_fader(150, (float)set2.freso * 0.01f, set2.freso > 0u);
         for (j = 0; j < KSW_N; j++) {
             int on = ksw_mode() == j;
             cv_rect(186, 22 + (int32_t)j * 26, 48, 22, on ? C_BLOCK_HI : C_BLOCK);
-            cv_text(190, 27 + (int32_t)j * 26, &FONT_XS, KSW_NAME[j], on ? C_BLACK : C_GRAY);
+            text_in(186, 22 + (int32_t)j * 26, 48, 22, KSW_NAME[j], on ? C_BLACK : C_GRAY, 1, 0);
         }
         return;
     }
@@ -211,9 +209,9 @@ static void mix_picture(int32_t top)
         {                                /* the drums' route: two boxes, the one taken lit */
             int thru = set.drums_chain;
             cv_rect(66, 26, 48, 26, thru ? C_BLOCK_HI : C_BLOCK);
-            cv_text(70, 31, &FONT_XS, "THRU FX", thru ? C_BLACK : C_GRAY);
+            text_in(66, 26, 48, 26, "THRU FX", thru ? C_BLACK : C_GRAY, 1, 0);
             cv_rect(66, 62, 48, 26, thru ? C_BLOCK : C_BLOCK_HI);
-            cv_text(70, 67, &FONT_XS, "AROUND", thru ? C_GRAY : C_BLACK);
+            text_in(66, 62, 48, 26, "AROUND", thru ? C_GRAY : C_BLACK, 1, 0);
         }
         {                                /* (0.9.64, FLEXOR: what DUCK ducks, the one taken lit; DUCK itself off: dim) */
             static const char *const DN[3] = {"BREAK", "PERC", "BOTH"};
@@ -222,7 +220,7 @@ static void mix_picture(int32_t top)
             for (j = 0; j < 3u; j++) {
                 int on = set.duck_what % 3u == DC[j];
                 cv_rect(126, 22 + (int32_t)j * 26, 48, 22, on ? (set.duck ? C_BLOCK_HI : C_LINE) : C_BLOCK);
-                cv_text(130, 27 + (int32_t)j * 26, &FONT_XS, DN[j], on ? C_BLACK : C_GRAY);
+                text_in(126, 22 + (int32_t)j * 26, 48, 22, DN[j], on ? C_BLACK : C_GRAY, 1, 0);
             }
         }
         {                                /* (0.9.40, FLEXOR: the three rolls' THRU, the one taken lit) */
@@ -230,7 +228,7 @@ static void mix_picture(int32_t top)
             for (j = 0; j < 3u; j++) {
                 int on = set.pads.rsv[0] % 3u == j;
                 cv_rect(186, 22 + (int32_t)j * 26, 48, 22, on ? C_BLOCK_HI : C_BLOCK);
-                cv_text(190, 27 + (int32_t)j * 26, &FONT_XS, ROLL_THRU_NAME[j], on ? C_BLACK : C_GRAY);
+                text_in(186, 22 + (int32_t)j * 26, 48, 22, ROLL_THRU_NAME[j], on ? C_BLACK : C_GRAY, 1, 0);
             }
         }
         return;
@@ -247,7 +245,7 @@ static void mix_picture(int32_t top)
         for (j = 0; j < SPK_MODES; j++) {
             int on = set2.spk % SPK_MODES == j;
             cv_rect(186, 22 + (int32_t)j * 26, 48, 22, on ? (j && app_spk_cut ? C_WHITE : C_BLOCK_HI) : C_BLOCK);
-            cv_text(190, 27 + (int32_t)j * 26, &FONT_XS, SPK_NAME[j], on ? C_BLACK : C_GRAY);
+            text_in(186, 22 + (int32_t)j * 26, 48, 22, SPK_NAME[j], on ? C_BLACK : C_GRAY, 1, 0);
         }
     }
 #endif

@@ -220,6 +220,241 @@ static void rain_put(int32_t sx, int32_t sy, int32_t x0, int32_t y0)   /* a loaf
 static uint32_t ui_blits;                /* LOAF BREAKER: the strips sent to the screen (GLO MORE's METER) */
 /* LOAF BREAKER: what each screen row shows, as a hash of its pixels (0: not known): a full-width strip sends only its
  * rows that changed (none: nothing sent). A narrower strip, a fill, a page's whole redraw forget the rows they touch */
+#if defined(PLAT_HOST) && !defined(PLAT_WEB) && !LB_BIG
+/* The framing check (15 Dec 2026, FLEXOR: "que ce soit quelque chose que tu vérifies systématiquement pour que tout soit
+ * bien cadré"): with LOAF_LAYOUT=FILE, every text drawn is noted (its lit box, from the glyphs' own boxes) and, as its
+ * strip goes out, looked at in the pixels: the colour round it (its ground), then how far each side's first other pixel
+ * is. TOUCH: something drawn against the letters (0 px). VCENTER: a box above and below within 8 px, 2 px or more
+ * further one way than the other. CLIP: the letters past the strip or the screen. tools/layout_check.sh runs every
+ * scenario with it; a line of tests/layout_ok.txt accepts one (a picture under a label, a scale's figures). */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+typedef struct { int16_t x0, y0, x1, y1; char s[28]; uint8_t clip, left; long ra; } lc_rec_t;
+static lc_rec_t lc_r[160];
+static uint32_t lc_n, lc_on = 2u, lc_mute, lc_loose;   /* (lc_loose: a mark in a cell too small to frame, on purpose) */
+static FILE *lc_f;
+static uint32_t lc_page(void);
+static uint32_t lc_seen[4096];
+static int lc_enabled(void)
+{
+    if (lc_on == 2u) {
+        const char *e = getenv("LOAF_LAYOUT");
+        lc_on = e && *e ? 1u : 0u;
+        if (lc_on)
+            lc_f = fopen(e, "a");
+        if (!lc_f)
+            lc_on = 0u;
+    }
+    return (int)lc_on;
+}
+static void lc_note(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint32_t n, void *ra)
+{
+    int32_t x0 = 99999, y0 = 99999, x1 = -99999, y1 = -99999;
+    const char *q;
+    lc_rec_t *r;
+    if (lc_mute || lc_loose || !lc_enabled() || lc_n >= 160u || !*s)
+        return;
+    for (q = s; *q; q++) {
+        uint32_t gi = glyph(f, (uint8_t)*q);
+#ifdef FONT_TRIM
+        const uint8_t *gd = f->data + f->off[gi];
+        if (gd[2] && f->bw[gi]) {
+            int32_t bx = x + (int32_t)n * ((int32_t)gd[0] - f->pad), by = y + (int32_t)n * gd[1];
+            x0 = bx < x0 ? bx : x0;
+            y0 = by < y0 ? by : y0;
+            x1 = bx + (int32_t)n * f->bw[gi] > x1 ? bx + (int32_t)n * f->bw[gi] : x1;
+            y1 = by + (int32_t)n * gd[2] > y1 ? by + (int32_t)n * gd[2] : y1;
+        }
+#endif
+        x += (int32_t)n * f->adv[gi];
+    }
+    if (x1 <= x0)
+        return;
+    r = &lc_r[lc_n++];
+    r->x0 = (int16_t)x0;
+    r->y0 = (int16_t)(y0 + cv_oy);
+    r->x1 = (int16_t)x1;
+    r->y1 = (int16_t)(y1 + cv_oy);
+    r->clip = (uint8_t)(x0 < 0 || x1 > (int32_t)cv_w || y0 + cv_oy < cv_y0 || y1 + cv_oy > cv_y1);
+    r->ra = (long)((char *)ra - (char *)lc_note);
+    r->left = 0u;
+    strncpy(r->s, s, sizeof r->s - 1u);
+    r->s[sizeof r->s - 1u] = 0;
+}
+static uint16_t lc_px(int32_t x, int32_t y) { return cv_px[(uint32_t)y * cv_w + (uint32_t)x]; }
+static void lc_say(uint32_t sy, const lc_rec_t *r, const char *what, int32_t a, int32_t b)
+{
+    uint32_t h = 2166136261u, i;
+    const char *q;
+    for (q = r->s; *q; q++)
+        h = (h ^ (uint8_t)*q) * 16777619u;
+    h = (h ^ (uint32_t)r->x0) * 16777619u;
+    h = (h ^ (uint32_t)(r->y0 + (int32_t)sy)) * 16777619u;
+    h = (h ^ (uint8_t)what[0]) * 16777619u;
+    for (i = 0; i < 4096u && lc_seen[i]; i++)
+        if (lc_seen[i] == h)
+            return;
+    if (i < 4096u)
+        lc_seen[i] = h;
+    {                                    /* (LOAF_LAYOUT_CROPS=DIR: the place, 12 px round, as a PPM to look at) */
+        const char *cd = getenv("LOAF_LAYOUT_CROPS");
+        if (cd && *cd) {
+            char fn[512];
+            FILE *o;
+            int32_t cx0 = r->x0 - 14 < 0 ? 0 : r->x0 - 14, cx1 = r->x1 + 14 > (int32_t)cv_w ? (int32_t)cv_w : r->x1 + 14;
+            int32_t cy0 = r->y0 - 12 < 0 ? 0 : r->y0 - 12, cy1 = r->y1 + 12 > (int32_t)cv_h ? (int32_t)cv_h : r->y1 + 12, x, y;
+            snprintf(fn, sizeof fn, "%s/%08x.ppm", cd, (unsigned)h);
+            if ((o = fopen(fn, "wb")) != 0) {
+                fprintf(o, "P6 %d %d 255\n", (int)(cx1 - cx0), (int)(cy1 - cy0));
+                for (y = cy0; y < cy1; y++)
+                    for (x = cx0; x < cx1; x++) {
+                        uint32_t v = swap16(lc_px(x, y));
+                        fputc((int)(((v >> 11) & 31u) * 255u / 31u), o);
+                        fputc((int)(((v >> 5) & 63u) * 255u / 63u), o);
+                        fputc((int)((v & 31u) * 255u / 31u), o);
+                    }
+                fclose(o);
+            }
+        }
+    }
+    fprintf(lc_f, "%s\tpage %u\t%d,%d %dx%d\t%d %d\t\"%s\"\t%08x\t%ld\n", what, (unsigned)lc_page(), r->x0,
+            r->y0 + (int32_t)sy, r->x1 - r->x0, r->y1 - r->y0, (int)a, (int)b, r->s, (unsigned)h, r->ra);
+    fflush(lc_f);
+}
+static int32_t lc_edge(int32_t x0, int32_t x1, int32_t y0, int32_t y1, uint16_t bg)
+{                                        /* (an edge: most of the run one colour, not the ground: a line, a box's side) */
+    uint16_t c[8];
+    uint32_t n[8], nc = 0, j, best = 0, len = (uint32_t)((x1 - x0) * (y1 - y0));
+    int32_t x, y;
+    for (y = y0; y < y1; y++)
+        for (x = x0; x < x1; x++) {
+            uint16_t v = lc_px(x, y);
+            if (v == bg)
+                continue;
+            for (j = 0; j < nc && c[j] != v; j++)
+                ;
+            if (j == nc && nc < 8u)
+                c[nc] = v, n[nc++] = 0u;
+            if (j < 8u)
+                n[j]++;
+        }
+    for (j = 0; j < nc; j++)
+        best += n[j];                    /* (a fader of two colours is one; letters, their blended shades, are not) */
+    return nc <= 3u && best * 10u >= len * 7u;
+}
+static void lc_check(uint32_t sy)        /* (the strip at screen row sy) */
+{
+    uint32_t k;
+    if (!lc_on || !lc_n)
+        return;
+    for (k = 0; k < lc_n; k++) {
+        const lc_rec_t *r = &lc_r[k];
+        int32_t x0 = r->x0, y0 = r->y0, x1 = r->x1, y1 = r->y1, x, y, d[4], i;
+        uint16_t c[64], bg = 0;
+        uint32_t nc = 0, cnt[64], j, best = 0;
+        if (r->clip) {
+            if (x0 < 0 || x1 > 240)
+                lc_say(sy, r, "CLIP", x0, x1);
+            continue;
+        }
+        if (x0 < 1 || y0 < 1 || x1 >= (int32_t)cv_w || y1 >= (int32_t)cv_h)
+        {
+            if (getenv("LOAF_LAYOUT_ALL"))
+                lc_say(sy, r, "EDGE", x0, y0);
+            continue;                    /* (against the strip's own edge: the next strip says) */
+        }
+        for (x = x0 - 1; x <= x1; x++)   /* (the ring round the letters: its commonest colour is the ground) */
+            for (i = 0; i < 2; i++) {
+                uint16_t v = lc_px(x, i ? y1 : y0 - 1);
+                for (j = 0; j < nc && c[j] != v; j++)
+                    ;
+                if (j == nc && nc < 64u)
+                    c[nc] = v, cnt[nc++] = 0u;
+                if (j < 64u)
+                    cnt[j]++;
+            }
+        for (y = y0; y < y1; y++)
+            for (i = 0; i < 2; i++) {
+                uint16_t v = lc_px(i ? x1 : x0 - 1, y);
+                for (j = 0; j < nc && c[j] != v; j++)
+                    ;
+                if (j == nc && nc < 64u)
+                    c[nc] = v, cnt[nc++] = 0u;
+                if (j < 64u)
+                    cnt[j]++;
+            }
+        for (j = 0; j < nc; j++)
+            if (cnt[j] > best)
+                best = cnt[j], bg = c[j];
+        for (i = 0; i < 4; i++) {        /* (up, down, left, right: the first row / column not all ground) */
+            int32_t t;
+            d[i] = -1;
+            for (t = 0; t < 9; t++) {
+                int32_t hit = 0;
+                if (i < 2) {             /* (an edge: most of the row along the letters not ground, a line or a box's
+                                          * side; a picture's odd pixels are not one) */
+                    y = i == 0 ? y0 - 1 - t : y1 + t;
+                    if (y < 0 || y >= (int32_t)cv_h)
+                        break;
+                    hit = lc_edge(x0, x1, y, y + 1, bg);
+                } else {
+                    x = i == 2 ? x0 - 1 - t : x1 + t;
+                    if (x < 0 || x >= (int32_t)cv_w)
+                        break;
+                    hit = lc_edge(x, x + 1, y0, y1, bg);
+                }
+                if (hit) {
+                    d[i] = t;
+                    break;
+                }
+            }
+        }
+        if (!d[0] || !d[1] || !d[2] || !d[3])
+            lc_say(sy, r, "TOUCH", !d[0] ? 0 : !d[1] ? 1 : !d[2] ? 2 : 3, d[0] * 100 + d[1]);
+        else if (d[0] > 0 && d[1] > 0 && (d[0] - d[1] >= 2 || d[1] - d[0] >= 2))
+            lc_say(sy, r, "VCENTER", d[0], d[1]);
+        else if (!r->left && d[2] > 0 && d[3] > 0 && (d[2] - d[3] >= 3 || d[3] - d[2] >= 3))
+            lc_say(sy, r, "HCENTER", d[2], d[3]);
+        else if (getenv("LOAF_LAYOUT_ALL"))
+            lc_say(sy, r, "OK", d[0] * 100 + d[1], d[2] * 100 + d[3]);
+    }
+    lc_n = 0u;
+}
+#define LC_NOTE(x, y, f, s, n) lc_note(x, y, f, s, n, __builtin_return_address(0))
+static void lc_box(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s, int left, void *ra)
+{
+    lc_rec_t *r;
+    if (lc_loose || !lc_enabled() || lc_n >= 160u)
+        return;
+    r = &lc_r[lc_n++];
+    r->x0 = (int16_t)x0;
+    r->y0 = (int16_t)(y0 + cv_oy);
+    r->x1 = (int16_t)x1;
+    r->y1 = (int16_t)(y1 + cv_oy);
+    r->clip = (uint8_t)(x0 < 0 || x1 > (int32_t)cv_w || y0 + cv_oy < cv_y0 || y1 + cv_oy > cv_y1);
+    r->ra = (long)((char *)ra - (char *)lc_note);
+    r->left = (uint8_t)left;
+    strncpy(r->s, s, sizeof r->s - 1u);
+    r->s[sizeof r->s - 1u] = 0;
+}
+#define LC_BOX(x0, y0, x1, y1, s, l) lc_box(x0, y0, x1, y1, s, l, __builtin_return_address(0))
+#define LC_MUTE(v) (lc_mute = (v))
+#define LC_LOOSE(v) (lc_loose = (v))
+#define LC_GROW() (lc_n && !lc_mute ? (lc_r[lc_n - 1u].x0--, lc_r[lc_n - 1u].y0--, lc_r[lc_n - 1u].x1++, lc_r[lc_n - 1u].y1++) : 0)
+#define LC_NOINLINE __attribute__((noinline))
+#define LC_CHECK(sy) lc_check(sy)
+#define LC_DROP() (lc_n = 0u)
+#else
+#define LC_NOTE(x, y, f, s, n) ((void)0)
+#define LC_BOX(x0, y0, x1, y1, s, l) ((void)0)
+#define LC_LOOSE(v) ((void)0)
+#define LC_MUTE(v) ((void)0)
+#define LC_GROW() ((void)0)
+#define LC_NOINLINE
+#define LC_CHECK(sy) ((void)0)
+#define LC_DROP() ((void)0)
+#endif
 static uint32_t row_h[240];
 static void rows_forget(uint32_t y, uint32_t h)
 {
@@ -230,6 +465,7 @@ static void rows_forget(uint32_t y, uint32_t h)
 static void rows_send(uint32_t x, uint32_t y)
 {
     uint32_t r, r0 = cv_h, r1 = 0u, i;
+    LC_CHECK(y);
     if (x || cv_w != 240u) {             /* (a narrow one: sent, its rows no longer known) */
         rows_forget(y, cv_h);
         ui_blits++;
@@ -260,6 +496,7 @@ static void crt_blit(uint32_t x, uint32_t y)   /* (the effects on, in this order
     uint32_t sinc_kick = sfx_kick_t ? now - sfx_kick_t : 99999u, sinc_drop = sfx_drop_t ? now - sfx_drop_t : 99999u;
     uint32_t ks = set.sfx_kick > 100u ? 100u : set.sfx_kick, ds = set.sfx_drop > 100u ? 100u : set.sfx_drop;
     int km = ks && sinc_kick < sfx_win(100u), dm = ds && sinc_drop < sfx_win(300u);
+    LC_CHECK(y);                         /* (the framing check: the strip as drawn, before the effects) */
     if (SFX_ON(SFX_RAIN))            /* (0.9.87: the LOAF LORDS falling, the effects after over them too) */
         for (i = 0; i < RAIN_N; i++)
             if (rain[i].on)
@@ -489,15 +726,17 @@ static uint32_t key_tok(const char *q)   /* its length, 0: not one */
         return 2u;
     return 0u;
 }
-static int32_t cv_text_pr(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+static LC_NOINLINE int32_t cv_text_pr(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
     const char *p = s, *q;
     uint32_t tl = 0u;
+    LC_NOTE(x, y, f, s, 1u);
     for (q = s; *q; q++)                 /* (none: the words as they are, no copy) */
         if ((q == s || q[-1] == ' ' || q[-1] == '(' || q[-1] == ',') && (tl = key_tok(q)) != 0u)
             break;
     if (!*q)
         return cv_text(x, y, f, s, c);
+    LC_GROW();                           /* (the keys' white a pixel round the letters: the text's own) */
     while (*p) {
         char b[48];
         uint32_t n;
@@ -544,6 +783,79 @@ static int32_t cv_text_pr(int32_t x, int32_t y, const felucca_font_t *f, const c
     return x;
 }
 #define cv_text cv_text_pr
+/* Text in a box (15 Dec 2026, FLEXOR: "que tout soit bien cadré ... une erreur qui ne se reproduise pas"): the letters'
+ * own lit box (the glyphs' trimmed boxes, not the font's line), so a word sits centred on its ink, a pixel at least from
+ * every side. text_ink: that box from the pen (x0 .. x1, y0 .. y1, ends excluded); `sq` pixels taken off each advance. */
+static void text_ink(const felucca_font_t *f, const char *s, int32_t sq, int32_t *x0, int32_t *x1, int32_t *y0, int32_t *y1)
+{
+    int32_t x = 0, a0 = 9999, a1 = -9999, b0 = 9999, b1 = -9999;
+    for (; *s; s++) {
+        uint32_t gi = glyph(f, (uint8_t)*s);
+#ifdef FONT_TRIM
+        const uint8_t *gd = f->data + f->off[gi];
+        if (gd[2] && f->bw[gi]) {
+            int32_t gx = x - f->pad + gd[0];
+            a0 = gx < a0 ? gx : a0;
+            a1 = gx + f->bw[gi] > a1 ? gx + f->bw[gi] : a1;
+            b0 = gd[1] < b0 ? gd[1] : b0;
+            b1 = gd[1] + gd[2] > b1 ? gd[1] + gd[2] : b1;
+        }
+#else
+        a0 = a0 > x ? x : a0;
+        a1 = x + f->adv[gi];
+        b0 = 0;
+        b1 = f->h;
+#endif
+        x += f->adv[gi] - sq;
+    }
+    if (a1 < a0)
+        a0 = a1 = b0 = b1 = 0;
+    *x0 = a0;
+    *x1 = a1;
+    *y0 = b0;
+    *y1 = b1;
+}
+/* s in the box (x, y, w, h), centred on its ink: FONT_B if `big` is 2 and it fits, FONT_XS if `big` and it fits, else FONT_T, else FONT_T a pixel
+ * tighter a letter (2 at most); still too wide: cut at the right. `left`: from the box's left + 2 instead of centred */
+static LC_NOINLINE void text_fit(const felucca_font_t *f, int32_t x, int32_t y, int32_t w, int32_t h, const char *s, uint16_t c, int left);
+static LC_NOINLINE void text_in(int32_t x, int32_t y, int32_t w, int32_t h, const char *s, uint16_t c, int big, int left)
+{
+    const felucca_font_t *f = big == 2 ? &FONT_B : big ? &FONT_XS : &FONT_T;
+    int32_t x0, x1, y0, y1;
+    text_ink(f, s, 0, &x0, &x1, &y0, &y1);
+    if (big == 2 && (x1 - x0 > w - 4 || y1 - y0 > h - 2)) {
+        f = &FONT_XS;
+        text_ink(f, s, 0, &x0, &x1, &y0, &y1);
+    }
+    if (big && (x1 - x0 > w - 4 || y1 - y0 > h - 2))
+        f = &FONT_T;
+    text_fit(f, x, y, w, h, s, c, left);
+}
+/* (15 Dec 2026) the text in its box with the font given: centred on its own letters (or 2 px in, left), up to 2 px
+ * tighter a letter when too wide */
+static LC_NOINLINE void text_fit(const felucca_font_t *f, int32_t x, int32_t y, int32_t w, int32_t h, const char *s, uint16_t c, int left)
+{
+    int32_t sq = 0, x0, x1, y0, y1, px, py;
+    text_ink(f, s, 0, &x0, &x1, &y0, &y1);
+    while (x1 - x0 > w - 4 && sq < 2)
+        text_ink(f, s, ++sq, &x0, &x1, &y0, &y1);
+    px = left ? x + 2 - x0 : x + (w - (x1 - x0)) / 2 - x0;
+    py = y + (h - (y1 - y0) + 1) / 2 - y0;
+    LC_BOX(px + x0, py + y0, px + x1, py + y1, s, left);
+    LC_MUTE(1);
+    if (!sq) {
+        cv_text(px, py, f, s, c);
+        LC_MUTE(0);
+        return;
+    }
+    for (; *s; s++) {                    /* (tighter: a letter at a time) */
+        char b[2] = {*s, 0};
+        uint32_t gi = glyph(f, (uint8_t)*s);
+        cv_text(px, py, f, b, c);
+        px += f->adv[gi] - sq;
+    }
+    LC_MUTE(0);
+}
 
 enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_KICK, PG_MIX, PG_SEQ, PG_PERC, PG_TRACK, PG_OVL, PG_KEQ, PG_HSET, PG_SPLIT, PG_CHAOS, NPAGES };   /* (PG_SPLIT: HOME's third part, 0.9.71) */
 #if LB_CUSTOM                            /* (the CUSTOM: never the drums' pages) */
@@ -762,6 +1074,9 @@ static struct {
     float reel;                          /* the tape stop's reels, turns */
     uint8_t redraw;                      /* RG_* bits: the regions to draw again */
 } ui;
+#if defined(PLAT_HOST) && !defined(PLAT_WEB) && !LB_BIG
+static uint32_t lc_page(void) { return ui.page; }
+#endif
 /* the white keys play slices (or, on the SEQ, KICK and SNARE / HAT pages, steps) */
 static void page_say(void);              /* the header: the page's button and part, as its tabs (main.c) */
 #define SEQ_BRK (ui.seq_brk && !NOVICE)
@@ -918,10 +1233,9 @@ static void big_card(int32_t x, int32_t h, const char *name, const char *val, fl
     cv_rect(x + 1, 15, 54, h - 16, C_BLACK);
     if (!name[0])
         return;
-    cv_text(x + (56 - text_w(&FONT_XS, name)) / 2, 0, &FONT_XS, name, C_WHITE);
-    vf = text_w(&FONT_B, val) <= 48 ? &FONT_B : &FONT_XS;
-    cv_text(x + (56 - text_w(vf, val)) / 2, vf == &FONT_B ? 15 + (h - 7 - 15 - 11) / 2 - 2 : 15 + (h - 7 - 15 - 9) / 2 - 3,
-            vf, val, C_WHITE);
+    (void)vf;
+    text_in(x + 1, 0, 54, 15, name, C_WHITE, 1, 0);   /* (15 Dec 2026: centred on their own letters, text_in) */
+    text_in(x + 1, 15, 54, h - 7 - 15, val, C_WHITE, 2, 0);
     cv_rect(x + 5, h - 7, 46, 3, C_BLOCK);
     cv_rect(x + 5, h - 7, (int32_t)(46.0f * brk_clampf(norm, 0.0f, 1.0f) + 0.5f), 3, C_HI);
 }
@@ -930,9 +1244,10 @@ static int32_t cv_text2(int32_t x, int32_t y, const felucca_font_t *f, const cha
     return cv_textn(x, y, f, s, c, 2u);
 }
 /* a font at n times its size (TAP's tempo: 3) */
-static int32_t cv_textn(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c, uint32_t n)
+static LC_NOINLINE int32_t cv_textn(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c, uint32_t n)
 {
     uint32_t r = c >> 11, g = (c >> 5) & 63u, b = c & 31u;
+    LC_NOTE(x, y, f, s, n);
     for (; *s; s++) {
         uint32_t gi = glyph(f, (uint8_t)*s), gx, gy, w = f->bw[gi], bpr = (w + 1u) / 2u;
         const uint8_t *gd = f->data + f->off[gi];
