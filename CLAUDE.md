@@ -95,6 +95,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   the list (those already there kept in place): Send writes them. At every "custom": CUSTOM_MEM.txt from `mem` too.
   The BREAKS page's library chips (15 Dec 2026, FLEXOR): FLEXOR (shown first), BUILT IN, CLASSICS, CYBERWORM AMENS,
   HUGE AMEN PACK, ALL.
+  A CUSTOM on dev instead of the release (15 Dec 2026, FLEXOR: "pousse tout sur la custom", for HOME's coloured slice
+  boxes): perso/custom = dev's commit + the one commit, when he asks for what dev has; otherwise the release's.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its
