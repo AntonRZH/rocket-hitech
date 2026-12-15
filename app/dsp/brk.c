@@ -2362,8 +2362,11 @@ BRK_COLD void brk_sync(uint32_t n16, float age)
     if (!p_playing || !steps_total || !step_in_len)
         return;
     len = (float)(p_bdbl ? 2u * step_in_len : step_in_len);   /* (DOUBLE: step_in_len half the 16th) */
-    pos = (float)(steps_total - 1u) + (len - to_next) / len;   /* where the loop is, in 16ths since its start */
-    err = pos - ((float)n16 + age / sl);                        /* > 0: the loop is ahead */
+    pos = (len - to_next) / len;         /* where the loop is in its 16th (number steps_total - 1 since its start) */
+    err = (float)(int32_t)(steps_total - 1u - n16) + pos - age / sl;   /* > 0: the loop is ahead (the counts taken
+                                          * apart as integers first: as floats, past 2^18 16ths, ~4 h at 174 BPM, the
+                                          * 16th's fraction lost its bits and the clock's correction shook the steps
+                                          * by up to 3 ms after a day) */
     sync_err = err;
     if (err > 1.5f || err < -1.5f) {     /* far off (a start missed, a tempo jump): the next step is the clock's */
         uint32_t n = loop_steps(brk_now);

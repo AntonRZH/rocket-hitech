@@ -1360,6 +1360,47 @@ static void test_clock(void)
         brk_status(&st);
         CHECK(st.step == 41 % 16, "clock in, far off: the loop jumps to the clock's 16th (step %d, want %d)", st.step, 41 % 16);
     }
+    /* a day's play (2^20 16ths, ~25 h at 174 BPM): an exact clock each 8th leaves the steps their length (the counts
+     * were floats: 0.125 of a 16th off there, the steps 3,659 .. 3,802 samples) */
+    {
+        uint16_t eo[8];
+        uint8_t ei[8];
+        uint32_t lo = 0xFFFFFFFFu, hi = 0u, seen = 0u, pend = 0u, base = 1u << 20, ne;
+        float age = 0.0f;
+        double now = 0.0, prev = -1.0;
+        fresh(1);
+        brk_tempo(174.0f);
+        sl = brk_step_len_samples();
+        brk_play(1);
+        render(buf, 1024u, 0, 0, 0);
+        brk_sync(base, 0.0f);            /* far off: the next 16th is base + 1 */
+        for (t = 0; t < sl * 400u; t += 256u) {
+            if (pend) {
+                brk_sync(pend, age);
+                pend = 0u;
+            }
+            brk_render(buf, 256u);
+            ne = brk_step_events(eo, ei, 8u);
+            for (k = 0; k < ne; k++) {
+                uint16_t a = brk_step_abs(k);
+                double at = now + eo[k];
+                if (prev >= 0.0 && seen > 4u) {
+                    uint32_t l = (uint32_t)(at - prev);
+                    lo = l < lo ? l : lo;
+                    hi = l > hi ? l : hi;
+                }
+                prev = at;
+                seen++;
+                if (!(a & 1u)) {         /* an 8th: the clock's place, handed at the next block as the app does */
+                    pend = (base + 1u) + (uint32_t)(uint16_t)(a - (uint16_t)(base + 1u));
+                    age = (float)(256u - eo[k]);
+                }
+            }
+            now += 256.0;
+        }
+        CHECK(seen > 50u && lo + 2u >= sl && hi <= sl + 2u, "clock in after 2^20 16ths: the steps %u .. %u samples (%u)",
+              lo, hi, sl);
+    }
 }
 
 /* pitch, KEEP LENGTH: a 1 kHz tone pitched +12 plays at 2 kHz, but the voice runs at its own speed */
