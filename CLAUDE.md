@@ -86,6 +86,13 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   custom.json, version / file / commit / date; no release, so the hub never sees it); atelier.js `atCustomInfo` reads it
   at the branch's commit (api.github.com, else by name) from raw.githubusercontent.com: CHARGER POUR INSTALLER (into
   atTake) and TÉLÉCHARGER LE .FWSC. The file is public by its URL (the repository is), linked from the atelier alone.
+  His breaks in memory too (15 Dec 2026, FLEXOR: "les breaks que je veux déjà inclus dans la mémoire"): up to eight
+  more, in the player's breaks (the BREAKS page's two flash places; never in the .fwsc, which writes the app alone),
+  chosen on the CUSTOM breaks page (its `mem`, the same store doc), listed in breaks/CUSTOM_MEM.txt on dev; the site's
+  breaks/#custom (linked from the atelier's CUSTOM card) reads that file from dev and, once the FM-1 is read, makes them
+  the list (those already there kept in place): Send writes them. At every "custom": CUSTOM_MEM.txt from `mem` too.
+  The BREAKS page's library chips (15 Dec 2026, FLEXOR): FLEXOR (shown first), BUILT IN, CLASSICS, CYBERWORM AMENS,
+  HUGE AMEN PACK, ALL.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its

@@ -234,6 +234,8 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <p><strong>Ta dernière CUSTOM</strong> : <span id="atcinfo">recherche…</span></p>
     <p><button type="button" id="atcload" disabled>Charger pour installer</button>
       <button type="button" id="atcdown" disabled>Télécharger le .fwsc</button></p>
+    <p>Une fois installée, <strong>tes breaks en mémoire</strong> (ceux choisis en plus) :
+      <a href="../breaks/#custom">la page BREAKS en mode CUSTOM</a>, connecte la FM-1 et appuie sur Send.</p>
   </div>
   <div id="atdrop" class="atdrop">
     <p><strong>Glisse ici un .fwsc</strong> (ou le .zip d'une build GitHub)</p>
