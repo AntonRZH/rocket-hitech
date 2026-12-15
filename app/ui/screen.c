@@ -498,11 +498,31 @@ static void draw_blocks(const brk_status_t *st, uint32_t keys)
             cv_rect(x, 0, 28, 50, held ? C_WHITE : ground);
             if (held)
                 cv_rect(x + 2, 2, 24, 46, ground);
-            if (have)
+            if (have) {
+                /* (15 Dec 2026, FLEXOR: "les cases du break soient aussi avec la waveform couleur comme la petite waveform
+                 * du haut"): each column in the strip's colours (SYSTEM › DISPLAY's PRESETS; GREY as before), from
+                 * wave_b's columns of the slice's span, as ROLL VIEW's COLOR */
+                const brk_break_t *bw = brk_get_break();
+                uint32_t ss = strip_style(), wa = 0u, wz = 1u;
+                int col = ss != SS_GREY && bw && bw->len && k < BRK_MAX_SLICES;
+                if (col) {
+                    wa = bw->slice[k] * 240u / bw->len;
+                    wz = bw->slice[k + 1u] * 240u / bw->len;
+                    if (wz <= wa)
+                        wz = wa + 1u;
+                }
                 for (c = 0; c < BLK_W - 4u; c++) {   /* the slice's shape, 22 columns of its 26, lower: the role's letter above */
                     int32_t h = blk_px[k][c * BLK_W / (BLK_W - 4u)] * 9 / 10;
-                    cv_rect(x + 3 + (int32_t)c, 24 - h / 2, 1, h + 1, ink);
+                    uint32_t w = wa + (wz - wa) * c / (BLK_W - 4u);
+                    if (w > 239u)
+                        w = 239u;
+                    if (col && h > 0 && (wave_b[w][1] | wave_b[w][2] | wave_b[w][3]))
+                        wave_col(x + 3 + (int32_t)c, 24, h / 2, wave_b[w][1], wave_b[w][2], wave_b[w][3], on ? 255u : 215u,
+                                 SS_WS[ss], 0);
+                    else
+                        cv_rect(x + 3 + (int32_t)c, 24 - h / 2, 1, h + 1, ink);
                 }
+            }
             if (have) {                  /* (29 Nov 2026, FLEXOR, as CHOPPAH's: the slice's role heard, K S H P, top
                                           * left: brk_auto_roles, the Slice Map CHAOS uses) */
                 const brk_break_t *bb = brk_get_break();

@@ -547,6 +547,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   writes each slice's role from brk_get_break()->roles (brk_auto_roles, CHAOS's Slice Map) top left, K S H P (in that
   order when several), black in a band of seq.c's DR_COL (FLEXOR: "les lettres sont un peu par dessus le gris"), the
   shape 9/10 high, centred lower (y 24). Scenario hset's home_slices.png.
+  In colour (15 Dec 2026, FLEXOR: "les cases du break soient aussi avec la waveform couleur comme la petite waveform du
+  haut"): each column wave_col'd from wave_b's columns of the slice's span in the strip's style (strip_style, SS_WS;
+  GREY the plain shape), as ROLL VIEW's COLOR.
 - Room (29 Nov 2026, FLEXOR: "comment gagner de la place"): the start screen's lettering is the splash's own last rows
   (screen.c grey_draw's r0, SPLASH_LOGO_ROW 164): app/title_data.h (6.2 KB) gone. Image 574,292 B (~7.2 KB left).
   The splash range coded (5 Dec 2026, FLEXOR: "on optimise le firmware en terme de place", "grapiller un peu de mémoire
