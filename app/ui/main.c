@@ -1908,7 +1908,7 @@ static void input(void)
         ui.redraw |= RG_FOOT | RG_BLOCKS;
     }
     if (kdn & PAD_BIT(BKF_BMX)) {        /* (5 Dec 2026, FLEXOR: "une touche noire pour régler le FX break mix"): BMX, BREAK
-                                          * MIX OFF or back to its ACTIVE before (WITH KICK to start); held, its four */
+                                          * MIX OFF or back to its ACTIVE before (KICK PLAYS to start); held, its four */
         if (bmx_act())
             bmx_last = (uint8_t)bmx_act();
         bmx_b[3] = (uint8_t)(bmx_act() ? 0u : bmx_last ? bmx_last : 1u);

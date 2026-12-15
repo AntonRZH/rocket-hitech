@@ -15,7 +15,7 @@
  * touche noire pour régler le FX break mix"): MIX › BRK MIX and the BMX key held, K1 KICK, K2 SNARE, K3 HAT, K4 ACTIVE
  * (app.c bmx_*, set2.ptest, bmx_b) */
 static const char *const BMX_KNOB[4] = {"KICK", "SNARE", "HAT", "ACTIVE"};
-static const char *const BMX_ACT_NAME[6] = {"OFF", "WITH KICK", "NO KICK", "ALWAYS", "ON KICK", "ON 5+13"};
+static const char *const BMX_ACT_NAME[6] = {"OFF", "KICK PLAYS", "KICK KILLED", "ALWAYS", "ON KICK", "ON 5+13"};
 static void bmx_value(int i, char *t)
 {
     t[0] = 0;
@@ -38,7 +38,7 @@ static void bmx_value(int i, char *t)
         text_cat(t, " DB");
     }
 }
-#define bmx_last set2.ptest[11]          /* (the BMX key: ACTIVE before it went OFF; 0: WITH KICK) */
+#define bmx_last set2.ptest[11]          /* (the BMX key: ACTIVE before it went OFF; 0: KICK PLAYS) */
 #define BMX_LT ((uint16_t)(set2.ptest[8] | set2.ptest[9] << 8))   /* (the hold below: RAM only in effect, in ptest's
                                           * unread bytes for the room: [8..9] when, [10] which fader + 1 and its way) */
 #define BMX_LK set2.ptest[10]            /* (5 Dec 2026, FLEXOR: "le même principe que les filtres ... par rapport au cran

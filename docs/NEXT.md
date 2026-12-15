@@ -7,3 +7,4 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   there and the chain plays on from that place. The same for a BRK CHAIN of 4 or 8 BRK SEQ patterns (BRK CHAIN takes any
   number; HOME shows its bands too).
 - BRK CHAIN: a place's bars counted right in BREAK TIME HALF and after a stop (they could come short).
+- MIX › BRK MIX: ACTIVE's WITH KICK and NO KICK are now KICK PLAYS (only while the kicks play) and KICK KILLED (only while KIL holds them out), so they no longer read like ON KICK.

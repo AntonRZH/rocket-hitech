@@ -1223,7 +1223,7 @@ as a snare). Turn the break's snares up, its kicks down, without touching the re
 | K1 KICK | The break's kick slices: OFF … 0 dB (the middle) … +12 dB |
 | K2 SNARE | Its snare slices |
 | K3 HAT | Its hat slices |
-| K4 ACTIVE | When: OFF (to start), WITH KICK (only while the kicks play: KIL holding them out brings the break back as it is), NO KICK, ALWAYS, ON KICK (only the slices on a step where the pattern plays a kick), ON 5+13 (the snare only on the backbeat, steps 5 and 13, while the kicks play) |
+| K4 ACTIVE | When: OFF (to start), KICK PLAYS (only while the kicks play: KIL holding them out brings the break back as it is), KICK KILLED (only while KIL holds the kicks out), ALWAYS, ON KICK (only the slices on a step where the pattern plays a kick), ON 5+13 (the snare only on the backbeat, steps 5 and 13, while the kicks play) |
 
 Coming back to 0 dB, a fader holds there while you keep turning the same way: rest the knob half a second, or turn
 back, to go on. The **BMX** black key switches it off and back on; held, its four knobs from any page. With D SPARE on

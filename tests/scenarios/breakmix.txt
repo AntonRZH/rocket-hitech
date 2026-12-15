@@ -2,7 +2,7 @@
 # fort ou moins fort ... un fader qui commence à 0"; then "break mix tu peux mettre dans LFO (un onglet brk mix avec
 # exactement le même truc) ... une touche noire pour régler le FX break mix ... rajoute une option OFF parmi les options
 # de k4 ... tu peux enlever le break mix des FX"): MIX › BRK MIX, K1 KICK, K2 SNARE, K3 HAT (0 dB in the middle, OFF at
-# the bottom, +12 dB at the top), K4 ACTIVE OFF / WITH KICK / NO KICK / ALWAYS; the break's slices by their role. The
+# the bottom, +12 dB at the top), K4 ACTIVE OFF / KICK PLAYS / KICK KILLED / ALWAYS; the break's slices by their role. The
 # BMX key: a press OFF or back, held its four.
 #   app/build/host/loaf-breaker_host tests/scenarios/breakmix.txt app/build/scenarios
 wait 4200
@@ -30,8 +30,8 @@ expect bmhat 44
 shot breakmix.png
 tap PLAY
 wait 600
-# K4 ACTIVE (FLEXOR: "qu'il soit actif que quand il y a un kick"): WITH KICK (the first on): KIL holding the kicks out,
-# every role as it is; NO KICK the other way round; ALWAYS whatever KIL does
+# K4 ACTIVE (FLEXOR: "qu'il soit actif que quand il y a un kick"): KICK PLAYS (WITH KICK before 15 Dec 2026; the first on): KIL holding the kicks out,
+# every role as it is; KICK KILLED (NO KICK before) the other way round; ALWAYS whatever KIL does
 key b10 down
 wait 50
 turn K1 -1 10

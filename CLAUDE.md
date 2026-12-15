@@ -1023,7 +1023,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   scenarios one more): a press OFF / back to its ACTIVE before (`bmx_last`), held K1-K4 its four (bk_more), lit while
   on. K1 KICK, K2 SNARE, K3 HAT 0..100 (50 0 dB, 0 OFF, below 0 dB x 0.48, above x 0.24: -24 .. +12 dB; 3 a detent),
   back at 0 dB held there while turned the same way until the knob rests 500 ms (HOME's filters' flt_turn; `BMX_LK`,
-  `BMX_LT`); K4 ACTIVE OFF (the start) / WITH KICK / NO KICK / ALWAYS (`bmx_heard`: KIL holding the kicks, app.c
+  `BMX_LT`); K4 ACTIVE OFF (the start) / WITH KICK / NO KICK / ALWAYS (named KICK PLAYS / KICK KILLED since 15 Dec 2026, FLEXOR: "si on ne lit pas le manuel, on ne sait pas la différence" with ON KICK; `bmx_heard`: KIL holding the kicks, app.c
   `bmix_kq`; main.c kil_link_poll applies the chain again when it changes). Stored in set2.ptest's unread bytes (30 Nov
   TEST's; no room in SRAM for set2 to grow by 4: the merged globals' padding took 32): [8..10] the hold (RAM in effect),
   [11] bmx_last, [12] BMX_TAG 0xB7, [13..16] `bmx_b` (1 + level, ACTIVE); untagged all 0 (`bmx_tag`, set2_defaults and
