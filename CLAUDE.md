@@ -1521,7 +1521,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   OFF grey), drawn on WT and D+ (kfq_page). Host `kset wv.pos|table|scan` (dtype: untagged); probes wvpos wvtab;
   scenario wavetable (kickpost wreck reorg prexsub encfast recounted); engine test. The first TEST's WAVE stage (its
   own DRIVE and MIX, after the DISTOs) gone; a kick saved from it reads untagged. The PRE EQ's bells skip a flat band
-  (kc_t `pq_on`; bit for bit). Image 564,216 B. The VST (LB_BIG, 128 breaks): kfxm past PLAT_STORE_MAX, its rest in OBJ_KFXMB (app.c
+  (kc_t `pq_on`; bit for bit). Image 564,216 B. The VST (LB_BIG, 128 breaks, 192 since 15 Dec 2026: the library past 128; its saves of 128 remapped by app.c kx2_load / kfxm_load, lb_old): kfxm past PLAT_STORE_MAX, its rest in OBJ_KFXMB (app.c
   kfxm_save / kfxm_load; the FM-1 one object as ever); the VST's fm1sync translates kfxm's splits and kwv to the FM-1's
   24 breaks and back, its .lbkick carry kwv. Not in VST-X yet. FLEXOR to
   say: keep, the curves by ear, and the Sub Lab's GROWL / HIGH TAME and the kick menu audit (the same page).

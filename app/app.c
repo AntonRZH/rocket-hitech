@@ -37,7 +37,7 @@ extern const uint8_t *lb_bank_ptr;
 extern uint32_t lb_bank_len;
 #define BANK_PTR (lb_bank_ptr ? lb_bank_ptr : CH_BANK)
 #define BANK_LEN (lb_bank_ptr ? lb_bank_len : CH_BANK_SIZE)
-#define BANK_NSLOTS 128u
+#define BANK_NSLOTS 192u                 /* (128 until 15 Dec 2026) */
 #define BANK_PCM16(s) (((s)->rsv & 1u) != 0u)   /* (a slot of 16-bit PCM, not IMA ADPCM) */
 #else
 #define BANK_PTR CH_BANK
@@ -827,7 +827,9 @@ static uint8_t klab_solo;                /* STACK's SOLO (not saved): 0 both, 1 
 #define KX2_MAGIC 0x3258324Bu            /* "K2X2" */
 #if LB_BIG                               /* (LOAF BREAKER's VST: every break of the library its white keys and split; a
                                           * split's break B in 8 bits: sp 16-bit, bit 15 on, bits 8-9 the bars) */
-#define WK_NB 128u
+#define WK_NB 192u                       /* (15 Dec 2026: 128 until then, the library past it; the saves of 128 read
+                                          * through kx2_load / kfxm_load's old layout) */
+#define WK_OLD 128u
 typedef uint16_t sp_t;
 #define SP_ON 0x8000u
 #define SP_BMASK 255u
@@ -907,15 +909,57 @@ static int kx2_size(void)
     }
     return n;
 }
+/* (15 Dec 2026: the library past 128 breaks, WK_NB 192. A save of the VST's before then, WK_OLD breaks, has every
+ * field after sp[] lower: read into lb_old, then each part to its place now; returns the length it stands for in the
+ * new layout, so the checks after it read it as they did. The breaks past WK_OLD: their keys as wk_fill's, no split) */
+static uint16_t wk_pack(const brk_keyset_t *k);
+typedef struct { uint32_t o, n, len; } lb_seg_t;   /* (old offset, new offset, bytes) */
+static uint8_t lb_old[16u * 3840u];
+static uint32_t lb_remap(uint8_t *dst, const lb_seg_t *g, uint32_t ng, uint32_t n)
+{
+    uint32_t i, r = 0;
+    for (i = 0; i < ng; i++) {
+        uint32_t m = n > g[i].o ? n - g[i].o : 0u;
+        if (m > g[i].len)
+            m = g[i].len;
+        if (!m)
+            break;
+        memcpy(dst + g[i].n, lb_old + g[i].o, m);
+        r = g[i].n + m;
+    }
+    return r;
+}
+#define KX2_ROW ((uint32_t)sizeof kx2.wk[0])
+#define KX2_GROW ((WK_NB - WK_OLD) * ((uint32_t)sizeof(sp_t) + 2u * KX2_ROW))
 static int kx2_load(uint32_t n)
 {
-    uint32_t o = 0, i;
+    uint32_t o = 0, i, r, b, k;
     for (i = 0; o < n; i++, o += PLAT_STORE_MAX) {
         uint32_t m = n - o < PLAT_STORE_MAX ? n - o : PLAT_STORE_MAX;
-        if (lbs_load(KX2_OBJ[i], (uint8_t *)&kx2 + o, m) != (int)m)
+        if (lbs_load(KX2_OBJ[i], (n == sizeof kx2 ? (uint8_t *)&kx2 : lb_old) + o, m) != (int)m)
             return -1;
     }
-    return (int)n;
+    if (n == sizeof kx2)
+        return (int)n;
+    {
+        const uint32_t SP = (uint32_t)offsetof(kx2_t, sp), CH = (uint32_t)offsetof(kx2_t, ch_tag),
+                       WK = (uint32_t)offsetof(kx2_t, wk), WS = (uint32_t)offsetof(kx2_t, wks),
+                       PX = (uint32_t)offsetof(kx2_t, px_tag), MID = WK - CH, OW = SP + WK_OLD * (uint32_t)sizeof(sp_t) + MID;
+        const lb_seg_t g[] = {
+            {0, 0, SP}, {SP, SP, WK_OLD * (uint32_t)sizeof(sp_t)}, {SP + WK_OLD * (uint32_t)sizeof(sp_t), CH, MID},
+            {OW, WK, WK_OLD * KX2_ROW}, {OW + WK_OLD * KX2_ROW, WK + WK_NB * KX2_ROW, KX2_ROW},
+            {OW + (WK_OLD + 1u) * KX2_ROW, WS, WK_OLD * KX2_ROW},
+            {OW + (2u * WK_OLD + 1u) * KX2_ROW, PX, (uint32_t)sizeof kx2 - PX}};
+        _Static_assert(sizeof(kx2_t) - KX2_GROW <= sizeof lb_old, "an old kx2 fits lb_old");
+        if (n > sizeof kx2 - KX2_GROW)
+            return -1;
+        memset(kx2.sp + WK_OLD, 0, (WK_NB - WK_OLD) * sizeof(sp_t));
+        r = lb_remap((uint8_t *)&kx2, g, sizeof g / sizeof g[0], n);
+        for (b = WK_OLD; b < WK_NB; b++)
+            for (k = 0; k < BRK_KEYS; k++)
+                kx2.wk[b][k] = kx2.wks[b][k] = wk_pack(&set.keys[k]);
+        return (int)r;
+    }
 }
 #else
 #define kx2_save() plat_store_save(OBJ_KX2, &kx2, sizeof kx2)
@@ -2385,13 +2429,29 @@ static int kfxm_save(void)
                    plat_store_save(OBJ_KFXMB, (uint8_t *)&kfxm + PLAT_STORE_MAX, sizeof kfxm - PLAT_STORE_MAX) == 0
                ? 0 : -1;
 }
-static int kfxm_load(void)
+static int kfxm_load(void)               /* (15 Dec 2026: an object of WK_OLD breaks' splits remapped, as kx2_load) */
 {
-    int n = lbs_load(OBJ_KFXM, &kfxm, PLAT_STORE_MAX), m;
+    int n = lbs_load(OBJ_KFXM, lb_old, PLAT_STORE_MAX), m;
+    uint32_t t;
     if (n < (int)PLAT_STORE_MAX)
+        m = 0;
+    else
+        m = lbs_load(OBJ_KFXMB, lb_old + PLAT_STORE_MAX, sizeof kfxm - PLAT_STORE_MAX);
+    if (n <= 0)
         return n;
-    m = lbs_load(OBJ_KFXMB, (uint8_t *)&kfxm + PLAT_STORE_MAX, sizeof kfxm - PLAT_STORE_MAX);
-    return n + (m > 0 ? m : 0);
+    t = (uint32_t)n + (m > 0 ? (uint32_t)m : 0u);
+    if (t == sizeof kfxm || t <= KFXM_SPL) {
+        memcpy(&kfxm, lb_old, t);
+        return (int)t;
+    }
+    {
+        const uint32_t S = (uint32_t)KFXM_SPL, D = (uint32_t)offsetof(kfxm_t, spd), L = (uint32_t)offsetof(kfxm_t, spl),
+                       C = (uint32_t)offsetof(kfxm_t, spc);
+        const lb_seg_t g[] = {{0, 0, S}, {S, S, 4u * WK_OLD}, {S + 4u * WK_OLD, D, WK_OLD}, {S + 5u * WK_OLD, L, WK_OLD},
+                              {S + 6u * WK_OLD, C, (uint32_t)sizeof kfxm - C}};
+        memset(kfxm.spg, 0, KFXM_WV - KFXM_SPL);
+        return (int)lb_remap((uint8_t *)&kfxm, g, sizeof g / sizeof g[0], t);
+    }
 }
 #else
 _Static_assert(sizeof(kfxm_t) <= 3840u, "a store object holds 3840 bytes");
@@ -4065,8 +4125,9 @@ void app_init(void)
                                           * selk_clear clears SEL / REC + OCT- / OCT+ too, set2's, read just before: kept) */
         memcpy(oc, set2.oct, sizeof oc);
         selk_clear();
-        if (sz < (int)offsetof(kx2_t, selk) || sz > (int)sizeof kx2 ||
-            kx2_load((uint32_t)sz) != sz || kx2.magic != KX2_MAGIC) {
+        if (sz < (int)offsetof(kx2_t, selk) || sz > (int)sizeof kx2 ||   /* (kx2_load: the length read, or as it stands
+                                          * now for the VST's saves of 128 breaks) */
+            (sz = kx2_load((uint32_t)sz)) < (int)offsetof(kx2_t, selk) || kx2.magic != KX2_MAGIC) {
             kx2_defaults();
             selk_clear();
             sz = 0;
