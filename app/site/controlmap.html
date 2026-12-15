@@ -78,7 +78,8 @@
 .cmap .nav { display: grid; gap: 7px; }
 .cmap .navrow { display: grid; grid-template-columns: 64px minmax(0, 1fr) 170px; gap: 12px; align-items: center; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .cmap .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.cmap .chip { font: 500 12px var(--f-mono); padding: 4px 9px; border-radius: 4px; background: var(--raise); border: 1px solid var(--line); white-space: nowrap; }
+.cmap .chip { font: 500 12px var(--f-mono); padding: 4px 9px; border-radius: 4px; background: var(--raise); border: 1px solid var(--line); white-space: nowrap; max-width: 100%; }
+.cmap .chip { overflow-wrap: anywhere; }
 .cmap .chip.first { border-color: var(--amber); color: var(--amber); }
 .cmap .arr { color: var(--faint); font: 12px var(--f-mono); }
 .cmap .again { font: 12px var(--f-mono); color: var(--dim); }
@@ -101,6 +102,7 @@
   .cmap .navrow { grid-template-columns: 58px minmax(0, 1fr); }
   .cmap .navrow .again { grid-column: 2; }
 }
+@container (max-width: 820px) { .cmap .chip { white-space: normal; } }
 @container (max-width: 560px) {
   .cmap .devtop { grid-template-columns: 1fr; justify-items: center; }
   .cmap dl.zl { justify-self: stretch; }

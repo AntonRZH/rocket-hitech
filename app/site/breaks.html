@@ -578,6 +578,17 @@ function syncHear() { document.querySelectorAll(".brk .item button.hear").forEac
 
 /* ---------------------------------------------------------------- your breaks: the list sent to the FM-1 */
 let mine = [], onDev = ["", ""];         /* [{name, bpm, one, b, z}] in the FM-1's order; each place as the FM-1 has it */
+let devL = [[], []], readOnce = false;   /* the breaks each place holds, as read; the FM-1 read once since connecting */
+let reading = false, sending = false;    /* (15 Dec 2026, the site's audit: nothing changes the list while it is read or sent) */
+const bkey = (m) => m.one.length + ":" + crc32(m.one);
+/* each entry's place on the FM-1 (dz: undefined when it isn't there) and whether it is there where the list puts it */
+function onFm(l) {
+  return l.map((m) => {
+    const dz = [0, 1].find((k) => devL[k].some((d) => bkey(d) === bkey(m)));
+    return Object.assign({}, m, { dz, sent: dz !== undefined && dz === m.z });
+  });
+}
+const busy = (st) => { if (!reading && !sending) return false; say(st, sending ? "Wait for the send to finish." : "Wait: the FM-1 is being read.", true); return true; };
 const sig = (l) => l.map((m) => m.name + ":" + m.one.length + ":" + crc32(m.one)).join("|");
 const inZone = (l, z) => l.filter((m) => m.z === z);
 /* each break's place: as few moved as can be (a place rewritten only when it changes), four and its room in each;
@@ -585,7 +596,7 @@ const inZone = (l, z) => l.filter((m) => m.z === z);
 function plan(l) {
   let best = null, cost = 1e9;
   for (let mask = 0; mask < 1 << l.length; mask++) {
-    const z = l.map((_, i) => (mask >> i) & 1), c = z.reduce((n, v, i) => n + (l[i].z !== undefined && l[i].z !== v), 0);
+    const z = l.map((_, i) => (mask >> i) & 1), c = z.reduce((n, v, i) => n + (l[i].dz !== undefined && l[i].dz !== v), 0);
     if (c >= cost) continue;
     const ok = [0, 1].every((k) => { const p = l.filter((_, i) => z[i] === k); return p.length <= MAX_ZONE && bankBytes(p.map((m) => m.one)) <= ZONE_CAP[k]; });
     if (ok) { best = z; cost = c; }
@@ -593,8 +604,11 @@ function plan(l) {
   return best;
 }
 function placed(l, z) {                  /* l with its places, in the FM-1's order */
-  const o = l.map((m, i) => Object.assign({}, m, { z: z[i] }));
-  return inZone(o, 0).concat(inZone(o, 1));
+  const o = onFm(l.map((m, i) => Object.assign({}, m, { z: z[i] })));
+  /* those on the FM-1 keep their place in it (a place unchanged is not rewritten), the new ones after them */
+  const at = (m) => { const i = m.sent ? devL[m.z].findIndex((d) => bkey(d) === bkey(m)) : -1; return i < 0 ? 1e3 : i; };
+  const zs = (k) => inZone(o, k).map((m, i) => [m, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  return zs(0).concat(zs(1));
 }
 function renderMine() {
   const el = $("mine"), changed = [0, 1].some((z) => sig(inZone(mine, z)) !== onDev[z]);
@@ -610,6 +624,8 @@ function renderMine() {
     const [hear, , ] = row.querySelectorAll("button");
     hearBtn(hear, m.name, () => !!heard && heard.one === m.one, () => listen({ name: m.name, one: m.one, b: m.b, from: "mine" }, true));
     row.querySelector(".acts button").onclick = () => {
+      if (busy($("sendStatus"))) return;
+      cuWant = null;                     /* (a hand edit takes the CUSTOM's list over) */
       mine.splice(k, 1); renderMine();
       if (m.sent) say($("sendStatus"), `${esc(m.name)} is off the list. The FM-1 keeps it until you press <b>${esc($("send").textContent)}</b>.`);
     };
@@ -622,22 +638,24 @@ function renderMine() {
   });
   const used = facts[0] + facts[1], all = ZONE_CAP[0] + ZONE_CAP[1];
   $("roomV").innerHTML = `<b>${kb(used)}</b> of ${kb(all)} · ${kb(all - used)} free`;
-  $("send").disabled = !(out && changed);
+  $("send").disabled = sending || reading || !(out && changed);
   $("send").textContent = mine.length || !(onDev[0] || onDev[1]) ? "Send to the FM-1" : "Delete them from the FM-1";
   $("ladd").disabled = !heard || heard.built || mine.some((m) => m.one === heard.one);
   renderLib();
   syncOrder();                           /* (the order's tiles follow the list at once) */
 }
 function add(name, one, b, st = $("sendStatus"), id = "") {   /* (id: the library's, 0.9.70: its row marked IN YOUR LIST) */   /* (the sample's own line under it: addStatus) */
+  if (busy(st)) return false;
   if (mine.length >= MAX_MINE) { say(st, `Eight is the most: remove one of yours first.`, true); return false; }
   if (mine.some((m) => crc32(m.one) === crc32(one) && m.one.length === one.length)) { say(st, `${esc(name)} is in your list already.`, true); return false; }
-  const l = mine.concat([{ name, bpm: b.bpm, one, b, sent: false, id }]), z = plan(l);
+  const l = onFm(mine.concat([{ name, bpm: b.bpm, one, b, sent: false, id }])), z = plan(l);
   if (!z) {
     const free = [0, 1].map((k) => ZONE_CAP[k] - bankBytes(inZone(mine, k).map((m) => m.one)));
     say(st, `${esc(name)} doesn't fit: it needs ${kb(one.length)}, the most left in one place is ${kb(Math.max(...free))}. Remove one, or pick a shorter break.`, true);
     return false;
   }
   mine = placed(l, z);
+  cuWant = null;
   say(st, `<b>${esc(name)}</b> added to your breaks (send them to the FM-1 above).`);
   renderMine();
   return true;
@@ -656,12 +674,12 @@ async function customWant() {
     cuWant = (await r.text()).split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
     say($("sendStatus"), cuWant.length ? `CUSTOM : ${cuWant.length} break${cuWant.length > 1 ? "s" : ""} à mettre en mémoire. Connecte la FM-1 (en haut).`
                                        : "CUSTOM : aucun break en mémoire de choisi.");
-  } catch (e) { say($("sendStatus"), `CUSTOM : la liste des breaks en mémoire est introuvable (${esc(e.message)}).`, true); }
+  } catch (e) { say($("sendStatus"), `CUSTOM : la liste des breaks en mémoire est introuvable (${esc(e.message)}).`, true); return; }
+  await customFill();                    /* (the FM-1 may have been read before the list came) */
 }
 async function customFill() {
-  if (!cuWant || !lib.length || !out) return;
-  const want = cuWant, st = $("sendStatus");
-  cuWant = null;                         /* (once: after a Send the list is the FM-1's own) */
+  if (!cuWant || !lib.length || !out || reading || sending) return;
+  const want = cuWant, st = $("sendStatus");   /* (kept until a Send succeeds: a Refresh fills it again) */
   const es = want.map((f) => lib.find((e) => e.file === f)), miss = want.filter((_, i) => !es[i]);
   const l = [];
   for (const e of es.filter(Boolean)) {
@@ -669,9 +687,15 @@ async function customFill() {
     l.push(mine.find((m) => m.one.length === img.length && crc32(m.one) === c) ||
            { name: e.name, bpm: e.bpm, one: img, b: readBank(img), sent: false, id: e.id });
   }
-  const z = l.length <= MAX_MINE && plan(l);
+  if (cuWant !== want || reading || sending) return;   /* (the libraries' fetches let a read or a send begin) */
+  const lf = onFm(l), z = lf.length <= MAX_MINE && plan(lf);
   if (!z) { say(st, "CUSTOM : ces breaks ne rentrent pas dans la mémoire de la FM-1.", true); return; }
-  mine = placed(l, z);
+  mine = placed(lf, z);
+  /* the order on ALGORITHM: the file's, those not sent yet after the FM-1's own */
+  if (ord) view = ord.list.filter((b) => b < ord.yours).map((b) => ({ d: b })).concat(lf.map((m) => {
+    const x = mine.find((y) => y.one === m.one), d = ord.names.findIndex((n, i) => i >= ord.yours && n === m.name);
+    return x.sent && d >= 0 ? { d } : { p: pkey(m), name: m.name };
+  }));
   renderMine();
   const todo = [0, 1].some((k) => sig(inZone(mine, k)) !== onDev[k]);
   say(st, (todo ? `CUSTOM : ${mine.map((m) => `<b>${esc(m.name)}</b>`).join(", ")}. Appuie sur <b>${esc($("send").textContent)}</b>.`
@@ -729,12 +753,13 @@ function renderLib() {
 let NB = 10;                              /* (the breaks built in: the library's marked ones) */
 async function loadLib() {
   try {
-    lib = await (await fetch("lib/index.json")).json();
+    lib = await (await fetch("lib/index.json", { cache: "no-cache" })).json();
     /* (0.9.41, FLEXOR: the built-in first, then his own, the newest on top, then the rest; the list shows 40 before
      * Show all, so his are all in view) */
     lib.forEach((e, i) => { e.ix = i; });   /* (index.json's order, breaks.txt's: every sort from it, 15 Dec 2026) */
-    const rank = (e, i) => e.built ? i : e.folder === "FLEXOR" ? 1000 - i : 2000 + i;
-    lib = lib.map((e, i) => [rank(e, i), e]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    /* the built in by tempo, as the FM-1 holds them (fwBuilt then changes nothing) */
+    const grp = (e) => e.built ? 0 : e.folder === "FLEXOR" ? 1 : 2;
+    lib.sort((a, b) => grp(a) - grp(b) || (grp(a) === 0 ? a.bpm - b.bpm || a.ix - b.ix : grp(a) === 1 ? b.ix - a.ix : a.ix - b.ix));
   } catch (e) { $("lib").innerHTML = '<p class="empty">The library is not here (it is built with the site).</p>'; return; }
   /* (15 Dec 2026, FLEXOR: "d'abord Flexor, Built In, Classics, cyberworm, amen et all"; FLEXOR's the one shown first) */
   const FIRST = ["FLEXOR", "BUILT IN", "CLASSICS", "CYBERWORM AMENS", "HUGE AMEN PACK"], have = new Set(lib.map((e) => e.folder));
@@ -841,7 +866,8 @@ function onMsg(e) {
 }
 function ask(cmd, data = [], ms = 3000, port = out) {
   return new Promise((res, rej) => {
-    waiting = { cmd, res };
+    if (waiting) waiting.rej(new Error("superseded"));   /* (one question at a time: an older one never hangs) */
+    waiting = { cmd, res, rej };
     port.send([0xF0, 0x7D, 0x43, 0x48, cmd, ...pack7(Uint8Array.from(data)), 0xF7]);
     setTimeout(() => { if (waiting && waiting.res === res) { waiting = null; rej(new Error("no answer")); } }, ms);
   });
@@ -855,14 +881,40 @@ async function info() {
   if (d[0] < 2) { say($("devStatus"), "This LOAF BREAKER is older than the page: update it (the site's installer) first.", true); out = null; return; }
   playing = !!d[1];
   const n = d[2], z = [0, 1].map((k) => ({ n: d[4 + 12 * k], size: dv.getUint32(12 + 12 * k, true) }));
-  say($("devStatus"), `<b>${esc(out.name)}</b> connected · ${playing ? "playing" : "stopped"} · ` + (n ? `${n} break${n > 1 ? "s" : ""} of yours on it` : "none of yours on it yet"));
+  const line = `<b>${esc(out.name)}</b> connected · ${playing ? "playing" : "stopped"} · ` + (n ? `${n} break${n > 1 ? "s" : ""} of yours on it` : "none of yours on it yet");
   $("connect").textContent = "Refresh";
-  mine = [];
-  for (const k of [0, 1]) {
-    const l = z[k].n ? await readBack(k, z[k].size) : [];
-    onDev[k] = sig(l);
-    mine = mine.concat(l);
+  /* (15 Dec 2026, the site's audit): a Refresh keeps what the player changed and hasn't sent (added, removed, the
+     CUSTOM's); read into its own list, the list changed once, at the end */
+  const edited = [0, 1].some((k) => sig(inZone(mine, k)) !== onDev[k]), prev = mine;
+  const got = [];
+  let bad = false;
+  reading = true; renderMine();
+  try {
+    for (const k of [0, 1]) {
+      const l = z[k].n ? await readBack(k, z[k].size) : [];
+      if (!l) bad = true;
+      devL[k] = l || [];
+      onDev[k] = sig(l || []);
+      got.push(...(l || []));
+    }
+  } finally { reading = false; }
+  let l = !readOnce ? got.concat(prev.filter((m) => !got.some((g) => bkey(g) === bkey(m))))
+        : edited ? prev : got;
+  readOnce = true;
+  l = onFm(l);
+  let zz = l.length <= MAX_MINE && plan(l);
+  if (!zz) {                             /* what was added first while it fits, the rest named */
+    const out_ = [];
+    l = onFm(got);
+    for (const m of prev.filter((m) => !got.some((g) => bkey(g) === bkey(m)))) {
+      const t = onFm(l.concat([m]));
+      if (t.length <= MAX_MINE && plan(t)) l = t; else out_.push(m);
+    }
+    zz = plan(l);
+    say($("sendStatus"), `Doesn't fit beside what the FM-1 holds: ${out_.map((m) => `<b>${esc(m.name)}</b>`).join(", ")} left out.`, true);
   }
+  mine = placed(l, zz);
+  if (!bad) say($("devStatus"), line);
   renderMine();
   devUsers = n;
   await readOrder();
@@ -1122,11 +1174,13 @@ async function readBack(z, size) {
     img.set(r.data.subarray(4, 4 + n), off);
     say($("devStatus"), `Reading your breaks on the FM-1… ${Math.round(100 * (off + n) / size)}%`);
   }
-  if (!readBank(img)) { say($("devStatus"), "Your breaks on the FM-1 don't check: send them again.", true); return []; }
+  if (!readBank(img)) { say($("devStatus"), "Your breaks on the FM-1 don't check: send them again.", true); return null; }
   return splitBank(img).map((one) => { const b = readBank(one); return { name: b.name, bpm: b.bpm, one, b, sent: true, z }; });
 }
 $("send").onclick = async () => {
   const st = $("sendStatus"), bar = $("bar");
+  if (sending || reading) return;
+  sending = true;
   $("send").disabled = true;
   const names = new Set(mine.map((m) => m.name));
   const want = view && view.some((e) => e.p !== undefined || (e.d !== undefined && devList().join() !== ord.saved.join()))
@@ -1160,6 +1214,7 @@ $("send").onclick = async () => {
       done += img.length;
     }
     bar.style.width = "100%";
+    cuWant = null;                       /* (the CUSTOM's breaks are on it: the list is the FM-1's own now) */
     say(st, mine.length ? `On the FM-1: ${mine.map((m, k) => `<b>${esc(m.name)}</b> (break ${NB + 1 + k})`).join(", ")}. ALGORITHM reaches them after the ${NB} built in.`
                         : `Your breaks are deleted from the FM-1. The ${NB} built in stay.`);
     await info();
@@ -1167,7 +1222,9 @@ $("send").onclick = async () => {
   } catch (e) {
     say(st, "Not sent: " + e.message, true);
     renderMine();
-  }
+    try { await info(); } catch (e2) { /* (what the FM-1 holds after a failed send: read again, the list kept) */ }
+    say(st, "Not sent: " + e.message, true);
+  } finally { sending = false; renderMine(); }
 };
 
 /* ---------------------------------------------------------------- the controls */
@@ -1178,6 +1235,7 @@ $("connect").onclick = async () => {
     say($("devStatus"), "No MIDI with SysEx here: use Chrome or Edge, and allow it.", true); return;
   }
   say($("devStatus"), "Looking for LOAF BREAKER…");
+  if (busy($("devStatus"))) return;
   midi.inputs.forEach((i) => { i.onmidimessage = onMsg; });
   const outs = [...midi.outputs.values()].filter((o) => o.state !== "disconnected");
   const likely = outs.filter((o) => /loaf|choppah|fm-?1/i.test(o.name));
