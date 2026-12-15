@@ -295,7 +295,7 @@ static void knob_turn(int k, int32_t d)
             else if (k == EN_K3)
                 selk_turn(0u, 2, d);
             else {                       /* (5 Dec 2026, FLEXOR: what the DUCK leaves out of the break, a choice) */
-                set2.ptest[5] = (uint8_t)(DS_TAG | (uint32_t)clamp((int32_t)dspare() + (d > 0 ? 1 : -1), 0, DS_N - 1));
+                set2.ptest[5] = (uint8_t)(DS_TAG | (uint32_t)clamp((int32_t)dspare() + (d > 0 ? 1 : -1), 0, DSP_N - 1));
                 set_dirty = 1u;
                 app_say("DUCK SPARE", dspare() == 4u ? "RAISED IN BRK MIX" : dspare() ? DSP_NAME[dspare()] : "OFF: ALL DUCKED");
             }
