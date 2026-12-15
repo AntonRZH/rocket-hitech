@@ -34,3 +34,35 @@ wait 4200
 expect alien 0
 expect ltok 1
 expect lgrp 14
+# (15 Dec 2026, the saves' sweep) in another firmware's session, a group LOAF BREAKER writes (left stopped, or SAVE)
+# is read back: P1's kick put, P17 and back, P1's kick there; saved, after a reboot still there (before: P1 came back
+# empty, and the next SAVE wrote it so)
+alien_settings
+reboot
+wait 4200
+expect alien 1
+expect lgrp 15
+tap SEQ
+wait 300
+expect pattern 0
+expect seq_lane 2
+tapkey w2
+wait 150
+expect lane_kick 4
+turn PRESET 16 10
+wait 400
+expect pattern 16
+expect lgrp 14
+turn PRESET -16 10
+wait 400
+expect pattern 0
+expect lane_kick 4
+tap SAVE
+wait 800
+reboot
+wait 4200
+expect alien 0
+tap SEQ
+wait 300
+expect pattern 0
+expect lane_kick 4

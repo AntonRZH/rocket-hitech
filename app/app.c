@@ -616,9 +616,11 @@ static int st_skip(uint32_t obj)
 {
     if (obj == OBJ_PANEL || obj == OBJ_BLE)
         return 0;
-    if (st_alien)
-        return 1;
-    return obj >= OBJ_PG0 && obj < OBJ_SG0 + 4u && (set2.lgrp >> ((obj - OBJ_PG0) % 4u) & 1u);
+    if (obj >= OBJ_PG0 && obj < OBJ_SG0 + 4u)   /* (15 Dec 2026: a group by set2.lgrp alone, 0x0F in another firmware's
+                                          * session: one saved meanwhile (grp_save clears its bit) is read back, not
+                                          * an empty group in its place, saved over it at the next SAVE) */
+        return set2.lgrp >> ((obj - OBJ_PG0) % 4u) & 1u;
+    return st_alien;
 }
 static int lbs_size(uint32_t obj) { return st_skip(obj) ? -1 : plat_store_size(obj); }
 static int lbs_load(uint32_t obj, void *dst, uint32_t max) { return st_skip(obj) ? -1 : plat_store_load(obj, dst, max); }
