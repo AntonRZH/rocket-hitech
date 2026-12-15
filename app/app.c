@@ -3309,7 +3309,7 @@ static const bank_slot_t *bank_check(const uint8_t *bank, uint32_t size, uint32_
         16u + 168u * (i + 1u) > size)
         return 0;
     s = (const bank_slot_t *)(bank + 16u + 168u * i);
-    if (s->data_off + s->data_len > size || s->len > CH_PCM_MAX ||
+    if (s->data_off > size || s->data_len > size - s->data_off || s->len > CH_PCM_MAX ||   /* (no sum: it could wrap) */
         s->data_len < (BANK_PCM16(s) ? s->len * 2u : (s->len + 1u) / 2u) ||
         !s->nslices || s->nslices > BANK_SLICES || !s->bars || s->slice[s->nslices] != s->len || !s->bpm_x100)
         return 0;

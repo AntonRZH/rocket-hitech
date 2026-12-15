@@ -112,6 +112,28 @@ cat <<'S'
 expect n_user 1
 expect n_breaks 6
 expect brk 5
+# a bank whose break's data offset wraps 4 GB (its CRC right: a tool's own upload) into the second place: refused
+# (15 Dec 2026: data_off + data_len wrapped under the place's room; the break decoded from 4 GB away, host SEGV)
+S
+python3 - "$W3" <<'P' | tail -n +2
+import struct, sys, zlib
+sys.path.insert(0, "tools"); import cu_frames as c
+b = bytearray(c.bank(sys.argv[1], 99.81, "DRUMMER"))
+n = struct.unpack_from("<I", b, 16 + 28)[0]
+struct.pack_into("<I", b, 16 + 24, (1 << 32) - n)
+b = c.at_fix(bytes(b), 1)
+print("#")
+for kind, f in c.frames(b, 1):
+    print(f"sysex {c.hexs(f)}")
+    print("wait 20" if kind == "data" else "wait 200")
+P
+cat <<'S'
+expect n_user 1
+expect n_breaks 6
+tap PLAY
+wait 1500
+tap PLAY
+wait 300
 S
 } > "$O/custom.txt"
 B=$(grep -c '^\*' breaks/breaks.txt)  # (the firmware's own breaks: 5 on dev, the CUSTOM's its own; the script's numbers are for 5)
@@ -147,5 +169,5 @@ for z, path in ((0, sys.argv[2]), (1, sys.argv[3])):
         seen += 1
     assert seen and bytes(got) == img, f"place {z}: read back differs ({seen} frames)"
     print(f"custom_break: place {z}: {len(img)} B uploaded, loaded, kept at power-on, read back the same in {seen} frames")
-print("custom_break: an update record's mark refused, each place deleted; a 0.9.32 TEST's bank read, gone once rewritten")
+print("custom_break: an update record's mark refused, each place deleted; a 0.9.32 TEST's bank read, gone once rewritten; a wrapped data offset refused")
 P
