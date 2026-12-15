@@ -1336,6 +1336,20 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   `NCH_TAG` 0xA0 | 1..16 (`notes_ch`, global.c `notes_ch_turn`), the NOTES IN card "ALL CH5"; a note on another channel
   no note-on (its note-off still lets a held slice go); the clock, Start, Stop any channel; the VST's core (LB_BIG) never
   filters. Probe notesch; scenario midistart (btmkey's MIDI ALGORITHM now the channel).
+- Two FM-1s, theory only (15 Dec 2026, FLEXOR: "dans la théorie la plus pure ... un love breaker sur deux firmware
+  qui communiquent entre eux ... pour un setup live"; "garde tout ça en mémoire ... continuons à théoriser, une machine
+  break et une machine kick serait sympa"; nothing to build until he says so). Facts checked: no audio between two FM-1s
+  (no audio input at all; USB audio is to a computer only: each FM-1 a sound card, a mixer or a laptop joins them); the
+  TRS jack is MIDI in only (no MIDI out jack); fm1-base's USB MIDI host (fm1.toml `usb_host = true`, plat.h
+  plat_usb_host, base/bsp/docs/USB_HOST.md) links two FM-1s directly, both ways, through a powered hub or powered USB-C
+  adapter (the FM-1 gives no VBUS); the host then has no computer (no USB audio, site, VST) and its USB input ignores
+  SysEx (notes, CCs, clock only). Measured: usb_host +3,776 B flash, +448 B RAM (the build refuses: SRAM free 2,628 of
+  the 3,072 kept spare; ~450 B to free first), the link's own code besides. Without it: his gear (a USB-MIDI host box
+  or a phone into the other's TRS), one way. Ideas given him: a BREAK machine and a KICK machine (his pick to theorise
+  on), the break's DUCK on the other's kicks, shared SEL + ENV / KIL / pattern / tempo, the second FM-1 as a control
+  surface (as CONTROLLER), the two trading bars. The split's sizes (15 Dec 2026 image): dsp kick.o 28.7 KB + its UI
+  ~18 KB + tables, the drums 32.4 KB, dsp brk.o 20.6 KB, the bank 159.7 KB (five); the render's CPU kick ~46 %, break
+  ~22 %, FX chain ~15 %.
 - Testing (27 Nov 2026, FLEXOR: "la machine est testée quotidiennement et pendant les sessions de clauding"): FLEXOR
   plays every TEST on his FM-1 daily and during the sessions; no separate stabilisation phase or hand testing to
   propose, the CI's scenarios and engine tests besides.
