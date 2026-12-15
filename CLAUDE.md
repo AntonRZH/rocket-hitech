@@ -1350,6 +1350,11 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   puts ch_pos on it (the chain's own advance does too); a start missed (late frame) or the chain left: the loop's end as
   before (chain_poll). Probes chdrop (the place as the drop came, + 1) chland (+ 1); scenario chaindrop. SRAM free 3,076
   of 3,072 kept spare: 4 B left.
+  A pattern chain 4 or 8 (15 Dec 2026, FLEXOR: "il faut un nombre pair de patterns qui soit 4 ou 8 pour faire une
+  chaîne. Voilà. Nouvelle règle."): seq.c `chain_count` / `chain_ok` (4 or 8 places filled); chain_pick refuses another
+  count (4 OR 8 PATTERNS, ch_pend left as the wheel's place), track.c chain_poll starts only a chain_ok one, chain_turn's
+  K3 says n PATTERNS, READY TO PLAY / PLAYS WITH 4 OR 8, chain_picture dims its name (C_LINE) meanwhile. BRK CHAIN not
+  bound by it (FLEXOR to say). Scenarios chain (3 refused, 4 plays), chaindrop (eight: place 1 to 5).
 - Two FM-1s, theory only (15 Dec 2026, FLEXOR: "dans la théorie la plus pure ... un love breaker sur deux firmware
   qui communiquent entre eux ... pour un setup live"; "garde tout ça en mémoire ... continuons à théoriser, une machine
   break et une machine kick serait sympa"; nothing to build until he says so). Facts checked: no audio between two FM-1s

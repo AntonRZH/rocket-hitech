@@ -1,7 +1,8 @@
 # LOAF BREAKER (8 Dec 2026, FLEXOR: "un système pour chaîner des patterns ... 8 colonnes de 8 comme dans track"; then "de
 # 1 jusqu'à 64 ... et après, il y aura les C1, C2 jusqu'à C8. Et après, ça recommencera à 1 ... une grande roue ... des
-# chains de break pattern ... B1 jusqu'à B8"): SONG › CHAIN, C1 = P1 P2 P3; PRESETS left of P1 goes to C8 .. C1 (the
-# wheel); C1 picked: P1, then P2, P3, P1 each at the other's end; PRESETS left of C1, P64: by hand, the chain ends.
+# chains de break pattern ... B1 jusqu'à B8"): SONG › CHAIN, C1 = P1 P2 P3 (not played: 15 Dec
+# 2026, a chain is 4 or 8 patterns), then P4; PRESETS left of P1 goes to C8 .. C1 (the wheel); C1 picked: P1, then P2,
+# P3, P4, P1 each at the other's end; PRESETS left of C1, P64: by hand, the chain ends.
 # SONG › BRK CHAIN, B1 = BP1 BP2; on BRK SEQ, PRESETS left of BP1: B8 .. B1; B1 picked, each BRK SEQ pattern its bars.
 #   app/build/host/loaf-breaker_host tests/scenarios/chain.txt app/build/scenarios
 wait 4200
@@ -20,6 +21,13 @@ turn K3 3 10
 wait 200
 expect chrun -1
 turn PRESET -8 10
+wait 200
+expect chrun -1
+turn K2 1 10
+turn K3 4 10
+wait 200
+turn PRESET 1 10
+turn PRESET -1 10
 wait 200
 expect chrun 0
 expect chpos 0
@@ -56,7 +64,7 @@ wait 300
 turn SELECT 1 10
 wait 200
 expect tpage 9
-turn K2 -2 10
+turn K2 -3 10
 turn K3 1 10
 wait 100
 turn K2 1 10

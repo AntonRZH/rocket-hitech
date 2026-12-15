@@ -1435,7 +1435,8 @@ static void chain_poll(void)             /* each frame: the patterns' chain play
     }
     if (p != ch_seen) {
         ch_seen = p;
-        if (ch_pend >= 0 && (r = chain_after(set2.chn, (uint32_t)ch_pend, 7u)) >= 0 && p == (int32_t)set2.chn[ch_pend][r] - 1) {
+        if (ch_pend >= 0 && chain_ok((uint32_t)ch_pend) && (r = chain_after(set2.chn, (uint32_t)ch_pend, 7u)) >= 0 &&
+            p == (int32_t)set2.chn[ch_pend][r] - 1) {
             char t[4];
             ch_run = ch_pend;            /* (the chain picked: its first in) */
             ch_pos = (int8_t)r;
@@ -1524,8 +1525,18 @@ static void chain_turn(int i, int32_t d)
         set_dirty = 1u;
     } else if (i == 2) {
         int32_t v = (int32_t)set2.chn[chn_c & 7u][chn_r & 7u] + d;
+        uint32_t was = chain_count(chn_c);
+        char t[24], n[8];
         set2.chn[chn_c & 7u][chn_r & 7u] = (uint8_t)(v < 0 ? 0 : v > (int32_t)NPAT_ALL ? (int32_t)NPAT_ALL : v);
         set_dirty = 1u;
+        if (chain_count(chn_c) != was) { /* (15 Dec 2026: 4 or 8 patterns to play) */
+            chain_name(t, 0, chn_c);
+            text_cat(t, " ");
+            int_text((int32_t)chain_count(chn_c), n);
+            text_cat(t, n);
+            text_cat(t, " PATTERNS");
+            app_say(t, chain_ok(chn_c) ? "READY TO PLAY" : "PLAYS WITH 4 OR 8");
+        }
     }
 }
 static void chain_algo(int32_t d)        /* (ALGORITHM: the places in turn, a chain after the other) */
@@ -1546,7 +1557,9 @@ static void chain_picture(void)          /* the 8 x 8 grid: the place edited fra
     for (c = 0u; c < 8u; c++) {
         int32_t x = 1 + (int32_t)c * 30;
         chain_name(t, brk, c);
-        cv_text(x + (28 - text_w(&FONT_XS, t)) / 2, 2, &FONT_XS, t, (int32_t)c == run ? C_HI : C_GRAY);
+        cv_text(x + (28 - text_w(&FONT_XS, t)) / 2, 2, &FONT_XS, t, (int32_t)c == run ? C_HI
+                : brk || chain_ok(c) || !chain_count(c) ? C_GRAY : C_LINE);   /* (15 Dec 2026: a pattern chain
+                                          * that can't play, not 4 or 8, dim) */
         for (r = 0u; r < 8u; r++) {
             int32_t y = 16 + (int32_t)r * 16;
             uint32_t v = (brk ? kfxm.bchn : set2.chn)[c][r];

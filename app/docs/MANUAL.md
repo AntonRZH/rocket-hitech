@@ -862,17 +862,20 @@ A chain plays when you pick it on its **wheel**: **PRESETS** goes P1 … P64, th
 SEQ, **PRESETS** goes through its patterns and presets, then **B1 … B8**. The chain's first place comes in at the end of
 what plays (stopped: at once), then each place plays to its own end (a pattern its longest lane, a BRK SEQ pattern its
 bars) and the next comes in, round to the first. With 64-step patterns that is up to 512 steps. Picking a pattern on
-the wheel ends the chain at the end of the one playing; a chain with nothing in it says EMPTY. Stopped while a chain
+the wheel ends the chain at the end of the one playing; a chain with nothing in it says EMPTY. **A pattern chain plays
+with exactly 4 or 8 patterns**: with another count it says **4 OR 8 PATTERNS** and doesn't start, and its name on the
+CHAIN tab is dim until it has 4 or 8 (K3 says READY TO PLAY when it has). Stopped while a chain
 plays, it goes back to its first place, so PLAY starts it again from there. The header shows it: **C1 P3**, **B2 BP4**.
 
 The grid shows the chain playing lit, its place playing in the highlight colour, the next one in amber.
 **ALGORITHM** moves along the places, a chain after the other.
 
-On **HOME**, a chain playing draws a thin band per place between the tabs and the waveform: the place playing in the
-highlight colour, the chain's first place and its half (5 of 8, 3 of 4) brighter.
+On **HOME**, a chain playing draws a thin band per pattern between the tabs and the waveform, four or eight: the one
+playing in the highlight colour, the chain's first and its half (5 of 8, 3 of 4) brighter. (The small ticks under the
+header are the bar's four beats, not the chain.)
 
 **A drop in a chain** (SEL + ENV while a chain plays) always lands on the chain's **first place or its half**: places 1
-and 5 of eight, 1 and 3 of four, 1 alone when the chain's length is odd. It takes the first of them its BUILD has the
+and 5 of eight, 1 and 3 of four. It takes the first of them its BUILD has the
 time for, plays the build so that it ends right there, and the chain carries on from that place (DROP's AFTER is not
 used then). The header says **CHAIN DROP, PLACE 5 > P5**; the band it lands on blinks until then. Asked again during
 the build, it changes nothing: the drop stays on that place.

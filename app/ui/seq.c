@@ -1016,6 +1016,16 @@ static uint32_t pat_full16(void)        /* (2 Dec 2026) the pattern playing's wh
 /* (8 Dec 2026, FLEXOR: "de 1 jusqu'à 64 ... et après, il y aura les C1, C2 jusqu'à C8. Et après, ça recommencera à 1"):
  * chain c picked on the wheel: its first pattern in at the end of the one playing (stopped: at once), the chain from it;
  * one with nothing in it said EMPTY, kept as the wheel's place */
+/* (15 Dec 2026, FLEXOR: "il faut un nombre pair de patterns qui soit 4 ou 8 pour faire une chaîne. Voilà. Nouvelle
+ * règle"): a chain of patterns plays with 4 or 8 of its places filled, never another count */
+static uint32_t chain_count(uint32_t c)
+{
+    uint32_t r, n = 0u;
+    for (r = 0; r < 8u; r++)
+        n += set2.chn[c & 7u][r] != 0u;
+    return n;
+}
+static int chain_ok(uint32_t c) { uint32_t n = chain_count(c); return n == 4u || n == 8u; }
 static void chain_pick(uint32_t c)
 {
     int32_t r = chain_after(set2.chn, c, 7u), p;
@@ -1025,6 +1035,10 @@ static void chain_pick(uint32_t c)
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
     if (r < 0) {
         app_say(t, "EMPTY");
+        return;
+    }
+    if (!chain_ok(c)) {                  /* (kept as the wheel's place, never played: chain_poll asks it again) */
+        app_say(t, "4 OR 8 PATTERNS");
         return;
     }
     p = (int32_t)set2.chn[c][r] - 1;
