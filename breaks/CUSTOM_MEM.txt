@@ -1,0 +1,11 @@
+# FLEXOR's CUSTOM breaks in memory (15 Dec 2026, FLEXOR: "les breaks que je veux déjà inclus dans la mémoire"): up to
+# eight more, not in the firmware but in the player's breaks (the two flash places the site's BREAKS page writes), chosen
+# on his CUSTOM breaks page (store custom/breaks, `mem`). The site's breaks/#custom (the atelier links it) reads this
+# file from dev and makes them the list once the FM-1 is read: Send puts them on it. breaks.txt's paths, one a line.
+flexor/dios_bass_pressure.wav
+flexor/dios_bass_pressure_intro.wav
+flexor/stormtrooper_beautiful_music_intro.wav
+flexor/dolphin_automaticity_intro.wav
+flexor/lil_texas_lekker_cowboy.wav
+flexor/lil_texas_lekker_cowboy_break_2.wav
+flexor/lil_texas_double_bassdrum.wav
