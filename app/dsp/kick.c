@@ -1275,6 +1275,7 @@ BRK_COLD void kick_shape(const kick_t *k, uint8_t *px, uint32_t n, uint32_t ms, 
     v.t2lo = v.t2lp = v.t2env = 0.0f;
     v.pm = 1.0f;
     v.last = v.declick = 0.0f;
+    v.rdc = v.clp = 0.0f;               /* (the offset followed, CLEAN SUB's lows: kv_hit leaves them) */
     kv_hit(&v);
     v.declick = 0.0f;
     for (i = 0; i < n; i++) {
@@ -1309,6 +1310,7 @@ BRK_COLD void kick_rgb(const kick_t *k, uint8_t (*col)[4], uint32_t n, uint32_t 
     v.rlp = v.rout = v.rlvl = v.dc = 0.0f;
     v.pm = 1.0f;
     v.last = v.declick = 0.0f;
+    v.rdc = v.clp = 0.0f;               /* (the offset followed, CLEAN SUB's lows: kv_hit leaves them) */
     kv_hit(&v);
     v.declick = 0.0f;
     for (i = 0; i < n; i++) {
@@ -1351,6 +1353,7 @@ BRK_COLD void kick_wave(const kick_t *k, int8_t *px, uint32_t n, uint32_t ms, ui
     v.rlp = v.rout = v.rlvl = v.dc = 0.0f;
     v.pm = 1.0f;
     v.last = v.declick = 0.0f;
+    v.rdc = v.clp = 0.0f;               /* (the offset followed, CLEAN SUB's lows: kv_hit leaves them) */
     kv_hit(&v);
     v.declick = 0.0f;
     for (i = 0; i < n; i++) {
@@ -1461,6 +1464,7 @@ BRK_COLD void kick_pic_start(const kick_t *k, uint32_t rgb, uint8_t (*col)[4], u
     kp.v.t2lo = kp.v.t2lp = kp.v.t2env = 0.0f;
     kp.v.pm = 1.0f;
     kp.v.last = kp.v.declick = 0.0f;
+    kp.v.rdc = kp.v.clp = 0.0f;         /* (not the last picture's, nor perc.c's pp in the same words) */
     kv_hit(&kp.v);
     kp.v.declick = 0.0f;
     kp.n = n;

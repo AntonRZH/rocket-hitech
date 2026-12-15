@@ -2997,6 +2997,29 @@ static void test_kick(void)
         kick_shape(&k, px, 60u, 1000u, 40u);
         CHECK(px[1] > 20u && px[59] < px[1] / 2u, "kick shape: %u at the start, %u at the end", px[1], px[59]);
     }
+    /* the pictures in the pool (kick_pic_start): with RECT's offset followed and CLEAN SUB, the same whatever the pool
+     * held before (a drum's picture shares it; RECT and CLEAN SUB's followers were left as they were) */
+    {
+        static uint8_t pa[60], pb[60], ca[60][4];
+        static int8_t wa[60], wb[60];
+        kick_t r;
+        uint32_t w, pass, d = 0u;
+        kick_defaults(&r);
+        kick_preset(&r, KICK_PRESET_TERROR);
+        KICK_T_TYPE(&r) = 3u;
+        kick_set_clean_sub(0.6f);
+        for (pass = 0; pass < 2u; pass++) {
+            for (w = 0; w < BRK_PIC_WORDS; w++)
+                brk_pic_mem[w] = pass ? 3.0e4f : 0.0f;
+            kick_pic_start(&r, 0u, ca, pass ? pb : pa, pass ? wb : wa, 60u, 500u, 40u);
+            while (!kick_pic_step(4096u))
+                ;
+        }
+        kick_set_clean_sub(0.0f);
+        for (w = 0; w < 60u; w++)
+            d += pa[w] != pb[w] || wa[w] != wb[w];
+        CHECK(d == 0u && pa[1] > 10u, "kick picture: the pool's old contents change %u of 60 columns", d);
+    }
     /* the steps' events: 16 a bar, their places 0..15, a step apart */
     {
         uint16_t off[8];
