@@ -16,3 +16,6 @@ done
 "$CC" -std=c99 -O2 -Wall -Iapp/dsp tests/engine/test_engine.c "$OUT"/brk.o "$OUT"/brk_fx.o "$OUT"/brk_synth.o \
     "$OUT"/adpcm.o "$OUT"/kick.o "$OUT"/perc.o "$OUT"/ovl.o "$OUT"/brk_math.o -lm -o "$OUT/test_engine"
 "$OUT/test_engine" "$OUT"
+# the rolls never cut the break (15 Dec 2026): taps, GATE, BRK SEQ's STOP, the break's change at the loop
+"$CC" -std=c99 -O2 -Wall -Iapp/dsp tests/engine/test_rolls.c "$OUT"/brk.o "$OUT"/brk_synth.o "$OUT"/brk_math.o -lm -o "$OUT/test_rolls"
+"$OUT/test_rolls"

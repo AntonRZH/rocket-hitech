@@ -94,6 +94,7 @@ static float tape = 1.0f;                /* tape stop: 1 running .. 0 stopped */
 static float gate_amp = 1.0f;
 /* rolls (beat repeat), ratchets */
 static float roll_len, roll_left, roll_pos;
+static float bc_tape = 1.0f, bc_tdec;   /* (BRKCORE / BRK SEQ's tape stop: 1 running, its fall) */
 static int32_t roll_slice = -1;
 static uint8_t roll_arm;                 /* a roll pressed while playing starts at the next step (quantised) */
 static int32_t roll_pad = -1;            /* the roll pad whose rate rolls (the last pressed) */
@@ -307,12 +308,18 @@ static volatile uint8_t rg_bb;           /* (6 Dec 2026, FLEXOR: "les active sna
 BRK_COLD static void voice_start_in(voice_t *pv, int *pc, const brk_break_t *b, int32_t s, int rev, float at, float gain)
 {
     voice_t *o = &pv[*pc], *n;
-    if (o->active) {                     /* the old voice fades out */
-        o->amp_to = 0.0f;
-        o->amp_step = o->amp / FADE_OUT;
+    if (pv[*pc ^ 1].active && pv[*pc ^ 1].amp > o->amp)
+        n = o;                           /* (a start within the last one's fade-in, a roll's repeat a sample before the
+                                          * step a tap ends on: the voice just begun gives way, the louder one keeps its
+                                          * fade out, never cut to nothing) */
+    else {
+        if (o->active) {                 /* the old voice fades out */
+            o->amp_to = 0.0f;
+            o->amp_step = o->amp / FADE_OUT;
+        }
+        *pc ^= 1;
+        n = &pv[*pc];
     }
-    *pc ^= 1;
-    n = &pv[*pc];
     n->slice = s;
     n->lo = (float)b->slice[s];
     /* playing, a slice runs on into the next until the next trigger; stopped (free play) it stops at its end */
@@ -617,6 +624,8 @@ static void roll_begin(const brk_break_t *b)   /* the roll repeats the slice sou
         return;
     roll_slice = c->slice;
     roll_pos = c->dir > 0.0f ? (float)b->slice[c->slice] : (float)b->slice[c->slice + 1] - 1.0f;
+    v[cur].gate_left = -1.0f;            /* (the roll owns its voice: no GATE or CUT on its first hit) */
+    bc_tape = 1.0f, bc_tdec = 0.0f;      /* (nor a tape stop: the steps it holds would have ended it) */
     roll_left = roll_len;                /* this hit has just started: the next one a roll's length on */
     roll_n = 0u;
     roll_gain = (float)(p_ps.roll_level ? p_ps.roll_level : 100u) * 0.01f;   /* the repeats begin at the level */
@@ -750,7 +759,7 @@ static const uint8_t BC_MOFF[BRK_BC_MOVES] = {0, 5, 14, 19, 28, 37, 54, 63};
 static volatile uint32_t p_bc, p_bc_fire;
 static uint32_t bc_seen, bc_from = 0xFFFFFFFFu;   /* (the move playing: its first 16th) */
 static uint8_t bc_mv;
-static float bc_tape = 1.0f, bc_tdec;
+
 static float sr_dp, sr_acc = 1.0f, sr_min;
 BRK_COLD void brk_bcore(uint32_t packed) { p_bc = packed; }
 BRK_COLD void brk_bcore_fire(void) { p_bc_fire++; }
@@ -960,9 +969,12 @@ static void roll_catch(const brk_break_t *b)
 {
     const voice_t *c = &v[cur];
     roll_arm = 0u;
+    bc_tape = 1.0f, bc_tdec = 0.0f;
     if (c->active && c->slice >= 0 && (uint32_t)c->slice < b->nslices) {
         roll_slice = c->slice;
         roll_pos = c->pos;
+        if (c->amp_to <= 0.0f || c->gate_left >= 0.0f)   /* (gated, cut, a REST: on fading out) */
+            voice_start(b, roll_slice, c->dir < 0.0f, roll_pos, 1.0f);   /* (the roll's own voice from there) */
     } else {
         uint32_t steps = b->bars * BRK_STEPS_PER_BAR, p = (uint32_t)(step < 0 ? 0 : step) % steps,
                  f = p * b->nslices / steps;
@@ -1914,6 +1926,12 @@ BRK_COLD static const brk_break_t *swap_keep(void)
             x->active = 0u;
     }
     lv[0].active = lv[1].active = 0u;
+    if (roll_slice >= 0 && !roll_tap && p_playing) {   /* (a roll held across: its slice and place the old break's,
+                                          * whose second bar the new one's overwrites, silent meanwhile (brk_guard):
+                                          * caught again on the new break's first step) */
+        roll_slice = -1;
+        roll_arm = 1u;
+    }
     return brk_now;
 }
 const brk_break_t *brk_get_break(void) { return brk_now; }

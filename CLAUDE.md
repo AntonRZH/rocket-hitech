@@ -1574,6 +1574,12 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   co[2] a bit a stage from DISTO; COPY, PRESET, RESET KICK as kps), app.c `co_mask` / `co_off` / `co_put`, applied on the
   copies handed to the engine (kick_sw, `kick_syn_sw`, klab_send, the CLEAN SUB): heard whatever the layout; a stage's own
   page turned clears it (`co_touch` in kick_knob_turn). Probes comask cosel codisto cotot; scenario kickcpu. Image 567,944 B.
+- The rolls never cut (15 Dec 2026, FLEXOR: "des micro coupures en utilisant les touches noires de rolls", SMTHC4 and
+  others): dsp brk.c voice_start_in: a start never cuts the louder voice still fading (a tapped roll's last repeat a sample
+  before the step it ends on overwrote it at full: a click and 1 ms of nothing, ~2-4 % of short taps at 230 HALF);
+  roll_begin / roll_catch: the roll owns its voice (no GATE, CUT or REST on it; a tape stop ended, bc_tape moved up);
+  swap_keep: a roll held across the gapless change caught again on the new break's first step. Everything else bit for
+  bit (engine wavs, every CI scenario). Engine test tests/engine/test_rolls.c (run.sh). Not yet in VST-X's own engine.
 - HALF SPEED (HLF) crawls (7 Dec 2026, FLEXOR: "le half speed sur la touche noire ne fonctionne pas correctement"):
   since CHOPPAH the steps went on starting a slice each 16th while it was held, each read slowed for its 16th alone (the
   break moved on at full speed, the slices' starts slowed); dsp brk.c suppressed() takes PAD_HALF (the sequencer
