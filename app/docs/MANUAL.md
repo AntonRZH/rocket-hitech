@@ -1,7 +1,7 @@
 # LOAF BREAKER
 
-LOAF BREAKER turns the M-VAVE FM-1 into a hardcore break machine. A breakbeat is cut into sixteen slices, one on each
-white key, and plays in time while you chop it, roll it, reverse it, stop it like a record and throw it into effects.
+LOAF BREAKER turns the M-VAVE FM-1 into a hardcore break machine. A breakbeat, or any loop you send it (drums, a bass
+line, a riff, a voice: anything in whole bars), is cut into sixteen slices, one on each white key, and plays in time while you chop it, roll it, reverse it, stop it like a record and throw it into effects.
 Under it runs a kick built from scratch for gabber, terror and crossbreed, a snare, a hat and a clap, a sequencer, a
 song mode with built-up drops, and a mixer. Kicks, breaks and drums: nothing else.
 
