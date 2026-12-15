@@ -5,6 +5,10 @@ line, a riff, a voice: anything in whole bars), is cut into sixteen slices, one 
 Under it runs a kick built from scratch for gabber, terror and crossbreed, a snare, a hat and a clap, a sequencer, a
 song mode with built-up drops, and a mixer. Kicks, breaks and drums: nothing else.
 
+**The break is a drum kit.** LOAF BREAKER hears each slice as a kick, a snare or a hat (the Slice Map, §4), so the
+break's own hits are instruments: BRK SEQ sequences them on lanes, BREAK MIX gives each a fader, CROSS lets its snares
+cut through your kick. The built-in snare, hat and clap are there too; many play with the break's own instead.
+
 It is free firmware by FLEXOR, built on **CHOPPAH**, Laurens Profittlich's Amen chopper. You can put M-VAVE's own
 firmware back at any time.
 
