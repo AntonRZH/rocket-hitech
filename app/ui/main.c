@@ -5890,6 +5890,17 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         plat_store_save(OBJ_SETTINGS, &z, sizeof z);
         return 1;
     }
+    if (!strcmp(cmd, "bad_slx")) {       /* bad_slx N: the settings saved with every slice's effect type N (a byte no
+                                          * page writes past BRK_SLX - 1: another firmware's, a damaged save); then reboot */
+        static settings_t z;
+        z = set;
+        for (uint32_t k = 0; k < BRK_KEYS; k++) {
+            z.slx[k].type = (uint8_t)atoi(a);
+            z.slx[k].level = 100u;
+        }
+        plat_store_save(OBJ_SETTINGS, &z, sizeof z);
+        return 1;
+    }
     if (!strcmp(cmd, "ensure_play")) {   /* ensure_play: playing (tools/soak.py's end, whatever came before) */
         brk_status_t st;
         set.clk_in = 0u;                 /* (a random turn may have left it following a MIDI clock that never comes) */
