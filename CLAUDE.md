@@ -48,7 +48,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   https://claude.ai/artifact/WPKGthZ9Kxb3MYwaNqCvc4 (store `custom/breaks`: files (breaks.txt paths), names, bytes;
   read it at every "custom": a newer save there replaces CUSTOM.txt's list, committed to dev), the library heard, a
   flash gauge from the CUSTOM's core measured that day (331,567 B + 180 B a break; rebuild its lib.json when the
-  library changes, re-measure the core when the room gets tight).
+  library changes, re-measure the core when the room gets tight). Sorted by the library's order, newest, oldest or tempo
+  (15 Dec 2026, FLEXOR: "une option de tri au plus ancien et au plus récent"): lib.json's `ad` each break's first
+  commit (git log --follow --diff-filter=A), `o` its breaks.txt line.
   What it leaves out (14 Dec 2026, FLEXOR: "le but va être d'enlever des parties du firmware pour gagner en place pour
   les breaks"; "enlève le mode débutant et le tutoriel, l'image de démarrage ... le snare, le hat et le clap ... leur
   lab, leur emplacement dans le séquenceur ... tracks et play mais garde ... les chains ... les autres tables de disto
