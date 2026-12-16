@@ -84,7 +84,8 @@ static float tap(uint32_t ch, float d)   /* the delay line, d samples back (line
 
 void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t mask)
 {
-    uint32_t on = p_on & mask, i, k, act = 0u, rate = p_rate, own;
+    uint32_t on = p_on & mask, i, k, act = 0u, rate = p_rate, own, na = 0u, j;
+    uint8_t ak[OVL_N];
     float amt[OVL_N], div = (float)(1u << rate), sweep_n = (float)(1u << p_sweep) * spb, inv = spb > 1.0f ? 1.0f / spb : 0.0f;
     svc_t c_dive, c_rise, c_radio;
     own = (mask >> OV_JET & 1u) != 0u;   /* (the line JET's pass's; 0.9.55: WOBBLE gone, JET its only reader) */
@@ -112,11 +113,22 @@ void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t
     }
     sounding = (sounding & ~mask) | act;
     line = own ? line_buf : 0;           /* (another pass has it: this one leaves it alone) */
-    if (!act) {                          /* nothing on: the line still listens (a clean start for JET) */
+    for (k = 0; k < OVL_N; k++)          /* (16 Dec 2026: the effects on, in their order: the sample's loop over
+                                          * these alone, not over the sixteen; the same sums in the same order) */
+        if ((act >> k) & 1u) {
+            if (k >= OV_KX2) {           /* (KICK X2, X4, TRI: no sound here, their fades alone, as the loop did) */
+                for (i = 0; i < n; i++)
+                    env[k] = brk_clampf(env[k] + ((on >> k) & 1u ? RAMP : -RAMP), 0.0f, 1.0f);
+                held[k] += n;
+            } else
+                ak[na++] = (uint8_t)k;
+        }
+    if (!na) {                           /* nothing heard on: the line still listens (a clean start for JET) */
         for (i = 0; line && i < n; i++) {
             line[wpos] = (int16_t)(brk_clampf(l[i], -1.99f, 1.99f) * 16384.0f);
             line[OVL_LINE + wpos] = (int16_t)(brk_clampf(r[i], -1.99f, 1.99f) * 16384.0f);
-            wpos = (wpos + 1u) % OVL_LINE;
+            if (++wpos >= OVL_LINE)      /* (round the line: a compare, not a division a sample) */
+                wpos = 0u;
         }
         return;
     }
@@ -137,11 +149,10 @@ void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t
             line[wpos] = (int16_t)(brk_clampf(x[0], -1.99f, 1.99f) * 16384.0f);
             line[OVL_LINE + wpos] = (int16_t)(brk_clampf(x[1], -1.99f, 1.99f) * 16384.0f);
         }
-        for (k = 0; k < OVL_N; k++) {
+        for (j = 0; j < na; j++) {
             float e, w;
             uint32_t c;
-            if (!((act >> k) & 1u))
-                continue;
+            k = ak[j];
             e = env[k] = brk_clampf(env[k] + ((on >> k) & 1u ? RAMP : -RAMP), 0.0f, 1.0f);
             held[k]++;
             w = e * amt[k];              /* how much of it */
@@ -223,8 +234,8 @@ void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t
                 break;
             }
         }
-        if (line)
-            wpos = (wpos + 1u) % OVL_LINE;
+        if (line && ++wpos >= OVL_LINE)
+            wpos = 0u;
         l[i] = x[0];
         r[i] = x[1];
     }
