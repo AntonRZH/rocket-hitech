@@ -374,8 +374,10 @@ def main():
     # the end: as soak.py, stopped things undone, HOME, the levels up, playing; it must sound
     # (the speaker may have been turned OFF on MIX › LEVELS K4 and MASTER down: the headphones always play, MASTER up;
     # KIL, KILL BREAK, a drum's kill latched, the faders down: RESET › EVERYTHING, then it must play and sound)
+    # (HOME, GLO, HOME, GLO: SYSTEM either way. The TUTORIAL may be running (SETUP K3 left of BEGINNER, a first start
+    # after RESET ALL): its GLO quits it and goes nowhere, so a single GLO left HOME's K2 turned, not RESET's)
     out += ["expect peak_db_max 0.1", "midi USB FC", "wait 300", "jack in", "master 4095",
-            "tap HOME", "tap GLO", "wait 100", "turn SELECT -1 10", "wait 100", "turn K4 -30 1", "turn K4 30 1",
+            "tap HOME", "tap GLO", "wait 100", "tap HOME", "wait 100", "tap GLO", "wait 100", "turn SELECT -1 10", "wait 100", "turn K4 -30 1", "turn K4 30 1",
             "wait 100", "turn K2 5 10", "wait 100", "tap GLO", "wait 200", "expect lobo 1", "wait 3500",
             "tap HOME", "wait 300", "ensure_play"]
     for k in ("K1", "K2", "K3", "K4"):
