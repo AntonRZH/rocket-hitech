@@ -78,15 +78,17 @@ document.querySelectorAll("a[data-at]").forEach((a) => { a.href = AT_REPO + a.da
 const AT_RAW = "https://raw.githubusercontent.com/FLEXOR-R/loaf-breaker/";
 /* (16 Dec 2026, FLEXOR: "sur l'atelier ... que ça me mette tous les breaks que j'ai choisis en firmware et en mémoire et
    qu'il n'y ait aucun problème et que ce soit fluide"): a CUSTOM installed from its card, the installer's after hook
-   (APP, made a let by site_style.py) opens its breaks page, ../breaks/#custom-K-auto, which finds the restarted FM-1
+   (APP: install_app's confetti, then this) opens its breaks page, ../breaks/#custom-K-auto, which finds the restarted FM-1
    and sends the memory breaks by itself. Another file dropped: nothing more. */
 let atCuK = null;
-APP = { after: async (midi, ui) => {
+const atAfter = async (midi, ui) => {
   if (!atCuK) return;
   const k = atCuK;
   ui.say(`CUSTOM ${k.toUpperCase()} installée. Étape 2 : ses breaks en mémoire, la page BREAKS s'ouvre et les envoie…`);
-  setTimeout(() => { location.href = "../breaks/#custom-" + k + "-auto"; }, 2500);
-} };
+  setTimeout(() => { location.href = "../breaks/#custom-" + k + "-auto"; }, 3500);
+};
+if (APP) { const own = APP.after; APP.after = async (m, u, st) => { if (own) await own(m, u, st); await atAfter(m, u); }; }
+else APP = { after: atAfter };          /* (a site without install_app: site_style.py made it a let) */
 const AT_CU = { black: ["custom-build-black", "custom-build"], orange: ["custom-build-orange"] };
 const atCu = {};
 async function atCustomFile(k) {
