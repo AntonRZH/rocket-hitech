@@ -1441,6 +1441,14 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   surface (as CONTROLLER), the two trading bars. The split's sizes (15 Dec 2026 image): dsp kick.o 28.7 KB + its UI
   ~18 KB + tables, the drums 32.4 KB, dsp brk.o 20.6 KB, the bank 159.7 KB (five); the render's CPU kick ~46 %, break
   ~22 %, FX chain ~15 %.
+  Live KITS, an idea (16 Dec 2026, FLEXOR: "un système de kit ... je choisis un paramètre et ça me choisit directement
+  plein de trucs qui sont déjà faits ... un split en particulier, avec un kick en particulier, des breaks en
+  particulier"; "probablement une fonction que je vais mettre dans un custom"; "il faudra réfléchir à ça"): his setup,
+  two FM-1s on LOAF BREAKER on tracks 1 and 2 of a Teenage Engineering mixer (his "KO sidekick"), both on one MIDI
+  clock: while one plays, pick a kit on the other quickly, to change its sound and move the live on. A kit a snapshot
+  (to settle with him: the kick memory, the break(s) and their SPLIT, the BRK SEQ pattern, the pattern, maybe the FX
+  chain, the layout), picked by a knob (not unnumbered keys), in at the loop's end like a break change. The 0.9.54-
+  0.9.70 KITS (kick, break, tempo, pattern; ovl.c, kx2.kit) were its seed. Nothing built until he says so.
 - Testing (27 Nov 2026, FLEXOR: "la machine est testée quotidiennement et pendant les sessions de clauding"): FLEXOR
   plays every TEST on his FM-1 daily and during the sessions; no separate stabilisation phase or hand testing to
   propose, the CI's scenarios and engine tests besides.
