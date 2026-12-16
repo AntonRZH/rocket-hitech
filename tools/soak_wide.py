@@ -4,18 +4,19 @@
 MINUTES of random play for a SEED, the same for a SEED: every page and its tabs, the knobs (fast spins too), white keys
 alone, held and several at once, the black keys held with their knobs, SEL / REC / HOME / LFO held with the knobs and
 buttons (their layers, the copies, the drops), SEL / REC locked, the black keys' layouts (ARP › BLACK's K1, its grid on
-K3: FLEXOR LAYOUT, CUSTOM), BEGINNER and EXPERT (SYSTEM › SETUP K3), RESET's items (never WIPE MEMORY: K4 from the
-first item, or EVERYTHING), SAVE, SEL + SAVE, breaks changed fast, the pattern and BRK SEQ wheels past their patterns
-(the chains), chains of 4 / 8 made on SONG › CHAIN, MIDI notes, CCs and a clock in (with and without a Start, at any
-tempo), CONTROLLER's CC, the player's breaks over SysEx (frames made by tools/cu_frames.py: --upload FILE, stopped
-first), backups restored, reboots and power cuts, the jack, MASTER, USB pulled, random kicks (the host's kset), and
-stretches of the CI's own scenarios (tests/scenarios/*.txt, their checks and pictures left out) spliced in from wherever
-the FM-1 is (a key or button a stretch leaves down let go at its end). --sysex-fuzz adds random SysEx (the break manager, the Studio, the kit) with random packed bytes.
-Every few minutes the peak is checked (no sample past full scale); at the end the headphones in, MASTER up, RESET ›
-EVERYTHING (a KIL, KILL BREAK or a drum's kill latched, SPEAKER OFF, the faders down are no failure), then as soak.py:
-HOME, the levels up, playing, it must sound. The host prints FAIL for an expectation; a sanitizer build stops at the
-first error. A host built with -DLB_SOAK_CHECK (app.c) also checks every stage of the render a block at a time (SOAKCHK:
-a sample not finite or past 1000) and prints each stage's largest sample at the end (SOAKSTAT).
+K3: FLEXOR LAYOUT, CUSTOM), BEGINNER and EXPERT (SYSTEM › SETUP K3), RESET's items (never WIPE MEMORY: K4 from the first
+item, or EVERYTHING), SAVE, SEL + SAVE, breaks changed fast, the pattern and BRK SEQ wheels past their patterns (the
+chains), chains of 4 / 8 made on SONG › CHAIN, MIDI notes, CCs and a clock in (with and without a Start, at any tempo),
+CONTROLLER's CC, the player's breaks over SysEx (frames made by tools/cu_frames.py: --upload FILE, stopped first),
+backups restored, reboots and power cuts, the jack, MASTER, USB pulled, random kicks (the host's kset), and stretches of
+the CI's own scenarios (tests/scenarios/*.txt, their checks and pictures left out) spliced in from wherever the FM-1 is
+(a key or button a stretch leaves down let go at its end). --sysex-fuzz adds random SysEx (the break manager, the
+Studio, the kit) with random packed bytes. Every few minutes the peak is checked (no sample past full scale); at the end
+the headphones in, MASTER up, RESET › EVERYTHING (SEL or REC freed first; a KIL, KILL BREAK or a drum's kill latched,
+SPEAKER OFF, the faders down are no failure), then as soak.py: HOME, the levels up, playing, it must sound. The host
+prints FAIL for an expectation; a sanitizer build stops at the first error. A host built with -DLB_SOAK_CHECK (app.c)
+also checks every stage of the render a block at a time (SOAKCHK: a sample not finite or past 1000) and prints each
+stage's largest sample at the end (SOAKSTAT).
     python3 tools/soak_wide.py --minutes 30 --seed 7 [--upload cu0.txt] [--sysex-fuzz] > soak.txt
     app/build/host/loaf-breaker_host soak.txt outdir"""
 import argparse
@@ -367,6 +368,9 @@ def main():
             play_again()
     if held_lock:
         out += [f"tap {held_lock}"]
+    out += ["wait 600", "tap SEL", "wait 600"]              # (a lock a CI stretch left: SEL's freed by a press, REC's
+                                                            # by SEL's; unlocked, one click is nothing: pub-31's SEL
+                                                            # locked made SELECT the tempo, RESET never reached)
     # the end: as soak.py, stopped things undone, HOME, the levels up, playing; it must sound
     # (the speaker may have been turned OFF on MIX › LEVELS K4 and MASTER down: the headphones always play, MASTER up;
     # KIL, KILL BREAK, a drum's kill latched, the faders down: RESET › EVERYTHING, then it must play and sound)
