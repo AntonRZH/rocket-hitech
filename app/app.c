@@ -5024,7 +5024,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             {                            /* (5 Dec 2026, FLEXOR: crossbreed) MIX › CROSS: a kick that falls with a snare
                                           * slice the break begins (within XB_NEAR) has its attack lowered by AMOUNT,
                                           * held LENGTH, back over RETURN (smooth), its tail untouched; OFF: nothing */
-#define XB_NEAR (BRK_SR / 80)            /* (12.5 ms: a NUDGE's kick still the snare's) */
+#define XB_NEAR ((int32_t)(BRK_SR / 80))   /* (12.5 ms: a NUDGE's kick still the snare's; signed: BRK_SR's 44100u
+                                          * made the two differences below unsigned, only a kick on the snare's
+                                          * very sample was near until 16 Dec 2026) */
                 static int32_t xb_t = -1, xb_sn = -0x40000000;   /* (samples since the attack lowered; the last
                                           * snare's start, from this block's start) */
                 static float xb_a;
