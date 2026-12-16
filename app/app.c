@@ -4536,6 +4536,8 @@ void app_loop(void)
         } else if (st == 0xFAu || st == 0xFBu) {   /* start (continue starts again too: no song position yet) */
             ext.n = 0u;
             ext.run = 1u;
+            ext.pend = 0u;               /* (16 Dec 2026: a PLAY waiting for a tick is answered by the Start; left set,
+                                          * the clock's next pause and its ticks started the loop again from bar 1) */
             if (!track_ext_start()) {    /* (10 Dec 2026, issue #9: on SONG › TRACKS / PLAY, the track) */
                 brk_play(0);
                 brk_play(1);
@@ -4543,6 +4545,7 @@ void app_loop(void)
             muted = 0u;
         } else if (st == 0xFCu) {
             ext.run = 0u;
+            ext.pend = 0u;               /* (16 Dec 2026: a PLAY waiting for a tick: the Stop after it wins) */
             brk_play(0);
         }
     }
