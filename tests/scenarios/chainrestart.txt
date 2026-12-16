@@ -1,0 +1,56 @@
+# LOAF BREAKER (16 Dec 2026, a sweep): a pattern chain C1 = P1-P4, its drop asked on place 3 (lands on place 1), then
+# HOME + PLAY (P3 again from its first step): the drop must still come on place 1 after P3 and P4, not on the old
+# count's step (app.c ch_dt: a step since PLAY, which a restart counts again from 0; it came a whole pattern late,
+# on P3's start, before).
+#   app/build/host/loaf-breaker_host tests/scenarios/chainrestart.txt app/build/scenarios
+wait 4200
+tap ENV
+wait 200
+turn SELECT 6 10
+wait 200
+expect tpage 8
+turn K3 1 10
+wait 100
+turn K2 1 10
+turn K3 2 10
+wait 100
+turn K2 1 10
+turn K3 3 10
+wait 100
+turn K2 1 10
+turn K3 4 10
+wait 200
+turn PRESET -8 10
+wait 200
+turn SELECT -4 10
+wait 200
+turn K1 -2 10
+wait 200
+tap HOME
+wait 300
+tap PLAY
+wait 5800
+expect pattern 2
+expect chpos 2
+press SEL
+tap ENV
+release SEL
+wait 300
+expect chland 1
+# back to bar 1: P3 again from its start
+press HOME
+tap PLAY
+release HOME
+wait 300
+expect pattern 2
+expect playing 1
+# P3, P4: the chain's end, place 1: the drop
+wait 5000
+expect chdrop 0
+expect pattern 3
+wait 700
+expect chdrop 1
+expect pattern 0
+expect chland 0
+tap PLAY
+wait 300

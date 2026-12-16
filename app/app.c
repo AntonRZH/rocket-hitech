@@ -4704,6 +4704,24 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         brk_render(mono, m);
         SOAK_CHK(SK_BRK, mono, m);
         brk_status(&st);
+        {                                /* (16 Dec 2026) a restart playing (HOME + PLAY, a MIDI Start, a track from its
+                                          * start): the steps since PLAY count again from the pattern's first, so a
+                                          * chain's drop step moves with them. The pattern playing starts again whole (a
+                                          * BRK CHAIN's place: the bar playing), the chain's places after it as they were:
+                                          * the drop still on its place, in its time (it came a half chain late, on the old
+                                          * count) */
+            static uint16_t lp_play = 0xFFFFu, lp_pat = 0xFFFFu;
+            if (st.play_pos != 0xFFFFu) {
+                if (ch_dm && lp_play != 0xFFFFu && lp_pat != 0xFFFFu &&
+                    (uint16_t)(st.play_pos - lp_play) >= 0x8000u) {   /* (the count gone back: a restart, not its wrap) */
+                    uint32_t bh = set.bkeys.bk[BK_BHALF], bar = bh & 1u ? (bh & 2u ? 16u : 32u) : (bh & 3u) == 2u ? 8u : 16u;
+                    ch_dt = (uint16_t)(ch_dt - (uint32_t)lp_play +
+                                       (ch_drow >= 8 ? (uint32_t)lp_pat % bar : (uint32_t)lp_pat));
+                }
+                lp_play = st.play_pos;
+                lp_pat = st.pat_pos;
+            }
+        }
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
             float want = (float)set.brk_level * 0.01f;

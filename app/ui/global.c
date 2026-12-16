@@ -1529,6 +1529,14 @@ static void poly_preset_turn(int32_t d)  /* PRESETS: BP1-BP16, then the presets 
 static void poly_frame(const brk_status_t *st)   /* (main.c each frame: the pattern asked in on the bar's last 16th) */
 {
     int last = st->playing && st->bar64 >= 0 && (bt_bpos(st->pat_pos) & 15u) == 15u;
+    static uint16_t seen = 0xFFFFu;
+    if (st->play_pos != 0xFFFFu) {       /* (16 Dec 2026: a restart playing, HOME + PLAY or a MIDI Start: the count gone
+                                          * back; the bar's end where it was counted (the first bar's, 15) counted again,
+                                          * not taken for the same one: a BRK CHAIN's place, and its drop, a bar late) */
+        if (seen != 0xFFFFu && (uint16_t)(st->play_pos - seen) >= 0x8000u)
+            bch_at = (uint16_t)(st->play_pos - 3u);
+        seen = st->play_pos;
+    }
     bch_nrow = bch_run >= 0 ? (int8_t)chain_after(kfxm.bchn, (uint32_t)bch_run, (uint32_t)bch_pos) : (int8_t)-1;
     if (bch_run < 0)
         bch_arm = 0u;

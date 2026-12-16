@@ -1,0 +1,90 @@
+# LOAF BREAKER (16 Dec 2026, a sweep): BRK CHAIN B1 = BP1-BP8. HOME + PLAY in the run's second bar: place 2 after one
+# more bar, as a restart in any later bar (global.c poly_frame took the replayed first bar's end for the one counted
+# before, a bar late). Then a drop asked on place 1 (lands on place 5) and HOME + PLAY on place 2's second bar: the drop
+# still on place 5 in its time (app.c ch_dt moved with the restart).
+#   app/build/host/loaf-breaker_host tests/scenarios/bchrestart.txt app/build/scenarios
+wait 4200
+tap ENV
+wait 200
+turn SELECT 7 10
+wait 200
+expect tpage 9
+turn K3 1 10
+wait 100
+turn K2 1 10
+turn K3 2 10
+wait 100
+turn K2 1 10
+turn K3 3 10
+wait 100
+turn K2 1 10
+turn K3 4 10
+turn K2 1 10
+turn K3 5 10
+turn K2 1 10
+turn K3 6 10
+turn K2 1 10
+turn K3 7 10
+turn K2 1 10
+turn K3 8 10
+wait 200
+turn SELECT -5 10
+wait 200
+expect tpage 2
+turn K1 -2 10
+wait 200
+tap HOME
+wait 150
+tap HOME
+wait 200
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+wait 300
+expect chpg 3
+turn PRESET -8 10
+wait 200
+expect bchrun 0
+tap PLAY
+wait 1900
+expect bchpos 0
+press HOME
+tap PLAY
+release HOME
+wait 1500
+expect bchpos 1
+wait 2300
+expect bchpos 1
+wait 600
+expect bchpos 2
+tap PLAY
+wait 300
+expect bchpos 0
+tap PLAY
+wait 600
+expect bchpos 0
+press SEL
+tap ENV
+release SEL
+wait 300
+expect chland 13
+wait 4000
+expect bchpos 1
+press HOME
+tap PLAY
+release HOME
+wait 300
+expect playing 1
+expect bchpos 1
+expect chland 13
+wait 6300
+expect chdrop 0
+expect bchpos 3
+wait 1200
+expect chdrop 13
+expect bchpos 4
+tap PLAY
+wait 300
