@@ -46,3 +46,16 @@ wait 50
 expect ctl 1
 wait 3500
 expect ctl 0
+# (16 Dec 2026) a CC 127 on channel 16 from the TRS jack (a drum machine's, a knob's): not CONTROLLER's, which is the
+# VST's over USB (the FM-1 answers it there): the FM-1 plays on
+tap PLAY
+wait 300
+expect playing 1
+midi TRS BF 7F 05
+wait 50
+expect ctl 0
+wait 3500
+expect ctl 0
+expect playing 1
+tap PLAY
+wait 100
