@@ -165,6 +165,8 @@ jobs:
             # (15 Dec 2026, FLEXOR: "que tout soit bien cadré": every scenario's texts in their boxes, centred, none
             # touching; what's left once tests/layout_ok.txt is taken out fails the run)
             tools/layout_check.sh app/build/layout || bad="$bad layout"
+            # (16 Dec 2026: a gapless break change never plays a silence, FILL, CHAOS, BRK SEQ PICK RANDOM on)
+            sh tests/glide_holes.sh || bad="$bad glide_holes"
           fi
           # (LOAF BREAKER: the update loader's screen, its drawing on a stand-in panel)
           cc -std=c99 -Wall -I tests/loader/src tests/loader/src/preview.c -o app/build/ldr_preview \

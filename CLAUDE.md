@@ -517,6 +517,19 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   strip's wave (wave_step) one pass fewer: the peaks in the bands' first pass. Bit for bit: every scenario's shots and
   wavs identical to before (a split on bar 2 across break changes too). Not done: smaller GL_CHUNK writes (begun
   earlier, the old first bar's slices called late would hear the new break sooner).
+- A slice of the new break's second bar during the glide (16 Dec 2026: 28-57 ms of silence ~16 ms into the new loop in
+  ~1-3 % of the gapless changes, no key pressed: FILL, CHAOS, SHRED, BRK SEQ's PICK, SEQ's break lane, a key or a roll
+  called a slice of bar 2 on the loop's first steps while glide_poll still wrote it, brk_guard silent there; it can't be
+  written sooner: the old break's bar 2 plays there until the swap, no room for both): brk_break_t `wr` (its padding:
+  samples written / 2, 0 whole; app.c `glide_hand` sets it as the break is handed over, glide_poll moves it on, 0 once
+  whole), dsp brk.c `rdy_twin` (voice_start_in, key_begin's window too): a start whose samples aren't written yet plays
+  its twin a bar earlier (the same 16th of bar 1), on time; written, the slice asked. `carry_twin` at the swap's step
+  when nothing began a slice (a REST, BRK SEQ's hold, a key or FREEZE looping, a roll caught): the voice carried over
+  moved where a dry run on the new break would be (its twin while unwritten; in bar 1's last slice it loops bar 1, never
+  into bar 2's unwritten start). Everything else bit for bit (engine wavs, every CI scenario). Engine test
+  tests/engine/test_glide.c; host check tests/glide_holes.sh (CI: 360 changes between the firmware's breaks without
+  holes of their own, FILL, CHAOS, BRK SEQ PICK RANDOM; dev 6 holes, none now). Flash +1,434 B. Not yet in VST-X's own
+  engine.
 - Breaks browsed while playing (9 Dec 2026, FLEXOR: "scroller sur les noms des breaks sans que ça refresh au bout d'un
   cran ... attendre un peu après une sélection"): main.c break_turn playing sets app.c `brk_pick` (NEXT BREAK?, the header's
   name grey: screen.c), break_poll asks it once ALGORITHM rests BRK_PICK_MS 700 (or stopped); stopped, at once. Probe

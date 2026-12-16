@@ -19,3 +19,6 @@ done
 # the rolls never cut the break (15 Dec 2026): taps, GATE, BRK SEQ's STOP, the break's change at the loop
 "$CC" -std=c99 -O2 -Wall -Iapp/dsp tests/engine/test_rolls.c "$OUT"/brk.o "$OUT"/brk_synth.o "$OUT"/brk_math.o -lm -o "$OUT/test_rolls"
 "$OUT/test_rolls"
+# a gapless break change never plays a silence (16 Dec 2026): whatever calls the new break's second bar while written
+"$CC" -std=c99 -O2 -Wall -Iapp/dsp tests/engine/test_glide.c "$OUT"/brk.o "$OUT"/brk_synth.o "$OUT"/brk_math.o -lm -o "$OUT/test_glide"
+"$OUT/test_glide"

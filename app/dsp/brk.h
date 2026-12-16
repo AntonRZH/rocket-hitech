@@ -33,6 +33,11 @@ typedef struct {
     char name[13];
     uint8_t roles[BRK_MAX_SLICES];       /* (LOAF BREAKER 0.9.75, from CHOPPAH's MATHCORE Slice Map) each slice's role
                                           * bits, 1 << BRK_ROLE_*, heard from its audio (brk_auto_roles); 0 none */
+    uint16_t wr;                         /* (16 Dec 2026) 0: its PCM whole. Else the app's gapless change is still writing
+                                          * it (its second bar, over the old break's, after the swap): the samples below
+                                          * 2 x wr written. A slice begun past them plays its twin a bar earlier, written,
+                                          * on time (never silence); the main loop moves it on, 0 once whole. (In the
+                                          * struct's padding: its size as before) */
 } brk_break_t;
 enum { BRK_ROLE_KICK, BRK_ROLE_SNARE, BRK_ROLE_HAT, BRK_ROLE_PERC };
 

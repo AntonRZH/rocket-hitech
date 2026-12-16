@@ -3719,6 +3719,7 @@ static const brk_break_t *split_head(uint32_t a, uint32_t b, brk_break_t *d, int
     na = split_slices(sa, split_bars_of(a) & 1u, fa, la, la, 0u, d, 0u);
     nb = split_slices(sb, spx.barb, bar_from(sb, spx.barb), lb, m, la, d, na);
     d->pcm = pcm_a + SP_MID - la;
+    d->wr = 0u;
     d->len = la + m;
     d->rate = sa->rate;
     d->bpm_x100 = sa->bpm_x100;          /* (two bars of a's: its tempo) */
@@ -3810,6 +3811,7 @@ static void break_hdr(brk_break_t *d, const bank_slot_t *s)   /* (a bank slot's 
 {
     uint32_t k;
     d->pcm = pcm_mid(s->len);
+    d->wr = 0u;
     d->len = s->len;
     d->rate = s->rate;
     d->bpm_x100 = s->bpm_x100;
@@ -3907,6 +3909,16 @@ static uint32_t glide_need(uint32_t i)   /* (9 Dec 2026: break_poll's lead: the 
         return s->len / bars * (1u + b);
     }
 }
+static void glide_hand(int at_loop)      /* (16 Dec 2026: its first bar written, handed over, its second bar to write
+                                          * after the swap: the render knows it from wr, written so far / 2, and takes a
+                                          * slice there a bar earlier meanwhile, never silence; 0 once whole) */
+{
+    gl.d->wr = (uint16_t)(gl.mid >> 1);
+    if (at_loop)
+        brk_swap_at_loop(gl.d);
+    else
+        brk_swap_break(gl.d);
+}
 static int glide_bar1(uint32_t n)        /* (stage 3: the first bar, n samples' worth; 1: whole) */
 {
     uint32_t to;
@@ -3923,7 +3935,7 @@ static int glide_poll(void)              /* 1: the new break whole (set.brk, its
         if (glide_bar1(GL_CHUNK)) {
             gl.w = 0u;
             gl.stage = 1u;
-            brk_swap_at_loop(gl.d);
+            glide_hand(1);
         }
         return 0;
     }
@@ -3940,6 +3952,7 @@ static int glide_poll(void)              /* 1: the new break whole (set.brk, its
         gl.w = 1u;
         if (!split_tail_step(GL_CHUNK)) {
             brk_guard(0, (int32_t)(gl.mid + split_tail_done()));
+            gl.d->wr = (uint16_t)((gl.mid + split_tail_done()) >> 1);   /* (after brk_guard's call: after the writes) */
             return 0;
         }
     } else {
@@ -3951,10 +3964,12 @@ static int glide_poll(void)              /* 1: the new break whole (set.brk, its
         gl.w = to;
         if (to < gl.len) {
             brk_guard(0, (int32_t)to);
+            gl.d->wr = (uint16_t)(to >> 1);
             return 0;
         }
     }
     brk_guard(0, 0x7FFFFFFF);
+    gl.d->wr = 0u;
     gl.stage = 0u;
     gl.w = 0u;
     return 1;
@@ -3965,7 +3980,7 @@ static void glide_now(void)             /* (asked too late to write a frame at a
     (void)glide_bar1(0xFFFFFFFFu);
     gl.w = 0u;
     gl.stage = 1u;
-    brk_swap_at_loop(gl.d);
+    glide_hand(1);
 }
 static void glide_cancel(void)           /* (the loop passed before it was asked: in at the next step instead) */
 {
@@ -3977,7 +3992,7 @@ static void glide_cancel(void)           /* (the loop passed before it was asked
     brk_swap_at_loop(0);
     brk_split_disp(0, 0u, 1.0f);         /* (no DISPO until B is written: glide_poll, then split_push) */
     if (gl.stage == 1u && brk_get_break() != gl.d) {
-        brk_swap_break(gl.d);
+        glide_hand(0);
         gl.stage = 2u;
     }
 }
