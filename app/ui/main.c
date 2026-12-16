@@ -5759,7 +5759,8 @@ int app_sysex(const uint8_t *p, uint32_t n)
             cu_reply(p[3], 0u, (const uint8_t *)v, sizeof v);
             return 1;
         }
-        off = rd32(u);
+        off = len >= 8u ? rd32(u) : 0xFFFFFFFFu;   /* (16 Dec 2026: a body too short for both: refused, not the
+                                          * canvas's leftovers read as the count; the drum kit's READ the same) */
         len = rd32(u + 4);
         if (len > 256u || off > cu_cap[z] || len > cu_cap[z] - off) {
             cu_reply(p[3], 2u, 0, 0u);
