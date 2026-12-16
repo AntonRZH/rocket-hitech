@@ -4561,6 +4561,54 @@ static float meter(const float *x, uint32_t n, float last)
     return pk > last ? pk : last;
 }
 
+#if defined(PLAT_HOST) && defined(LB_SOAK_CHECK)
+/* (the host simulator built with -DLB_SOAK_CHECK only: tools/soak_wide.py's endurance runs) every stage of the render
+ * checked a block at a time: a sample not finite, or past SOAK_BIG, counted (a failure of the run) and told */
+#include <stdio.h>
+#include <string.h>
+enum { SK_BRK, SK_KICK, SK_KFX, SK_PERC, SK_CHAIN, SK_OVL, SK_OUT, SK_N_ };
+static const char *const SK_NAME_[SK_N_] = {"break", "kick", "kick_fx", "drums", "chain", "overlays", "out"};
+static float soak_max[SK_N_];
+static uint32_t soak_nf[SK_N_], soak_big[SK_N_];
+#define SOAK_BIG 1000.0f
+static void soak_chk(uint32_t w, const float *x, uint32_t n)
+{
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        float v = x[i], a = v < 0.0f ? -v : v;
+        if (!(v - v == 0.0f)) {             /* (NaN or inf) */
+            uint32_t b;
+            memcpy(&b, &v, 4);
+            if (soak_nf[w]++ < 8u)
+                fprintf(stderr, "SOAKCHK %s: sample %u of %u not finite (%08x) at %u ms\n", SK_NAME_[w], (unsigned)i,
+                        (unsigned)n, (unsigned)b, (unsigned)plat_ms());
+            return;
+        }
+        if (a > soak_max[w])
+            soak_max[w] = a;
+        if (a > SOAK_BIG) {
+            if (soak_big[w]++ < 8u)
+                fprintf(stderr, "SOAKCHK %s: sample %u of %u is %d at %u ms\n", SK_NAME_[w], (unsigned)i, (unsigned)n,
+                        (int)(v > 1e9f ? 1e9f : v < -1e9f ? -1e9f : v), (unsigned)plat_ms());
+            return;
+        }
+    }
+}
+static int soak_report(void)
+{
+    uint32_t w;
+    int bad = 0;
+    for (w = 0; w < SK_N_; w++) {
+        fprintf(stderr, "SOAKSTAT %-8s max %d.%03d nonfinite %u big %u\n", SK_NAME_[w], (int)soak_max[w],
+                (int)((soak_max[w] - (float)(int)soak_max[w]) * 1000.0f), (unsigned)soak_nf[w], (unsigned)soak_big[w]);
+        bad += (int)(soak_nf[w] + soak_big[w]);
+    }
+    return bad;
+}
+#define SOAK_CHK(w, x, n) soak_chk(w, x, n)
+#else
+#define SOAK_CHK(w, x, n) ((void)0)
+#endif
 static volatile uint32_t xb_hits;        /* (5 Dec 2026: the kicks CROSS lowered: the probe xbhits) */
 static volatile uint32_t xb_skips;       /* (the first kick after KIL, left whole: the probe xbskip) */
 static float duck_pt[APP_BLOCK];        /* (5 Dec 2026: the break's share the DUCK spares, brk_duck_part; 0 when off) */
@@ -4640,6 +4688,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         brk_duck_part(set.duck && set.duck_what != 2u ? duck_pt : 0, dspare());   /* (5 Dec 2026: what the DUCK
                                           * spares, D SPARE) */
         brk_render(mono, m);
+        SOAK_CHK(SK_BRK, mono, m);
         brk_status(&st);
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
@@ -5021,6 +5070,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             {                            /* (10 Dec 2026: KICK › MORE › CPU, the kick's time measured, a block at a time) */
                 uint32_t t0 = plat_ticks24(), dt;
                 kick_render(kick, m, ka, nk);
+                SOAK_CHK(SK_KICK, kick, m);
                 dt = plat_ticks24() - t0;
                 kick_t24 += dt;
                 kick_pk24 = dt > kick_pk24 ? dt : kick_pk24;
@@ -5113,6 +5163,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             brk_fx_kick(kick, m);        /* and its KICK FX */
             if (!pj_on || !cpu2_done())  /* (its job back, or none handed over or dropped: the drums here) */
                 perc_job(0u);
+            SOAK_CHK(SK_KFX, kick, m);
+            SOAK_CHK(SK_PERC, perc, m);
             if (set.duck) {              /* LOAF BREAKER (crossbreed): DUCK: the break (and its throws; DRUMS: the
                                           * other drums too) pushed down at each kick, in its attack, back up over its
                                           * release (KNOB) */
@@ -5198,6 +5250,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             brk_fx_late_limit((uint32_t)kick_dry);   /* (0.9.31: then the limiter after the kick joins, brk_fx_add_dry) */
             brk_fx_process(mono, set.drums_chain ? drums : 0, echo, verb, set.drums_chain ? 0 : drums, l, r, m,
                            st.pads);
+            SOAK_CHK(SK_CHAIN, l, m);
+            SOAK_CHK(SK_CHAIN, r, m);
 #if LB_BIG
             brk_fx_tap(0);
 #endif
@@ -5218,6 +5272,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 ovl_process(l, r, m, beat, spb, 0xFFFFu & ~(mb | mk));
             } else
                 ovl_process(l, r, m, beat, spb, 0xFFFFu);
+            SOAK_CHK(SK_OVL, l, m);
+            SOAK_CHK(SK_OVL, r, m);
             if (!st.playing) {
                 beat += (float)m / spb;
                 if (beat >= 256.0f)
@@ -5377,6 +5433,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             if (a > 0.001f || b > 0.001f)
                 out_sound = 1u;
         }
+        SOAK_CHK(SK_OUT, l, m);
+        SOAK_CHK(SK_OUT, r, m);
         for (i = 0; i < m; i++) {
             lr[2u * i] = (int32_t)(l[i] * gain);
             lr[2u * i + 1u] = (int32_t)(r[i] * gain);

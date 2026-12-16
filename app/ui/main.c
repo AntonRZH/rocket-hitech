@@ -5878,7 +5878,11 @@ int app_sysex(const uint8_t *p, uint32_t n)
 /* the host simulator's commands: "splash" draws the power-on screen (the device draws it before app_init; the
  * simulator never does) */
 static int host_fails;
+#if defined(LB_SOAK_CHECK)
+int app_host_fails(void) { return host_fails + soak_report(); }
+#else
 int app_host_fails(void) { return host_fails; }
+#endif
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
     (void)a; (void)b; (void)c; (void)d;
@@ -5912,6 +5916,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         brk_status(&st);
         if (!st.playing)
             transport(1, 0);
+        return 1;
+    }
+    if (!strcmp(cmd, "ensure_stop")) {   /* ensure_stop: stopped (tools/soak_wide.py: before what only a stopped FM-1
+                                          * takes, the player's breaks over SysEx, a backup restored) */
+        brk_status_t st;
+        brk_status(&st);
+        if (st.playing)
+            transport(0, 0);
         return 1;
     }
     if (!strcmp(cmd, "splash")) {
