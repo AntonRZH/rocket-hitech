@@ -1109,7 +1109,7 @@ static void int_text(int32_t v, char *b)
 {
     char t[12];
     int n = 0;
-    uint32_t u = (uint32_t)(v < 0 ? -v : v);
+    uint32_t u = v < 0 ? 0u - (uint32_t)v : (uint32_t)v;   /* (16 Dec 2026: no -v, undefined for INT_MIN) */
     do
         t[n++] = (char)('0' + u % 10u);
     while ((u /= 10u) && n < 11);
@@ -1185,6 +1185,10 @@ static void hundredths_text(float v, char *t)   /* 0.25 -> "0.25" (0..99.99) */
 
 static void pct_text(float v, char *t)   /* 0.42 -> "42%" */
 {
+    if (!(v > -1000.0f && v < 1000.0f))  /* (16 Dec 2026: a damaged or another firmware's save's float, NaN or huge:
+                                          * 0, never "-2147483648%" written past a caller's short buffer, as draw_tabs'
+                                          * FX MIX; every real value is far inside) */
+        v = 0.0f;
     int_text((int32_t)(v * 100.0f + (v < 0.0f ? -0.5f : 0.5f)), t);
     text_cat(t, "%");
 }
