@@ -230,7 +230,7 @@ static uint32_t loop_steps(const brk_break_t *b)
     return n < 1u ? 1u : n > BRK_MAX_STEPS ? BRK_MAX_STEPS : n;
 }
 
-/* a voice's slice effect, from the slice's settings as it starts */
+/* a voice's slice effect, from the slice's settings as it starts (voice_start_in's: the shared maths, brk_math.c) */
 static void voice_fx(voice_t *n, const brk_break_t *b, int32_t s)
 {
     slxword_t u;
@@ -246,8 +246,8 @@ static void voice_fx(voice_t *n, const brk_break_t *b, int32_t s)
     switch (n->fxt) {
     case SLX_LOPASS:
     case SLX_HIPASS: {                   /* LO-PASS 16 kHz down to 150 Hz, HI-PASS 30 Hz up to 5 kHz */
-        float hz = n->fxt == SLX_LOPASS ? 16000.0f * brk_exp2f(-a * 6.74f) : 30.0f * brk_exp2f(a * 7.38f);
-        float g = brk_tan_pi(hz / (float)BRK_SR);
+        float hz = n->fxt == SLX_LOPASS ? 16000.0f * brk_exp2f_c(-a * 6.74f) : 30.0f * brk_exp2f_c(a * 7.38f);
+        float g = brk_tan_pi_c(hz / (float)BRK_SR);
         n->fk = 2.0f - 1.9f * t;
         n->fa1 = 1.0f / (1.0f + g * (g + n->fk));
         n->fa2 = g * n->fa1;
@@ -255,14 +255,14 @@ static void voice_fx(voice_t *n, const brk_break_t *b, int32_t s)
         break;
     }
     case SLX_CRUNCH:                     /* 16 bits at 44.1 kHz down to 3 bits at 2.8 kHz */
-        n->fq = brk_exp2f(15.0f - 12.0f * a);
-        n->fstep = brk_exp2f(-a * 4.0f);
+        n->fq = brk_exp2f_c(15.0f - 12.0f * a);
+        n->fstep = brk_exp2f_c(-a * 4.0f);
         break;
     case SLX_DRIVE:
         n->fg = 1.0f + 24.0f * a * a;
         break;
     case SLX_RING:                       /* 40 Hz .. 2 kHz, mixed by tone (0: half) */
-        n->fstep = 40.0f * brk_exp2f(a * 5.64f) / (float)BRK_SR;
+        n->fstep = 40.0f * brk_exp2f_c(a * 5.64f) / (float)BRK_SR;
         n->fq = 0.5f + 0.5f * t;
         break;
     case SLX_ECHO:
@@ -552,7 +552,7 @@ BRK_COLD static void key_begin(lane_t *k, const brk_break_t *b, int32_t s)
     n = &k->pv[*k->pc];
     n->lo = k->lo;
     if (k->set.start >> 4)              /* (0.9.50, FLEXOR: DECAY, each repeat from full to -40 dB in its time) */
-        n->env_k = brk_exp2f(-6.644f / (brk_key_decay_ms(k->set.start >> 4) * 0.001f * (float)BRK_SR));
+        n->env_k = brk_exp2f_c(-6.644f / (brk_key_decay_ms(k->set.start >> 4) * 0.001f * (float)BRK_SR));
     if (rev) {                           /* backwards: round the window until the next repeat */
         n->hi = hi;
         n->loop = (uint8_t)(k->set.mode != KEY_ONESHOT);

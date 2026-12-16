@@ -29,7 +29,7 @@ static uint32_t sounding;
 typedef struct { float a1, a2, a3, k; } svc_t;
 static void svc(svc_t *c, float hz, float q)
 {
-    float g = brk_tan_pi(brk_clampf(hz, 20.0f, 18000.0f) / SR);
+    float g = brk_tan_pi_c(brk_clampf(hz, 20.0f, 18000.0f) / SR);
     c->k = 1.0f / q;
     c->a1 = 1.0f / (1.0f + g * (g + c->k));
     c->a2 = g * c->a1;
@@ -125,8 +125,8 @@ void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t
         float tr = brk_clampf((float)held[OV_RISE] / (sweep_n > 1.0f ? sweep_n : 1.0f), 0.0f, 1.0f);
         if (on >> OV_RISE & 1u && mask >> OV_RISE & 1u)
             rise_tr = tr;                /* (where RETURN starts from) */
-        svc(&c_dive, 18000.0f * brk_exp2f(-td * (2.0f + 5.5f * amt[OV_DIVE])), 0.8f + 0.9f * amt[OV_DIVE]);
-        svc(&c_rise, 20.0f * brk_exp2f(tr * (3.0f + 5.5f * amt[OV_RISE])), 0.8f + 0.9f * amt[OV_RISE]);
+        svc(&c_dive, 18000.0f * brk_exp2f_c(-td * (2.0f + 5.5f * amt[OV_DIVE])), 0.8f + 0.9f * amt[OV_DIVE]);
+        svc(&c_rise, 20.0f * brk_exp2f_c(tr * (3.0f + 5.5f * amt[OV_RISE])), 0.8f + 0.9f * amt[OV_RISE]);
         svc(&c_radio, 1300.0f, 1.2f + 3.0f * amt[OV_RADIO]);
     }
     for (i = 0; i < n; i++) {

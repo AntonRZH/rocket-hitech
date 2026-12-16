@@ -292,7 +292,7 @@ static float ks_ph, ks_a, ks_b, ks_last; /* its phase between two of the kick's 
 static uint8_t ks_on;
 
 /* the factor a sample that falls 40 dB (to where a kick is heard as gone) in ms milliseconds */
-static float decay_factor(float ms) { return brk_exp2f_c(-6.644f / (ms * 0.001f * (float)BRK_SR)); }
+#define decay_factor brk_decay_c     /* (brk_math.c: one copy for the kick and the drums) */
 
 /* the knobs' 0..1 as each layer's frequency and its decay (to -40 dB) */
 static const float P_LO[KICK_LAYERS] = {30.0f, 50.0f, 40.0f, 1000.0f};

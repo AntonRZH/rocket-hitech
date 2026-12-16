@@ -44,7 +44,7 @@ BRK_COLD float brk_fx_brk_hz(float pos, uint32_t t)
     float a = brk_clampf(brk_absf(pos), 0.0f, 1.0f);
     if (t == BRK_DFT_SMOOTH || t == BRK_DFT_SOFT)
         a *= 0.4f + 0.6f * a;
-    return pos > 0.0f ? 20.0f * brk_exp2f(a * 8.2f) : 18000.0f * brk_exp2f(-a * 7.8f);
+    return pos > 0.0f ? 20.0f * brk_exp2f_c(a * 8.2f) : 18000.0f * brk_exp2f_c(-a * 7.8f);
 }
 static volatile uint32_t p_fthru;        /* (its THRU: 0 BREAK, 1 DRUMS, 2 BOTH) */
 void brk_fx_flt_thru(uint32_t m) { p_fthru = m <= 2u ? m : 0u; }
@@ -528,7 +528,7 @@ BRK_COLD float brk_fx_drum_hz(float pos, uint32_t t)
     t = t < BRK_DFTS ? t : BRK_DFT_CLASSIC;
     if (t == BRK_DFT_SMOOTH || t == BRK_DFT_SOFT)
         a *= 0.4f + 0.6f * a;            /* (a mixer's taper: the first part of the turn moves it little) */
-    return pos > 0.0f ? LO[t] * brk_exp2f(a * OHP[t]) : HI[t] * brk_exp2f(-a * OLP[t]);
+    return pos > 0.0f ? LO[t] * brk_exp2f_c(a * OHP[t]) : HI[t] * brk_exp2f_c(-a * OLP[t]);
 }
 BRK_COLD void brk_fx_drums_dj(float *x, float *y, uint32_t n, float pos)
 {
@@ -548,7 +548,7 @@ BRK_COLD void brk_fx_drums_dj(float *x, float *y, uint32_t n, float pos)
     w = a < 0.05f ? a * 20.0f : 1.0f;    /* (coming in: faded in over its first step, no thump) */
     hz = brk_fx_drum_hz(djk_s, t);
     if (t == BRK_DFT_SOFT) {             /* (0.9.67: SOFT, one pole, 6 dB/oct) */
-        float g = 1.0f - brk_exp2f(-9.0647f * hz / (float)BRK_SR);
+        float g = 1.0f - brk_exp2f_c(-9.0647f * hz / (float)BRK_SR);
         for (i = 0; i < n; i++) {
             if (x) {
                 dj_k1 += g * (x[i] - dj_k1);
@@ -1372,7 +1372,7 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
     djc = svf_coef(dj_hz, throw ? brk_clampf(fx.flt_res, 0.0f, 0.95f)
                    : res_of(bft == BRK_DFT_SMOOTH ? 0.293f : bft == BRK_DFT_RESO ? 0.83f : 0.35f));
     soft = bft == BRK_DFT_SOFT;
-    g1 = soft ? 1.0f - brk_exp2f(-9.0647f * dj_hz / (float)BRK_SR) : 0.0f;
+    g1 = soft ? 1.0f - brk_exp2f_c(-9.0647f * dj_hz / (float)BRK_SR) : 0.0f;
     if (!soft || !(dj_s < -0.01f || dj_s > 0.01f))
         dj_b1 = dj_e1 = dj_v1 = dj_d1 = 0.0f;
     if (dub_n && p_kecho && !dub_on)     /* (0.9.60: KILL BREAK's echo: its time, a fading repeat, at a good level) */

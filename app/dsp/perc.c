@@ -21,7 +21,7 @@ const char *const PERC_PRESET_NAME[PERC_VOICES][PERC_PRESETS] = {{"909", "TIGHT"
 
 BRK_INL float soft(float x) { return x / (1.0f + brk_absf(x)); }
 const char *const DIRT_NAME[DIRT_N] = {"SOFT", "HARD", "FOLD", "BITS"};
-static float decay_factor(float ms) { return brk_exp2f_c(-6.644f / (ms * 0.001f * (float)BRK_SR)); }   /* -40 dB */
+#define decay_factor brk_decay_c     /* -40 dB (brk_math.c: one copy for the kick and the drums) */
 
 static float onepole(float hz) { return 1.0f - brk_exp2f_c(-9.0647f * hz / (float)BRK_SR); }   /* 1 - e^(-2 pi f / fs) */
 
@@ -334,7 +334,7 @@ BRK_COLD static void hat_lab_make(pc_t *c, const volatile uint8_t *l, float ms)
     c->am = 4.0f * brk_exp2f_c((float)l[HHL_RATE] * 0.04f) / (float)BRK_SR;
     c->swp = (float)l[HHL_SWEEP] * 0.0075f;   /* (the cut down to a quarter of its frequency on the hit) */
     c->ttk = -brk_log2f_c(1.0f - (c->hpk < 0.9f ? c->hpk : 0.9f));   /* (the cut's pole as a frequency: hk = 1 - 2^-w) */
-    c->hk0 = 1.0f - brk_exp2f(-(c->ttk < 3.3f ? c->ttk : 3.3f));
+    c->hk0 = 1.0f - brk_exp2f_c(-(c->ttk < 3.3f ? c->ttk : 3.3f));
     c->swd = brk_exp2f_c(-1.4427f / ((5.0f + 1.95f * (float)l[HHL_SWTIME]) * 0.001f * (float)BRK_SR));
 }
 BRK_COLD static void clap_lab_make(pc_t *c, const volatile uint8_t *l, float ms, float tone)
