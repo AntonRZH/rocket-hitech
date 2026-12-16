@@ -1,0 +1,5 @@
+# FLEXOR's CUSTOM ORANGE breaks (16 Dec 2026, FLEXOR: "j'ai 2 machines ... custom 1 c'est custom black et custom 2 c'est
+# custom orange"): the orange FM-1's built-in breaks, chosen on his CUSTOM breaks page (store custom/orange, its ORANGE
+# button); breaks.txt's paths, one a line. The same functions out and in as the BLACK (SPLASH SFX VINYL kept): only the
+# breaks differ. The commit on perso/custom-orange: python3 tools/custom_commit.py ORANGE SPLASH SFX VINYL
+# Not chosen yet.

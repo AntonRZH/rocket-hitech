@@ -97,6 +97,18 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   HUGE AMEN PACK, ALL.
   A CUSTOM on dev instead of the release (15 Dec 2026, FLEXOR: "pousse tout sur la custom", for HOME's coloured slice
   boxes): perso/custom = dev's commit + the one commit, when he asks for what dev has; otherwise the release's.
+  Two CUSTOMs, BLACK and ORANGE (16 Dec 2026, FLEXOR: "j'ai 2 machines, donc il me faudra 2 customs ... custom 1 c'est
+  custom black et custom 2 c'est custom orange ... avoir toujours un setup avec deux FM1"; his Teenage Engineering
+  mixer, two FM-1s; the CUSTOMs updated often): the same functions out and in (SPLASH SFX VINYL kept), only the breaks
+  differ. BLACK: breaks/CUSTOM.txt and CUSTOM_MEM.txt (store custom/breaks), perso/custom-black, tools/custom_commit.py
+  BLACK SPLASH SFX VINYL, its splash "A.B.C BLACK"; ORANGE: breaks/CUSTOM_ORANGE.txt and CUSTOM_ORANGE_MEM.txt (store
+  custom/orange: the breaks page's ORANGE button), perso/custom-orange, custom_commit.py ORANGE SPLASH SFX VINYL, its
+  splash "A.B.C ORANGE" (loaf.yml's SHOW). Each its draft (LOAF BREAKER PERSO custom-black / custom-orange) and its
+  atelier branch (custom-build-black / custom-build-orange, loaf.yml `CB`; the atelier's two cards, atelier.js AT_CU:
+  BLACK falls back on custom-build, perso/custom's), its memory breaks on breaks/#custom-black / #custom-orange
+  (#custom the BLACK's). The breaks page tags a break "déjà sur BLACK / ORANGE" (the other machine's choice, unsaved
+  too). On "custom" (or "custom black" / "custom orange"): read both docs, rebuild the one(s) asked, or both when he
+  says custom alone and both lists changed; ask which when unclear. perso/custom no longer built.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its

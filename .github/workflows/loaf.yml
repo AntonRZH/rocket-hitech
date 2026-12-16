@@ -73,6 +73,10 @@ jobs:
             # hand: a PERSO draft of its own, never a release (Run workflow on a branch made a loaf-v release before))
             B="$(printf '%s' "${GITHUB_REF_NAME#perso/}" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9-' '-' | cut -c1-24)"
             SHOW="$V PERSO"; V="$V-$B"
+            case "$B" in   # (16 Dec 2026, FLEXOR: two FM-1s, CUSTOM BLACK and CUSTOM ORANGE: the splash says which)
+              custom-black) SHOW="${SHOW% PERSO} BLACK" ;;
+              custom-orange) SHOW="${SHOW% PERSO} ORANGE" ;;
+            esac
             echo "TEST=1" >> "$GITHUB_ENV"
             echo "PERSO=$B" >> "$GITHUB_ENV"
           fi
@@ -254,22 +258,25 @@ jobs:
             --notes "$NOTES" \
             "app/build/loaf-breaker-$VERSION.fwsc"
 
-      - name: The CUSTOM's latest build for the site's atelier (the branch custom-build, one commit, force-pushed)
-        if: env.PERSO == 'custom'
+      - name: The CUSTOM's latest build for the site's atelier (the branch custom-build[-black|-orange], one commit, force-pushed)
+        if: env.PERSO == 'custom' || env.PERSO == 'custom-black' || env.PERSO == 'custom-orange'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # (14 Dec 2026, FLEXOR: "pouvoir télécharger le dernier build custom depuis la page atelier": a draft can't be
           # read by the site; the branch is, through raw.githubusercontent.com. No release: the hub never sees it)
+          # (16 Dec 2026, FLEXOR: two FM-1s: perso/custom-black -> custom-build-black, perso/custom-orange ->
+          # custom-build-orange; perso/custom's custom-build as before)
+          CB="custom-build${PERSO#custom}"
           D="$(mktemp -d)"
           cp "app/build/loaf-breaker-$VERSION.fwsc" "$D/loaf-breaker-custom.fwsc"
           printf '{"version":"%s","file":"loaf-breaker-%s.fwsc","commit":"%s","date":"%s"}\n' \
             "$VERSION" "$VERSION" "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$D/custom.json"
           cd "$D"
-          git init -q -b custom-build
+          git init -q -b "$CB"
           git add .
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "CUSTOM $VERSION"
-          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" custom-build
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$CB"
 
       - name: Release notes (docs/NEXT.md, what changed since the last release, then the install words)
         if: env.TEST != '1' && env.SITE != '1'
