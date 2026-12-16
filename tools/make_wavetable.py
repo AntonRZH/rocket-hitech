@@ -10,6 +10,8 @@ A curve is read one of two ways (KICK_WT_PER, a bit a curve):
 - saturating: over s = h / (1 + |h|) in -1 .. 1 (KICK_WT_N points): fine near 0, the far ends flat.
 KICK_WT_DC: the curves whose offset DISTO takes off (one side pushed harder than the other).
 KICK_WT_LEG: each curve's nearest D+ TYPE, written for an older firmware (and the VST until it follows).
+KICK_WT itself holds FAT, FOLD and DIGITAL only (16 Dec 2026, for room: 2,322 B): CLASSIC is worked out by kick.c's
+wt_cls as D+ always did, never read from a table, so curve c (9 and on) is KICK_WT's row c - KICK_WT_CURVES.
 python3 tools/make_wavetable.py > app/dsp/kick_wt.h"""
 import math
 
@@ -138,14 +140,17 @@ print("#define KICK_WT_CURVES 9u")
 print("#ifndef KICK_WT_NAMES_ONLY      /* (the UI: the names and counts alone, the curves through kick_wt_at) */")
 print("static const uint8_t KICK_WT_PERB[%d] = {%s};" % (k, ", ".join(str(per >> i & 1) for i in range(k))))
 print("static const uint8_t KICK_WT_DCB[%d] = {%s};" % (k, ", ".join(str(dc >> i & 1) for i in range(k))))
-print("static const int16_t KICK_WT[KICK_WT_TABLES * KICK_WT_CURVES][KICK_WT_N] = {")
+# (16 Dec 2026, for room) CLASSIC's nine are never read from the table (kick.c wt_cls works them out as D+ always did):
+# the table holds the others, curve c (9 and on) its row c - KICK_WT_CURVES; the CUSTOM (CLASSIC alone) none
+print("#if !LB_CUSTOM      /* (CLASSIC's nine are kick.c's wt_cls: curve c, from 9 on, is row c - KICK_WT_CURVES) */")
+print("static const int16_t KICK_WT[(KICK_WT_TABLES - 1u) * KICK_WT_CURVES][KICK_WT_N] = {")
 for i, (tn, n, v) in enumerate(rows):
-    if i == 9:
-        print("#if !LB_CUSTOM")
+    if i < 9:
+        continue
     print("    {  /* %s %s */" % (tn, n))
     for j in range(0, N, 16):
         print("        " + ", ".join(str(x) for x in v[j:j + 16]) + ",")
     print("    },")
-print("#endif")
 print("};")
+print("#endif")
 print("#endif")

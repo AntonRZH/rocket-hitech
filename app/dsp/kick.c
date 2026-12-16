@@ -121,8 +121,10 @@ static volatile kick_wr_t p_wr;          /* (2 Dec 2026) kick_set_wr */
 BRK_COLD void kick_set_wr(const kick_wr_t *w) { *(kick_wr_t *)&p_wr = *w; }
 static volatile kick_wv_t p_wv;          /* (9 Dec 2026) kick_set_wv */
 BRK_COLD void kick_set_wv(const kick_wv_t *w) { *(kick_wv_t *)&p_wv = *w; }
+#if !LB_CUSTOM
 /* (9 Dec 2026) DISTO's wavetable: curve c read at x (0 .. KICK_WT_N - 1, between two points; KICK_WT_ONE's scale); x from
- * the drive's input h: a folder over its period, a saturation over h / (1 + |h|) (make_wavetable.py; wt_at) */
+ * the drive's input h: a folder over its period, a saturation over h / (1 + |h|) (make_wavetable.py; wt_at). (16 Dec
+ * 2026, for room) c from 9 on: CLASSIC's nine are wt_cls's, never in the table, which starts at FAT */
 BRK_INL float wt_idx(uint32_t c, float x)
 {
     int32_t xi = (int32_t)x;
@@ -130,9 +132,10 @@ BRK_INL float wt_idx(uint32_t c, float x)
     const int16_t *a;
     xi = xi < 0 ? 0 : xi > (int32_t)KICK_WT_N - 2 ? (int32_t)KICK_WT_N - 2 : xi;
     xf = x - (float)xi;
-    a = &KICK_WT[c][xi];
+    a = &KICK_WT[c - KICK_WT_CURVES][xi];
     return (float)a[0] + (float)(a[1] - a[0]) * xf;
 }
+#endif
 /* (9 Dec 2026, FLEXOR: "si la wavetable remplace les types de disto ... et que je peux toujours avoir les exacts mêmes
  * résultats"): CLASSIC's curve c worked out as D+'s TYPE c always was, not read from the table (CRUSH's steps and WRAP's
  * jump, smoothed by 129 points, were heard), so a kick of an older save sounds bit for bit as before */
@@ -180,7 +183,9 @@ BRK_INL float wt_at(uint32_t base, float pos, float h)
     if (base == 0u) {                    /* (CLASSIC: D+'s formulas; the others the table) */
         for (j = 0; j < n; j++)
             z[j] = wt_cls((uint32_t)(fi + j), h);
-    } else {                             /* (10 Dec 2026: where the input reads, worked out once for both curves: the
+    }
+#if !LB_CUSTOM                           /* (the CUSTOM: CLASSIC alone, base always 0) */
+    else {                               /* (10 Dec 2026: where the input reads, worked out once for both curves: the
                                           * saturation's division one a sample, not two; the same values) */
         float xp = h * 0.25f + 0.25f, xs = 0.0f;
         xp -= (float)(int32_t)xp;
@@ -194,6 +199,7 @@ BRK_INL float wt_at(uint32_t base, float pos, float h)
             z[j] = wt_idx(cv, KICK_WT_PERB[cv] ? xp : xs) * (1.0f / KICK_WT_ONE);
         }
     }
+#endif
     return n == 2 ? z[0] + (z[1] - z[0]) * ff : z[0];
 }
 BRK_COLD float kick_wt_at(uint32_t table, float pos, float h)
