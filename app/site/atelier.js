@@ -69,45 +69,58 @@ atDrop.addEventListener("drop", (e) => { e.preventDefault(); atTake(e.dataTransf
 document.querySelectorAll("a[data-at]").forEach((a) => { a.href = AT_REPO + a.dataset.at; });
 
 /* (14 Dec 2026, FLEXOR: "pouvoir télécharger le dernier build custom depuis la page atelier"): loaf.yml puts each
-   perso/custom build on the branch custom-build (one commit: loaf-breaker-custom.fwsc and custom.json, its version, date
-   and commit); read here at the branch's commit (the API), so raw's cache never serves an older one, else by name. */
+   CUSTOM build on its own branch (one commit: loaf-breaker-custom.fwsc and custom.json, its version, date and commit);
+   read here at the branch's commit (the API), so raw's cache never serves an older one, else by name.
+   (16 Dec 2026, FLEXOR: "j'ai 2 machines ... custom 1 c'est custom black et custom 2 c'est custom orange"): two cards,
+   perso/custom-black -> custom-build-black, perso/custom-orange -> custom-build-orange (BLACK falls back on
+   custom-build, perso/custom's, until its first build). */
 const AT_RAW = "https://raw.githubusercontent.com/FLEXOR-R/loaf-breaker/";
-let atCustom = null;
-async function atCustomFile() {
-  if (atCustom && atCustom.raw) return atCustom;
-  const r = await fetch(AT_RAW + atCustom.ref + "/loaf-breaker-custom.fwsc", { cache: "no-store" });
+const AT_CU = { black: ["custom-build-black", "custom-build"], orange: ["custom-build-orange"] };
+const atCu = {};
+async function atCustomFile(k) {
+  const c = atCu[k];
+  if (c.raw) return c;
+  const r = await fetch(AT_RAW + c.ref + "/loaf-breaker-custom.fwsc", { cache: "no-store" });
   if (!r.ok) throw new Error(`téléchargement : ${r.status}`);
-  atCustom.raw = new Uint8Array(await r.arrayBuffer());
-  return atCustom;
+  c.raw = new Uint8Array(await r.arrayBuffer());
+  return c;
 }
-async function atCustomInfo() {
-  const info = $("atcinfo");
+async function atCustomInfo(k) {
+  const info = $("atcinfo-" + k);
   try {
-    let ref = "custom-build";
-    try {
-      const b = await fetch("https://api.github.com/repos/FLEXOR-R/loaf-breaker/branches/custom-build", { cache: "no-store" });
-      if (b.ok) ref = (await b.json()).commit.sha;
-    } catch (_) { /* (the API's hourly limit: the branch by name) */ }
-    const r = await fetch(AT_RAW + ref + "/custom.json", { cache: "no-store" });
-    if (!r.ok) { info.textContent = "pas encore de build (la prochaine CUSTOM la met ici)."; return; }
-    const m = await r.json();
-    atCustom = { ref, name: String(m.file || "loaf-breaker-custom.fwsc").replace(/[^\w.-]/g, ""), m };
-    const d = new Date(m.date);
-    info.textContent = `${String(m.version || "?")}, ${isNaN(d) ? "" : d.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) + ", "}commit ${String(m.commit || "?")}.`;
-    $("atcload").disabled = $("atcdown").disabled = false;
+    for (const br of AT_CU[k]) {
+      let ref = br;
+      try {
+        const b = await fetch("https://api.github.com/repos/FLEXOR-R/loaf-breaker/branches/" + br, { cache: "no-store" });
+        if (b.status === 404) continue;
+        if (b.ok) ref = (await b.json()).commit.sha;
+      } catch (_) { /* (the API's hourly limit: the branch by name) */ }
+      const r = await fetch(AT_RAW + ref + "/custom.json", { cache: "no-store" });
+      if (!r.ok) continue;
+      const m = await r.json();
+      atCu[k] = { ref, name: String(m.file || "loaf-breaker-custom.fwsc").replace(/[^\w.-]/g, ""), m };
+      const d = new Date(m.date);
+      info.textContent = `${String(m.version || "?")}, ${isNaN(d) ? "" : d.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) + ", "}commit ${String(m.commit || "?")}.`;
+      $("atcload-" + k).disabled = $("atcdown-" + k).disabled = false;
+      return;
+    }
+    info.textContent = "pas encore de build (la prochaine la met ici).";
   } catch (e) { info.textContent = `introuvable (${e && e.message || e}).`; }
 }
-$("atcload").addEventListener("click", async () => {
-  try { const c = await atCustomFile(); await atTake(new File([c.raw], c.name)); }
-  catch (e) { atSay(`CUSTOM : ${e && e.message || e}`, true); }
-});
-$("atcdown").addEventListener("click", async () => {
-  try {
-    const c = await atCustomFile();
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([c.raw], { type: "application/octet-stream" }));
-    a.download = c.name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  } catch (e) { atSay(`CUSTOM : ${e && e.message || e}`, true); }
-});
-atCustomInfo();
+for (const k of Object.keys(AT_CU)) {
+  const nm = "CUSTOM " + k.toUpperCase();
+  $("atcload-" + k).addEventListener("click", async () => {
+    try { const c = await atCustomFile(k); await atTake(new File([c.raw], c.name)); }
+    catch (e) { atSay(`${nm} : ${e && e.message || e}`, true); }
+  });
+  $("atcdown-" + k).addEventListener("click", async () => {
+    try {
+      const c = await atCustomFile(k);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([c.raw], { type: "application/octet-stream" }));
+      a.download = c.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } catch (e) { atSay(`${nm} : ${e && e.message || e}`, true); }
+  });
+  atCustomInfo(k);
+}
