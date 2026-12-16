@@ -487,7 +487,8 @@ static void drop_ppick_say(void)
     app_say("AT THE DROP", t);
 }
 static uint8_t pbp_drop;                 /* (the BRK SEQ pattern picked for the drop is in: the pattern the drop brings
-                                          * takes it, rather than its own) */
+                                          * takes it, rather than its own; 2: the drop has come, its pattern in by the
+                                          * next pbp_poll, the same pattern's already its own) */
 static void drop_ppick_in(void)          /* (the pattern picked, in now) */
 {
     pl_next = 0xFFu;
@@ -507,8 +508,14 @@ static void pbp_poll(void)
 {
     static int32_t seen = -1;
     uint32_t p = pat_cur() % 64u, b;
-    if ((int32_t)p == seen)
+    if (pbp_drop && !playing_now())      /* (stopped before the drop: the pick is the pattern playing's own already) */
+        pbp_drop = 0u;
+    if ((int32_t)p == seen) {
+        if (pbp_drop == 2u)              /* (the drop brought the pattern playing again, AFTER SAME or a chain's place:
+                                          * drop_ppick_in made the pick its own; never the next pattern's) */
+            pbp_drop = 0u;
         return;
+    }
     if (seen >= 0 && pbp_drop) {         /* (the drop's pick: it, on the pattern after the drop too) */
         pbp_drop = 0u;
         seen = (int32_t)p;
@@ -3954,6 +3961,8 @@ void app_frame(void)
         }
         if (drop_ppick)                  /* (1 Dec 2026: not in ahead: at the drop) */
             drop_ppick_in();
+        if (pbp_drop)                    /* (the drop has come: its pattern's pick by the next pbp_poll, or none) */
+            pbp_drop = 2u;
         drop_last = drop_kearly = 0u;
     }
     if (ui.drop_t && now - ui.drop_t > 900u)   /* (LOAF BREAKER: the drop: the lights strobe 0.9 s, the screen as it
