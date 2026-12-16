@@ -4644,7 +4644,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
             float want = (float)set.brk_level * 0.01f;
-            for (i = 0; i < m; i++) {
+            for (i = 0; i < m && (lvl != 1.0f || want != 1.0f); i++) {   /* (at 1 and staying there: x 1, skipped) */
                 lvl += (want - lvl) * 0.002f;
                 mono[i] *= lvl;
                 duck_pt[i] *= lvl;
@@ -4673,7 +4673,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             kstep = st.playing ? st.step : -1;
             if (send)
                 ktail = (uint32_t)(8.0f * (float)BRK_SR / (float)APP_BLOCK);   /* (8 s) */
-            for (i = 0; i < m; i++) {
+            for (i = 0; i < m && (kbrk_hold || kg != 1.0f); i++) {   /* (not held and at 1: x 1, skipped) */
                 if (send) {              /* (its last 8th thrown into the reverb before the cut, and the echo, 0.9.60) */
                     verb[i] += mono[i] * (float)kbrk_rev * 0.015f;
                     if (kbrk_echo)
