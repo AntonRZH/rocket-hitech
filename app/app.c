@@ -4644,7 +4644,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */
             static float lvl = 1.0f;
             float want = (float)set.brk_level * 0.01f;
-            for (i = 0; i < m && (lvl != 1.0f || want != 1.0f); i++) {   /* (at 1 and staying there: x 1, skipped) */
+            uint32_t mf = lvl != 1.0f || want != 1.0f ? m : 0u;   /* (at 1 and staying there: x 1, the block skipped;
+                                          * asked once a block, not a sample: its glide, once moved, stalls a few ulps
+                                          * under 1, and the loop then runs as it always did, at no extra cost) */
+            for (i = 0; i < mf; i++) {
                 lvl += (want - lvl) * 0.002f;
                 mono[i] *= lvl;
                 duck_pt[i] *= lvl;
@@ -4663,6 +4666,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             float sp16 = (float)BRK_SR * 15.0f / brk_get_tempo(), fstep = 1.0f / ((float)(kbrk_t16 ? kbrk_t16 : 1u) * sp16);
             uint32_t mode = kbrk_mode;
             int send = kbrk_hold && mode == KB_BAR && !kdone && st.playing && st.bar16 >= 14;
+            uint32_t mk = kbrk_hold || kg != 1.0f ? m : 0u;   /* (not held and at 1: x 1, the block skipped; asked once
+                                          * a block: after a KILL BREAK kg stalls a few ulps under 1, the loop as before) */
             if (!kbrk_hold)
                 kdone = kend = 0u;
             if (kbrk_hold && mode == KB_BAR && !st.playing)
@@ -4673,7 +4678,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             kstep = st.playing ? st.step : -1;
             if (send)
                 ktail = (uint32_t)(8.0f * (float)BRK_SR / (float)APP_BLOCK);   /* (8 s) */
-            for (i = 0; i < m && (kbrk_hold || kg != 1.0f); i++) {   /* (not held and at 1: x 1, skipped) */
+            for (i = 0; i < mk; i++) {
                 if (send) {              /* (its last 8th thrown into the reverb before the cut, and the echo, 0.9.60) */
                     verb[i] += mono[i] * (float)kbrk_rev * 0.015f;
                     if (kbrk_echo)
