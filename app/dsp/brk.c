@@ -209,9 +209,21 @@ static inline float pcm_at(const brk_break_t *b, int32_t i)
 /* 4-point Hermite (PRD E-1) */
 static inline float hermite(const brk_break_t *b, float pos)
 {
-    int32_t i = (int32_t)pos;
-    float t = pos - (float)i;
-    float xm1 = pcm_at(b, i - 1), x0 = pcm_at(b, i), x1 = pcm_at(b, i + 1), x2 = pcm_at(b, i + 2);
+    int32_t i = (int32_t)pos, glo = p_glo, ghi = p_ghi;
+    float t = pos - (float)i, xm1, x0, x1, x2;
+    if (i >= 1 && i - 1 >= glo && i + 2 < ghi && (uint32_t)i + 2u < b->len) {   /* (16 Dec 2026: the four inside the
+                                          * break and its guard, read straight: pcm_at's own values, four checks fewer) */
+        const int16_t *q = b->pcm + i;
+        xm1 = (float)q[-1];
+        x0 = (float)q[0];
+        x1 = (float)q[1];
+        x2 = (float)q[2];
+    } else {
+        xm1 = pcm_at(b, i - 1);
+        x0 = pcm_at(b, i);
+        x1 = pcm_at(b, i + 1);
+        x2 = pcm_at(b, i + 2);
+    }
     float c1 = 0.5f * (x1 - xm1);
     float c2 = xm1 - 2.5f * x0 + 2.0f * x1 - 0.5f * x2;
     float c3 = 0.5f * (x2 - xm1) + 1.5f * (x0 - x1);
@@ -729,6 +741,7 @@ static int32_t generate(const brk_break_t *b, int32_t f)
     return (int32_t)(brk_rand(&rng) % b->nslices);
 }
 
+static float pf_arg = 0.0f, pf_val = 1.0f;   /* (brk_render's pitch: its exponent and brk_exp2f of it, 1 at 0) */
 static int suppressed(void)              /* pads that own the voice: the sequencer counts on but stays quiet */
 {
     uint32_t ts = p_vinyl ? 1u << PAD_TAPESTOP : 0u;   /* (the vinyl on the drums alone: the break plays on) */
@@ -1764,7 +1777,9 @@ void brk_render(float *out, uint32_t n)
             uint32_t j;
             for (j = 0; j < 2u; j++) {   /* (the pads that own the loop's voice hold lane 0, not the layer) */
                 lane_t *k = &kl[j];
-                int go = j || !suppressed();
+                int go = ((k->pending != BRK_NO_SLICE && k->pending_wait >= 0.0f && playing) || k->slice >= 0) &&
+                         (j || !suppressed());   /* (16 Dec 2026: asked only when a key waits or loops: nothing
+                                          * else reads it, and suppressed() changes nothing) */
                 if (k->pending != BRK_NO_SLICE && k->pending_wait >= 0.0f && playing && go) {
                     k->pending_wait -= 1.0f;   /* a snap less than a step (or OFF): its moment */
                     if (k->pending_wait <= 0.0f)
@@ -1816,7 +1831,15 @@ void brk_render(float *out, uint32_t n)
             if ((pads_now >> PAD_FREEZE) & 1u)
                 fxp += p_ps.frz_pitch;
             fxp += K0->pitch;
-            pf = brk_exp2f((p_pitch + step_pitch + fxp) * (1.0f / 12.0f));
+            {                            /* (16 Dec 2026: worked out again only when it moves: the same function of
+                                          * the same value, not 256 a block) */
+                float pa = (p_pitch + step_pitch + fxp) * (1.0f / 12.0f);
+                if (pa != pf_arg) {
+                    pf_arg = pa;
+                    pf_val = brk_exp2f(pa);
+                }
+                pf = pf_val;
+            }
             if (bc_tdec > 0.0f && (bc_tape -= bc_tdec) < 0.0f)   /* (BRKCORE's tape stop) */
                 bc_tape = 0.0f;
             inc = ratio * half * (p_vinyl ? tape : 1.0f) * bc_tape;
