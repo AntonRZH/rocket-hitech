@@ -118,6 +118,11 @@ BRK_COLD void perc_set_lab(uint32_t voice, const uint8_t *l)
     p_gen++;
 }
 static float lab_x(const volatile uint8_t *l, uint32_t j) { return brk_exp2f_c((float)(int8_t)l[j] * 0.04f); }
+/* (16 Dec 2026, the soak's lab scan) a byte the pages give 0..100 (ui/perc.c SNL_HI / XL_HI), read no further: past it,
+ * from a save or a backup made elsewhere, these made the drum not a number (its filters past what they hold, a damping
+ * below 0, a high-pass pole past 1), which stays in its state: the drum, and the chain it feeds, silent until a restart.
+ * At 100 and below, as ever */
+static uint32_t lab_u(const volatile uint8_t *l, uint32_t j) { return l[j] > 100u ? 100u : l[j]; }
 static float gate_ms(const volatile uint8_t *l, uint32_t g)   /* (a lab's GATE's end: its cut and its fade) */
 {
     return 15.0f * brk_exp2f_c((float)l[g] * 0.05f) + 1.0f + (float)l[g + 1u] * 0.8f;
@@ -246,7 +251,7 @@ BRK_COLD static void pc_make(uint32_t voice, const perc_voice_t *s, float volume
                 c->bm = brk_clampf(0.4f + (float)(int8_t)l[SNL_BMIX] * 0.008f, 0.0f, 0.8f);
                 c->b1 = 1.0f - c->bm;
                 c->ring = (float)l[SNL_RING] * 0.01f;
-                c->rf = 6.2832f * 150.0f * brk_exp2f_c((float)l[SNL_RHZ] * 0.0332f) / (float)BRK_SR;
+                c->rf = 6.2832f * 150.0f * brk_exp2f_c((float)lab_u(l, SNL_RHZ) * 0.0332f) / (float)BRK_SR;
                 c->l_on = l[SNL_CLAP] != 0u;
                 if (c->l_on) {           /* (its clap, as the CLAP's voice makes one) */
                     float ch = perc_tune_hz(PV_CLAP, (float)l[SNL_CTUNE] * 0.01f), ct = (float)l[SNL_CTONE2] * 0.01f;
@@ -322,11 +327,9 @@ BRK_COLD static void hat_lab_make(pc_t *c, const volatile uint8_t *l, float ms)
     }
     c->hinv = 1.0f / (float)c->hv;
     c->hband = l[HHL_BAND] != 0u;
-    hz = 1500.0f * brk_exp2f_c((float)(l[HHL_BAND] > 100u ? 100u : l[HHL_BAND]) * 0.022f);   /* (16 Dec 2026, the
-                                          * engine's fuzz: the page's 100 at most; from 104, past what the band's filter
-                                          * holds: not a number, the drums silent until a restart) */
+    hz = 1500.0f * brk_exp2f_c((float)lab_u(l, HHL_BAND) * 0.022f);
     c->rf = 6.2832f * hz / (float)BRK_SR;
-    c->hq = 1.4f - 1.3f * (float)l[HHL_RESO] * 0.01f;
+    c->hq = 1.4f - 1.3f * (float)lab_u(l, HHL_RESO) * 0.01f;
     c->bq = c->hq;
     c->hlpk = l[HHL_LPF] ? onepole(18000.0f * brk_exp2f_c(-(float)l[HHL_LPF] * 0.0275f)) : 1.0f;
     c->grit = l[HHL_GRIT] ? 1u + l[HHL_GRIT] / 10u : 0u;
@@ -334,7 +337,7 @@ BRK_COLD static void hat_lab_make(pc_t *c, const volatile uint8_t *l, float ms)
     c->rim_f = c->f * 9.0f;
     c->shim = (float)l[HHL_SHIM] * 0.01f;
     c->am = 4.0f * brk_exp2f_c((float)l[HHL_RATE] * 0.04f) / (float)BRK_SR;
-    c->swp = (float)l[HHL_SWEEP] * 0.0075f;   /* (the cut down to a quarter of its frequency on the hit) */
+    c->swp = (float)lab_u(l, HHL_SWEEP) * 0.0075f;   /* (the cut down to a quarter of its frequency on the hit) */
     c->ttk = -brk_log2f_c(1.0f - (c->hpk < 0.9f ? c->hpk : 0.9f));   /* (the cut's pole as a frequency: hk = 1 - 2^-w) */
     c->hk0 = 1.0f - brk_exp2f_c(-(c->ttk < 3.3f ? c->ttk : 3.3f));
     c->swd = brk_exp2f_c(-1.4427f / ((5.0f + 1.95f * (float)l[HHL_SWTIME]) * 0.001f * (float)BRK_SR));
@@ -350,8 +353,7 @@ BRK_COLD static void clap_lab_make(pc_t *c, const volatile uint8_t *l, float ms,
     c->cshape = (uint8_t)(l[CPL_SHAPE] % CPS_N);
     c->gapk = c->cshape == CPS_TIGHT ? 0.72f : c->cshape == CPS_LOOSE ? 1.3f : 1.0f;
     c->first = brk_exp2f_c((float)(int8_t)l[CPL_FIRST] * 0.02f);
-    c->crr = (float)(l[CPL_RESO] > 100u ? 100u : l[CPL_RESO]) * 0.01f;   /* (the page's 100 at most: from 120 the
-                                          * band's damping below 0, not a number) */
+    c->crr = (float)lab_u(l, CPL_RESO) * 0.01f;
     c->rf = 6.2832f * brk_clampf(hz, 200.0f, 7000.0f) / (float)BRK_SR;
     c->hq = 1.4f - 1.2f * c->crr;
     c->b2 = (float)l[CPL_B2MIX] * 0.012f * (l[CPL_BAND2] != 0u);
