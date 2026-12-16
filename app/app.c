@@ -3351,9 +3351,17 @@ static uint32_t cu_check(uint32_t at, uint32_t cap)   /* the breaks of a bank at
     if (!p || h->magic != BANK_MAGIC || !h->nslots || h->nslots > CU_MAX || h->data_size > cap - 16u ||
         crc32_of(p + 16, h->data_size) != h->crc32)
         return 0u;
-    for (k = 0; k < h->nslots; k++)
-        if (!bank_check(p, cap, k))
+    for (k = 0; k < h->nslots; k++) {
+        const bank_slot_t *s = bank_check(p, cap, k);
+        uint32_t j;
+        if (!s)
             return 0u;
+        for (j = 0; j < s->nslices; j++) /* (16 Dec 2026: the slices in order, so none past the break, the last being
+                                          * its length: any tool's upload, its CRC no proof; checked here, once a scan,
+                                          * not in bank_check, which every name and the order call) */
+            if (s->slice[j] > s->slice[j + 1u])
+                return 0u;
+    }
     return h->nslots;
 }
 static void cu_scan(void)
