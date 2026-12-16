@@ -1553,7 +1553,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   a wavetable: four tables of nine curves, CLASSIC (D+'s nine types in their order: FOLD CLIP CRUSH RECT TUBE HALF SINE
   WRAP FUZZ), FAT (SOFT TAPE WARM THICK DIODE HARD BUZZ GRIND SQUARE), FOLD (SINE ROUND FOLD 2 FOLD 3 TWIN SHARP FOLD 5
   RIPPLE FOLD 7), DIGITAL (STEPS BITS CRUSH 8 CRUSH 2 OCTAVE GATE SPIKE GLITCH PULSE); app/dsp/kick_wt.h made by
-  tools/make_wavetable.py (36 x 129 int16; periodic curves read over a period of h, the others over h / (1 + |h|);
+  tools/make_wavetable.py (27 x 129 int16, FAT FOLD DIGITAL: CLASSIC never read from it, kick.c wt_cls, 16 Dec 2026; periodic curves read over a period of h, the others over h / (1 + |h|);
   KICK_WT_DCB the curves DISTO takes the offset off; KICK_WT_LEGS each curve's nearest D+ TYPE; KICK_WT_NAMES_ONLY the
   names and counts alone, the UI's and the tests'; regenerate it, never edit it), kick.c `wt_one` / `wt_at` (two curves
   blended), `kick_wt_at` (the pictures). D+ TYPE is the place: kfxm.kwv[20] (kick.h kick_wv_t {pos 0..80, tag 0xD0 |
