@@ -663,18 +663,23 @@ function add(name, one, b, st = $("sendStatus"), id = "") {   /* (id: the librar
 
 /* (15 Dec 2026, FLEXOR: the CUSTOM's breaks "déjà inclus dans la mémoire"): breaks/#custom, opened from the atelier,
    reads his memory breaks (breaks/CUSTOM_MEM.txt on dev, breaks.txt's paths, chosen on his CUSTOM breaks page) and,
-   once the FM-1 is read, makes them the list: Send puts them on it. Those already there stay where they are. */
-let cuWant = null;
-const CU_MEM = "https://raw.githubusercontent.com/FLEXOR-R/loaf-breaker/dev/breaks/CUSTOM_MEM.txt";
+   once the FM-1 is read, makes them the list: Send puts them on it. Those already there stay where they are.
+   (16 Dec 2026, FLEXOR: two FM-1s, two CUSTOMs: #custom-black reads CUSTOM_MEM.txt (#custom too, as before),
+   #custom-orange CUSTOM_ORANGE_MEM.txt.) */
+let cuWant = null, CU = "CUSTOM";
+const CU_DEV = "https://raw.githubusercontent.com/FLEXOR-R/loaf-breaker/dev/breaks/";
 async function customWant() {
-  if (location.hash !== "#custom") return;
+  const h = /^#custom(-black|-orange)?$/.exec(location.hash);
+  if (!h) return;
+  const orange = h[1] === "-orange";
+  CU = orange ? "CUSTOM ORANGE" : h[1] ? "CUSTOM BLACK" : "CUSTOM";
   try {
-    const r = await fetch(CU_MEM, { cache: "no-store" });
+    const r = await fetch(CU_DEV + (orange ? "CUSTOM_ORANGE_MEM.txt" : "CUSTOM_MEM.txt"), { cache: "no-store" });
     if (!r.ok) throw new Error(String(r.status));
     cuWant = (await r.text()).split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-    say($("sendStatus"), cuWant.length ? `CUSTOM : ${cuWant.length} break${cuWant.length > 1 ? "s" : ""} à mettre en mémoire. Connecte la FM-1 (en haut).`
-                                       : "CUSTOM : aucun break en mémoire de choisi.");
-  } catch (e) { say($("sendStatus"), `CUSTOM : la liste des breaks en mémoire est introuvable (${esc(e.message)}).`, true); return; }
+    say($("sendStatus"), cuWant.length ? `${CU} : ${cuWant.length} break${cuWant.length > 1 ? "s" : ""} à mettre en mémoire. Connecte la FM-1 (en haut).`
+                                       : `${CU} : aucun break en mémoire de choisi.`);
+  } catch (e) { say($("sendStatus"), `${CU} : la liste des breaks en mémoire est introuvable (${esc(e.message)}).`, true); return; }
   await customFill();                    /* (the FM-1 may have been read before the list came) */
 }
 async function customFill() {
@@ -689,7 +694,7 @@ async function customFill() {
   }
   if (cuWant !== want || reading || sending) return;   /* (the libraries' fetches let a read or a send begin) */
   const lf = onFm(l), z = lf.length <= MAX_MINE && plan(lf);
-  if (!z) { say(st, "CUSTOM : ces breaks ne rentrent pas dans la mémoire de la FM-1.", true); return; }
+  if (!z) { say(st, `${CU} : ces breaks ne rentrent pas dans la mémoire de la FM-1.`, true); return; }
   mine = placed(lf, z);
   /* the order on ALGORITHM: the file's, those not sent yet after the FM-1's own */
   if (ord) view = ord.list.filter((b) => b < ord.yours).map((b) => ({ d: b })).concat(lf.map((m) => {
@@ -698,8 +703,8 @@ async function customFill() {
   }));
   renderMine();
   const todo = [0, 1].some((k) => sig(inZone(mine, k)) !== onDev[k]);
-  say(st, (todo ? `CUSTOM : ${mine.map((m) => `<b>${esc(m.name)}</b>`).join(", ")}. Appuie sur <b>${esc($("send").textContent)}</b>.`
-                : `CUSTOM : tes ${mine.length} breaks sont déjà sur la FM-1.`) +
+  say(st, (todo ? `${CU} : ${mine.map((m) => `<b>${esc(m.name)}</b>`).join(", ")}. Appuie sur <b>${esc($("send").textContent)}</b>.`
+                : `${CU} : tes ${mine.length} breaks sont déjà sur la FM-1.`) +
           (miss.length ? ` <span class="bad">Pas dans la bibliothèque : ${miss.map(esc).join(", ")}.</span>` : ""));
 }
 

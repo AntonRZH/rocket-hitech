@@ -238,12 +238,21 @@ def fm1_page(site, name, current, h1, lede):
 ATELIER_HTML = """<h1>Atelier</h1>
   <p class="atlead">Installe n'importe quel LOAF BREAKER : la TEST du moment, une ancienne version, un firmware fait sur une
   branche. Page secrète : dans aucun menu, ni dans les moteurs de recherche.</p>
-  <div id="atcustom" class="atcustom">
-    <p><strong>Ta dernière CUSTOM</strong> : <span id="atcinfo">recherche…</span></p>
-    <p><button type="button" id="atcload" disabled>Charger pour installer</button>
-      <button type="button" id="atcdown" disabled>Télécharger le .fwsc</button></p>
-    <p>Une fois installée, <strong>tes breaks en mémoire</strong> (ceux choisis en plus) :
-      <a href="../breaks/#custom">la page BREAKS en mode CUSTOM</a>, connecte la FM-1 et appuie sur Send.</p>
+  <div class="atcustom atc-black">
+    <p><strong><span class="atdot" style="background:#000"></span>Ta CUSTOM BLACK</strong> (la FM-1 noire) :
+      <span id="atcinfo-black">recherche…</span></p>
+    <p><button type="button" id="atcload-black" disabled>Charger pour installer</button>
+      <button type="button" id="atcdown-black" disabled>Télécharger le .fwsc</button></p>
+    <p>Une fois installée, <strong>ses breaks en mémoire</strong> :
+      <a href="../breaks/#custom-black">la page BREAKS en mode CUSTOM BLACK</a>, connecte la FM-1 noire et appuie sur Send.</p>
+  </div>
+  <div class="atcustom atc-orange">
+    <p><strong><span class="atdot" style="background:#ff8a1f"></span>Ta CUSTOM ORANGE</strong> (la FM-1 orange) :
+      <span id="atcinfo-orange">recherche…</span></p>
+    <p><button type="button" id="atcload-orange" disabled>Charger pour installer</button>
+      <button type="button" id="atcdown-orange" disabled>Télécharger le .fwsc</button></p>
+    <p>Une fois installée, <strong>ses breaks en mémoire</strong> :
+      <a href="../breaks/#custom-orange">la page BREAKS en mode CUSTOM ORANGE</a>, connecte la FM-1 orange et appuie sur Send.</p>
   </div>
   <div id="atdrop" class="atdrop">
     <p><strong>Glisse ici un .fwsc</strong> (ou le .zip d'une build GitHub)</p>
@@ -256,9 +265,9 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <li><strong>Une branche à toi</strong> : pousse-la en <code>perso/un-nom</code> (ou Actions › LOAF BREAKER › Run
       workflow sur ta branche) : un brouillon « LOAF BREAKER PERSO un-nom » arrive dans
       <a data-at="/releases" target="_blank" rel="noopener">Releases</a>.</li>
-    <li><strong>Ta CUSTOM</strong> : le cadre ci-dessus (la dernière build de <code>perso/custom</code>), ou
-      <a data-at="/releases" target="_blank" rel="noopener">Releases</a>, le brouillon « LOAF BREAKER PERSO custom »
-      (connecté à GitHub), fichier loaf-breaker-A.B.C-custom.fwsc.</li>
+    <li><strong>Tes CUSTOM</strong> : les deux cadres ci-dessus (les dernières builds de <code>perso/custom-black</code> et
+      <code>perso/custom-orange</code>), ou <a data-at="/releases" target="_blank" rel="noopener">Releases</a>, les
+      brouillons « LOAF BREAKER PERSO custom-black » et « custom-orange » (connecté à GitHub).</li>
     <li><strong>Une ancienne version</strong> : <a data-at="/releases" target="_blank" rel="noopener">Releases</a>,
       loaf-breaker-A.B.C.fwsc.</li>
   </ul>"""
@@ -273,6 +282,9 @@ ATELIER_CSS = """<style>
 .atcustom { border: 2px solid currentColor; border-radius: 10px; padding: 14px 16px; margin: 18px 0; }
 .atcustom p { margin: 6px 0; }
 .atcustom button { margin: 4px 8px 4px 0; }
+.atc-orange { border-color: #ff8a1f; }
+.atdot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px;
+  border: 1px solid #5a5550; }
 </style>
 """
 
