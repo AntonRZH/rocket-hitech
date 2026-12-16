@@ -1006,7 +1006,8 @@ static uint32_t pat_full16(void)        /* (2 Dec 2026) the pattern playing's wh
                                           * break's loop (BREAK TIME HALF: twice) or its longest drum lane, 16 .. 64 */
 {
     uint32_t l = loop_len16(), d;
-    for (d = 0; d < NDRUMS; d++) {
+    for (d = 0; d < NDR_UI; d++) {       /* (NDR_UI: the CUSTOM's hidden, silent drum lanes never hold
+                                          * the pattern on) */
         uint32_t b = drum_bars(pat_now(), d) * BRK_STEPS_PER_BAR;
         if (b > l)
             l = b;

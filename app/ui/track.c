@@ -490,7 +490,7 @@ static uint32_t chain_len16(uint32_t pi) /* (a chain place's pattern: its length
     if (pi == pat_cur())
         return pat_full16();
     if (pi / NPAT % NGRP == set.pgrp)
-        for (d = 0; d < NDRUMS; d++) {
+        for (d = 0; d < NDR_UI; d++) {   /* (as pat_full16: the CUSTOM, the kick's lane alone) */
             uint32_t b = drum_bars(&pats.p[pi % NPAT], d) * BRK_STEPS_PER_BAR;
             if (b > l)
                 l = b;
