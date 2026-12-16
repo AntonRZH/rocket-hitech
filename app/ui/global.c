@@ -1530,7 +1530,7 @@ static void poly_frame(const brk_status_t *st)   /* (main.c each frame: the patt
 {
     int last = st->playing && st->bar64 >= 0 && (bt_bpos(st->pat_pos) & 15u) == 15u;
     static uint16_t seen = 0xFFFFu;
-    if (st->play_pos != 0xFFFFu) {       /* (16 Dec 2026: a restart playing, HOME + PLAY or a MIDI Start, or PLAY again:
+    if (st->bar64 >= 0) {                /* (16 Dec 2026: a restart playing, HOME + PLAY or a MIDI Start, or PLAY again:
                                           * the count back to 0; the bar's end where it was counted (the first bar's, 15)
                                           * counted again, not taken for the same one: a BRK CHAIN's place, and its drop,
                                           * a bar late. The engine's count of restarts, not the count gone back: the
