@@ -332,7 +332,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   K1-K4 function codes' bits 5-7 (track.c sk_code / sk_code_set: codes up to 255 now; SK_CODES may grow past 31),
   `skxm[20][4]` each kick's (kx_put / kx_get), `hk4` HOME K4 as 1 + SK_* (home_k4 reads it first; kx2.rsv's still
   written for an older firmware), `ch[8]` CHAOS+. A new setting: append a field before `rsv` and shrink `rsv`. The
-  VST's kick blobs (.lbkick) don't carry skx yet: they will need it once a knob code passes 31. Scenario homek4 (SAVE,
+  VST's kick blobs (.lbkick) carry skx (its fm1sync sy_kick_t). Scenario homek4 (SAVE,
   reboot). A new save format (1 Dec 2026, FLEXOR: "on ne fait rien pour l'instant", the pros and cons weighed): none; klab + set2 is
   3,008 of 3,840 B (832 left); when it nears full, a keyed object for the new settings only, nothing converted.
 - RISE's RETURN (27 Nov 2026, 0.9.95, FLEXOR: "un fondu paramétrable sur le retour, enlève le latch de rise et
@@ -427,8 +427,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   `PSECT_NP`, `psects`, `psect_cur`, `perc_sect_turn`, `perc_pg_set`: the snare SOUND SHAPE SPACE TONE (CRACK BODY
   NOISE) CLAP (CLAP CLAP +) GATE MAKE, the hat and clap theirs: HAT LAB below), main.c draw_tabs those tabs (no DRUMS
   label), perc_picture the section's parts at the foot where the four drums' row was (keys 1-4 stopped still play
-  them); ALGORITHM every part in turn as before (lb_scan unchanged). The VST's drum card picked SN HH CP by SELECT:
-  it needs EDIT presses now. Scenarios drumbig, domains.
+  them); ALGORITHM every part in turn as before (lb_scan unchanged). The VST's drum card picks SN HH CP by EDIT
+  presses (its pickDrum). Scenarios drumbig, domains.
 - A break during a build (29 Nov 2026, FLEXOR: "quand je change de break pendant un drop, le break se mette, mais une
   fois que le drop est parti ... profiter du moment où il y a un silence avant le drop"): main.c break_ask, a player's
   break while `build_on()` (build_p or build_wait) and playing: "AT THE DROP", ui.drop_asked set (the drop's DROP BRK,
@@ -819,8 +819,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   MODE lit (FLEXOR: "insister visuellement sur l'endroit dans GLO où changer de mode de complexité (surligner)"): its
   line on C_HI (global.c), its foot card framed (main.c draw_foot, fc_ctx 3). Probe pbp; scenario seqbsq;
   brkview rewritten (FULL, GROOVE); the HOME and SEQ counts in poly reclayer dropppat domains seqfollow chaos chskey
-  backup chaosplus stepbrk brkcore recounted. The VST: the PATTERN tabs STEP and BRK SEQ are no sequencer grid
-  (SeqPanel) there, to see to when the VST follows.
+  backup chaosplus stepbrk brkcore recounted. The VST: STEP its own view (lb_view 7), BRK SEQ its grid on
+  HOME (lb_bseq), neither a SeqPanel.
 - NTE (8 Dec 2026, FLEXOR: "une touche noire qui me permette de changer la hauteur des notes pour jouer une autre note,
   donc avec un latch ou pas, et avec des notes assignables ... plusieurs black keys avec ... plusieurs notes
   différentes. Tout comme je peux mettre plusieurs harpes"): `BKF_NTE` last in BKF_* (BKF_N 50; BK_GRID's last cell,
@@ -832,7 +832,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   key loop): `nte_cur`, app.c `nte_kf` (the render multiplies every kick hit's kpm by it before kick_pitches) and
   `nte_bs` (brk_pitch(set.pitch + nte_bs), settings_apply too); `ntk_is` (any layer: a key no longer NTE drops its
   latch). Held: K1 NOTE, K2 TARGET, K4 LATCH (K3 the page's); lit by key (`ntk_on`, the four lit loops). Probes ntcur
-  ntkf ntbs ntfoc; scenario notekeys. Not yet in the VST nor VST-X.
+  ntkf ntbs ntfoc; scenario notekeys. In the VST (lbcore lb_key_knobs: the key's NOTE, TARGET, LATCH); not yet in
+  VST-X.
 - A held step's setting puts the step (8 Dec 2026, FLEXOR: "quand je change de note sur une step et qu'il n'y a pas de
   tuile posée dessus ... poser une note, ça compte comme si j'avais posé une step"): seq.c `held_step_on` in lane_knob's
   NOTE, HH / OH, HITS / COND / NUDGE branches (the step on, its key's release no toggle as ever). The same day (FLEXOR: "qu'on voit les
@@ -852,12 +853,12 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   a built-in PRESET, RESET KICK clear, kx2_defaults (ALL KICKS, RESET ALL) clears all); ui/kick.c `wr_value` /
   `wr_norm` / `wr_turn` (`WR_NAME`; from OFF: AMOUNT 50, TONE 50, MIX 100). Host `kset wr.type|wr.amt|wr.tone|wr.mix`;
   probes wrtype wramt; scenario wreck (prexsub's ALGORITHM count); engine test (MIX 0 bit for bit, each type another
-  kick). Not in the VST's .lbkick blobs yet (set2, not the kick's objects). Image 563,824 B, RAM code 35,584 B.
+  kick). In the VST's .lbkick blobs (sy_kick_t wr). Image 563,824 B, RAM code 35,584 B.
 - MB DRIVE out (9 Dec 2026, FLEXOR: "enlève le mb drive"): no DIST part (KSECT's DIST row eight: DIST WT D+ SCR HARM
   XSUB D ENV WRECK), no engine (kick.c kpost gone), set2.kps mb[4] unread; KP_MBD and its part (KP_PART_PS + 3, ed_kpart
   refuses it) kept as numbers; BKF_MBD kept as a code (saved keys): out of BK_GRID (an empty cell), a key still set to it
-  does nothing, unlit. Scenarios sculptkeys xsbkey peqkey breakmix (K3 one fewer), kickpost, prexsub recounted. Not yet
-  out of the VST nor VST-X.
+  does nothing, unlit. Scenarios sculptkeys xsbkey peqkey breakmix (K3 one fewer), kickpost, prexsub recounted. Out of the
+  VST (its 0.9.129); VST-X keeps its own (FLEXOR to say).
 - HARMONICS, DRIVE ENV, MB DRIVE; KICK › EQ (2 Dec 2026, FLEXOR: "let's go pour les 4", after "les pre eq ... ça a été
   game changer": shape what goes into the distortion and what comes out; then "crée carrément un onglet EQ ... avec le pre
   eq et l'eq basique, en les séparant bien ... tous les réglages d'une fréquence ensemble"): DIST DISTO D+ SCR HARM XSUB
@@ -1323,7 +1324,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   2^(q / 4), -8 .. 12, 0 as always, bit for bit). KSECT rows of 11: ATTACK PRESET CLICK CFX PUNCH PFX STACK TOK, BODY MIX
   SUB SFX GRIT GFX SYNTH SYN+ MACRO OUT, DIST DIST D+ SCR PRE L PRE M PRE H XSUB (the chips; FLEXOR: "PRE L PRE M ET pre h", PRL PRM PRH at first). Host `kset px.ql / px.qh`; probes pxql pxqh;
   scenario prexsub (fxmem synth kpreset kickcopy klab kicklab2 encfast's ALGORITHM counts moved). Image 580,800 B (764 B
-  left). The VST's PRE EQ card (eqPreFor: PRE EQ / PRE EQ +) needs the new names. 0.9.91 (FLEXOR: "la fréquence qui bouge ... le son reste
+  left). The VST's PRE EQ card (eqPreFor) reads the new names (PRE LOW ..). 0.9.91 (FLEXOR: "la fréquence qui bouge ... le son reste
   pareil"): kick.c read the band's Q into the frequency's variable (`fs`), so FREQ did nothing in 0.9.87-0.9.90; its own
   `qs` now, and the engine test moves MID's FREQ and Q (each must change the kick).
 - MOTION (26 Nov 2026, 0.9.85, a TEST, FLEXOR, from issue #5: "motion control recording ... in Edit Mode ... and for the
