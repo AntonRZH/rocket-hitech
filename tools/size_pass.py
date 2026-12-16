@@ -12,6 +12,13 @@ taken reach), the always_inline ones and the o2 units (app/dsp). SIZE_PASS_MIN (
 570,596, 256: 571,600): the least of local
 arrays a function needs to be kept out.
 
+OUT_TOO (16 Dec 2026, for room): UI functions kept out of their callers as well, whatever their arrays: each one found
+by building the image with it out, one at a time over every UI function the optimiser had inlined (the 261 of app/
+with a body, the largest first), kept when the image got smaller with the ones before it: -1,408 B, the same code
+otherwise (main loop only: never one the audio path, the second core or the RAM code reaches; never a per-pixel or
+per-bit helper: ac_bit, -32 B, left inlined in the splash's decoder). A name no longer in the code does nothing; with
+the code changed a lot, measure again (the image with and without each).
+
   size_pass.py IN.ll OUT.ll [UNIT]
 """
 import os
@@ -24,6 +31,9 @@ REF = re.compile(r"@([\w.$]+)")
 CALL = re.compile(r"\bcall [^@]*?@([\w.$]+)\(")
 ALLOCA = re.compile(r"= alloca \[(\d+) x (i8|i16|i32|i64|float|%[\w.]+)\]")
 WIDTH = {"i8": 1, "i16": 2, "i32": 4, "i64": 8, "float": 4}
+OUT_TOO = {"edx_sysex", "draw_wave", "edx_vedit", "chain_picture", "draw_help", "chain_land", "ctl_input", "edx_bank",
+           "chain_poll", "fx_slice_col", "bk_more_turn", "fx_reset", "bk_more_value", "bmx_from_fx", "bch_bars_of",
+           "kfx_mem_put", "seq_rows", "rst_confirm", "chaos_print", "clk_mul", "sl_kick", "kx2_at", "fxm_f"}
 
 
 def main():
@@ -78,12 +88,13 @@ def main():
         if f in hot or "alwaysinline" in attrs or "noinline" in attrs:
             continue
         arr = sum(int(k) * WIDTH.get(t, 4) for ln in body[f] for k, t in ALLOCA.findall(ln))
-        if arr < least:
+        if arr < least and f not in OUT_TOO:
             continue
         lines[i] = re.sub(r" (#\d+)([^{]*\{\s*)$", r" noinline \1\2", lines[i])
         n += 1
     open(dst, "w").write("\n".join(lines))
-    print(f"  ok    size_pass: {n} UI functions with {least} B or more of local arrays kept out of their callers")
+    print(f"  ok    size_pass: {n} UI functions with {least} B or more of local arrays, or in OUT_TOO, kept out of their "
+          "callers")
 
 
 if __name__ == "__main__":
