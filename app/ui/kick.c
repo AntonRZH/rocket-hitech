@@ -2825,7 +2825,8 @@ static void mutate(int32_t d)
     if (mut_n < 99u)
         mut_n++;
     {
-        char t[16] = "X";
+        char t[20] = "X";                /* (16 Dec 2026, the soak's ASan: 16 overflowed from the tenth, "X10 (LEFT:
+                                          * UNDO)" and its end 17 bytes) */
         int_text(mut_n, t + 1);
         text_cat(t, " (LEFT: UNDO)");
         app_say("MUTATE", t);
