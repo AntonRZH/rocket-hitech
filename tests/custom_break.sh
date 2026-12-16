@@ -134,7 +134,52 @@ tap PLAY
 wait 1500
 tap PLAY
 wait 300
+# a bank whose break's slice 5 lies far past its end (its CRC right) into the second place: refused (16 Dec 2026: only
+# the last slice was checked; the HOME blocks' pictures read the break from that slice, host SEGV in wave_step)
 S
+python3 - "$W3" <<'P' | tail -n +2
+import struct, sys, zlib
+sys.path.insert(0, "tools"); import cu_frames as c
+b = bytearray(c.bank(sys.argv[1], 99.81, "DRUMMER"))
+struct.pack_into("<I", b, 16 + 36 + 4 * 5, 0x7FFFFFF0)
+struct.pack_into("<I", b, 12, zlib.crc32(bytes(b[16:])))
+b = c.at_fix(bytes(b), 1)
+print("#")
+for kind, f in c.frames(b, 1):
+    print(f"sysex {c.hexs(f)}")
+    print("wait 20" if kind == "data" else "wait 200")
+P
+cat <<'S'
+expect n_user 1
+expect n_breaks 6
+tap PLAY
+wait 1500
+tap PLAY
+wait 300
+S
+python3 - <<'P'
+import sys; sys.path.insert(0, 'tools'); import cu_frames as c
+# (16 Dec 2026) a BEGIN larger than its place: refused before a sector is erased (the place's break kept; it erased
+# them all, then refused); one whose size rounded up wraps 4 GB: refused, and the DATA after it (it wrote anywhere in
+# the data area: here OBJ_KLAB's sector, 0x93000 + 0x23000); a READ too short for its offset and count: refused
+print("sysex_out")
+print("sysex " + c.hexs(c.frame(0x02, (0x40000).to_bytes(4, "little"))))
+print("wait 200")
+print("expect_sysex F0 7D 43 48 42 02 F7")
+print("expect n_user 1")
+print("sysex_out")
+print("sysex " + c.hexs(c.frame(0x02, (0xFFFFFFFF).to_bytes(4, "little"))))
+print("wait 200")
+print("expect_sysex F0 7D 43 48 42 02 F7")
+print("sysex " + c.hexs(c.frame(0x03, (0x23000).to_bytes(4, "little") + bytes(16))))
+print("wait 100")
+print("expect_sysex F0 7D 43 48 43 02 F7")
+print("expect n_user 1")
+print("sysex_out")
+print("sysex " + c.hexs(c.frame(0x05, (0).to_bytes(4, "little"))))
+print("wait 100")
+print("expect_sysex F0 7D 43 48 45 02 F7")
+P
 } > "$O/custom.txt"
 B=$(grep -c '^\*' breaks/breaks.txt)  # (the firmware's own breaks: 5 on dev, the CUSTOM's its own; the script's numbers are for 5)
 python3 - "$O/custom.txt" "$B" <<'P2'
@@ -143,7 +188,7 @@ p, b = sys.argv[1], int(sys.argv[2])
 s = re.sub(r"^(expect (?:n_breaks|brk)) (\d+)$", lambda m: "%s %d" % (m.group(1), int(m.group(2)) - 5 + b), open(p).read(), flags=re.M)
 open(p, "w").write(s)
 P2
-sed -i "s|^sysex_out\$|sysex_log $PWD/$O/out.syx\nsysex_out|" "$O/custom.txt"
+sed -i "1,/^sysex_out\$/s|^sysex_out\$|sysex_log $PWD/$O/out.syx\nsysex_out|" "$O/custom.txt"   # (the first one: the others only empty the script's frames)
 rm -f "$O/out.syx"
 app/build/host/loaf-breaker_host "$O/custom.txt" app/build/scenarios > "$O/run.log" 2>&1 || { grep -E "FAIL|host:" "$O/run.log"; exit 1; }
 grep -E "FAIL|host:" "$O/run.log" || true
@@ -169,5 +214,5 @@ for z, path in ((0, sys.argv[2]), (1, sys.argv[3])):
         seen += 1
     assert seen and bytes(got) == img, f"place {z}: read back differs ({seen} frames)"
     print(f"custom_break: place {z}: {len(img)} B uploaded, loaded, kept at power-on, read back the same in {seen} frames")
-print("custom_break: an update record's mark refused, each place deleted; a 0.9.32 TEST's bank read, gone once rewritten; a wrapped data offset refused")
+print("custom_break: an update record's mark refused, each place deleted; a 0.9.32 TEST's bank read, gone once rewritten; a wrapped data offset, slices out of order, a BEGIN past its place, a short READ refused")
 P
