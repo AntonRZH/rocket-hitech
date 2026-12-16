@@ -3836,6 +3836,54 @@ static void test_swap_loop(void)
     CHECK(quiet < 64u, "swap at loop: no silence round it (longest %u samples)", quiet);
 }
 
+static void test_swap_freeze(void)
+{
+    static brk_break_t a, b;
+    static int16_t two[200000];
+    brk_padset_t ps;
+    uint32_t bar = (uint32_t)(BRK_SR * 60.0f / BPM * 4.0f), i, k, n, out = 0u, seen = 0u, shift;
+    for (shift = 1900u; shift <= 2500u; shift += 200u) {
+        brk_status_t st;
+        fresh(2);
+        brk_padset_defaults(&ps);
+        ps.frz_len = 2u;                 /* (a quarter of the slice: it loops round before the change) */
+        brk_padset(&ps);
+        a = brk;
+        a.pcm = two;
+        memcpy(two, pcm, 2u * brk.len);
+        b = a;                           /* (shorter by a shift each side, as the centred layout puts it) */
+        b.pcm = two + shift;
+        b.len = a.len - 2u * shift;
+        for (k = 0; k <= b.nslices; k++)
+            b.slice[k] = (uint32_t)((unsigned long long)a.slice[k] * b.len / a.len);
+        brk_set_break(&a);
+        brk_play(1);
+        for (i = 0; i < bar / 2u; i += n) {
+            n = BLOCK;
+            brk_render(buf, n);
+        }
+        brk_swap_at_loop(&b);
+        n = 0u;
+        do {                             /* (the loop's last 16th: the slice there frozen, held across the change) */
+            brk_render(buf, BLOCK);
+            brk_status(&st);
+        } while (st.step != (int32_t)(a.bars * 16u) - 1 && ++n < 4000u);
+        brk_pad(PAD_FREEZE, 1);
+        for (i = 0; i < bar; i += n) {
+            n = BLOCK;
+            brk_render(buf, n);
+            brk_status(&st);
+            if (brk_get_break() == &b && st.slice >= 0) {
+                seen++;
+                if (st.pos < 0.0f || st.pos >= (float)b.len)
+                    out++;
+            }
+        }
+        brk_pad(PAD_FREEZE, 0);
+    }
+    CHECK(seen > 0u && out == 0u, "swap with FREEZE held: the voice in the new break (%u of %u blocks outside)", out, seen);
+}
+
 /* (29 Nov 2026, FLEXOR: "un roll 3/16 assigné à un step"): a step's ROLL plays its slice again every 3/16 through the
  * RESTs after it: the playhead back at the slice's start on steps 3 and 6; none without it */
 static uint32_t roll_jumps(uint32_t code)
@@ -4165,6 +4213,7 @@ int main(int argc, char **argv)
     test_straight();
     test_guard();
     test_swap_loop();
+    test_swap_freeze();
     test_step_roll();
     test_bcore();
     test_poly();
