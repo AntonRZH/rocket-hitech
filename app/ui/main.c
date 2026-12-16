@@ -5820,9 +5820,11 @@ int app_sysex(const uint8_t *p, uint32_t n)
     }
     if (cmd == 2u || cmd == 6u) {        /* BEGIN, DELETE: room made, the zone's breaks gone */
         uint32_t first = n_synth + n_bank + (z ? n_uz[0] : 0u);   /* (the zone's first break, and those after it) */
-        cu_size = cmd == 2u ? rd32(u) : 1u;
+        cu_size = cmd == 2u ? (len >= 4u ? rd32(u) : 0u) : 1u;
         cu_z = z;
-        if (cu_size < 16u + 168u && cmd == 2u)
+        if (cmd == 2u && (cu_size < 16u + 168u || cu_size > CU_CAP(z)))   /* (refused before a sector is erased: past
+                                          * the zone, the size rounded up wrapped round 2^32, nothing erased, and DATA
+                                          * then wrote anywhere in the data area, the saved objects too) */
             code = 2u;
         for (i = 0; !code && i < (cu_size + 4095u) / 4096u; i++)
             if (i >= CU_ZS[z] || plat_data_erase(CU_ZB[z] + i * 4096u))
