@@ -1424,7 +1424,7 @@ BRK_COLD static uint32_t kc_cost(const kc_t *c, uint16_t *w)
         t += w[i];
     return t;
 }
-uint32_t kick_cost(uint16_t *w)
+BRK_COLD uint32_t kick_cost(uint16_t *w)
 {
     kick_t k = *(const kick_t *)&p_k;
     kick_lab_t lab = *(const kick_lab_t *)&p_lab;

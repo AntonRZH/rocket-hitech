@@ -467,7 +467,7 @@ BRK_COLD void brk_fx_slot_defaults(brk_fxslot_t *s, int type)
     s->mix = D[t][3];
 }
 
-void brk_fx_defaults(brk_fx_t *p)
+BRK_COLD void brk_fx_defaults(brk_fx_t *p)
 {
     static const uint8_t CHAIN[BRK_FX_SLOTS] = {FXT_CRUNCH, FXT_FILTER, FXT_FLANGER, FXT_RING};   /* all bypassed */
     uint32_t i;
@@ -485,7 +485,7 @@ void brk_fx_defaults(brk_fx_t *p)
     p->dub_mix = 0.6f;
 }
 
-void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
+BRK_COLD void brk_fx_delay_buffer(int16_t *buf, uint32_t n)
 {
     uint32_t i;
     dub_n = 0u;                          /* (the render skips the delay until the line is clear) */

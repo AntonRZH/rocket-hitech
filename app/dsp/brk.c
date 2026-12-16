@@ -521,7 +521,7 @@ static brk_keyset_t keyset_of(int32_t s)
 }
 
 /* key s's settings as they are now: its length in 16ths */
-static void key_refresh(lane_t *k, const brk_break_t *b, int32_t s)
+BRK_COLD static void key_refresh(lane_t *k, const brk_break_t *b, int32_t s)
 {
     k->set = keyset_of(s);
     k->steps = BRK_KEY_SLICES[k->set.len] * (float)(b->bars * BRK_STEPS_PER_BAR) / (float)b->nslices;
@@ -752,7 +752,7 @@ static void freeze_voice(const brk_break_t *b, voice_t *c)   /* (part of) the sl
     frz_set = 1u;
 }
 
-static void roll_begin(const brk_break_t *b)   /* the roll repeats the slice sounding, from its start */
+BRK_COLD static void roll_begin(const brk_break_t *b)   /* the roll repeats the slice sounding, from its start */
 {
     const voice_t *c = &v[cur];
     roll_arm = 0u;
@@ -770,7 +770,7 @@ static void roll_begin(const brk_break_t *b)   /* the roll repeats the slice sou
 }
 
 /* a key pressed while playing, at its snap point: its loop starts here (released already: one hit) */
-static void key_snapped(lane_t *k, const brk_break_t *b)
+BRK_COLD static void key_snapped(lane_t *k, const brk_break_t *b)
 {
     int32_t s = k->pending;
     k->pending = BRK_NO_SLICE;
@@ -908,7 +908,7 @@ static float sr_dp, sr_acc = 1.0f, sr_min;
 BRK_COLD void brk_bcore(uint32_t packed) { p_bc = packed; }
 BRK_COLD void brk_bcore_fire(void) { p_bc_fire++; }
 BRK_COLD uint32_t brk_bcore_moving(void) { return bc_mv; }
-static uint32_t bc_sch(uint32_t sc, uint32_t pos)   /* scheme sc's 16th at pos, round */
+BRK_COLD static uint32_t bc_sch(uint32_t sc, uint32_t pos)   /* scheme sc's 16th at pos, round */
 {
     const uint16_t *l = BC_SCH[sc % BRK_BC_SCHEMES];
     uint32_t i, tot = 0u;
@@ -1003,7 +1003,7 @@ static int32_t bc_pick(const brk_break_t *b, uint32_t k, uint32_t mode, uint32_t
     }
     return idx[ch_hash(pp % 256u * 7u + k * 131u + 0x5EEDu) % c];   /* RANDOM */
 }
-static void bc_step(const brk_break_t *b, uint32_t t, brk_step_t *q)
+BRK_COLD static void bc_step(const brk_break_t *b, uint32_t t, brk_step_t *q)
 {
     uint32_t k = t & 7u, c = t >> 3 & 15u;
     q->on = (uint8_t)(k != 0u);
@@ -1020,7 +1020,7 @@ static volatile uint32_t p_pl[5], p_pb[4][2], p_pfx[16], p_pm;
 static uint8_t p_pl_on;
 static const uint8_t PL_DIV[BRK_PL_RATES] = {1u, 2u, 4u, 1u, 1u, 1u, 2u, 2u};   /* (1/16 1/8 1/4, 1/16 x2 x3 x4, */
 static const uint8_t PL_RAT[BRK_PL_RATES] = {1u, 1u, 1u, 2u, 3u, 4u, 2u, 3u};   /* 1/8 x2 x3) */
-static void pl_on_set(void)
+BRK_COLD static void pl_on_set(void)
 {
     uint32_t l, on = 0u;
     for (l = 0; l < 4u; l++)
@@ -1109,7 +1109,7 @@ static void on_step_in(const brk_break_t *b);
  * the break holds (a slice two steps long, the pattern's step off, a REST, BRK SEQ's step empty, a chance missed) left
  * it waiting one more, or more: 1, 2, 3 steps late from one press to the next) the roll begins on the step it was asked
  * for, whatever it plays: what sounds there, from where it is (nothing sounding: the break's own audio there) */
-static void roll_catch(const brk_break_t *b)
+BRK_COLD static void roll_catch(const brk_break_t *b)
 {
     const voice_t *c = &v[cur];
     roll_arm = 0u;
@@ -1136,7 +1136,7 @@ static void roll_catch(const brk_break_t *b)
     if (roll_gain > 1.0f)
         roll_gain = 1.0f;
 }
-static void on_step(const brk_break_t *b)
+BRK_COLD static void on_step(const brk_break_t *b)
 {
     if (roll_tap && roll_slice >= 0) {   /* (a tap's step: over, the sequencer back on this one) */
         roll_slice = -1;

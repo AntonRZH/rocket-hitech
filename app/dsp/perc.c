@@ -108,7 +108,7 @@ void perc_set_x(uint32_t voice, const uint8_t *x)
 }
 
 static volatile uint8_t p_l[3][PL_N];   /* (SNARE, HAT, CLAP LABS: each drum's, perc_set_lab) */
-void perc_set_lab(uint32_t voice, const uint8_t *l)
+BRK_COLD void perc_set_lab(uint32_t voice, const uint8_t *l)
 {
     uint32_t j;
     if (voice > PV_CLAP)
