@@ -322,7 +322,9 @@ BRK_COLD static void hat_lab_make(pc_t *c, const volatile uint8_t *l, float ms)
     }
     c->hinv = 1.0f / (float)c->hv;
     c->hband = l[HHL_BAND] != 0u;
-    hz = 1500.0f * brk_exp2f_c((float)l[HHL_BAND] * 0.022f);
+    hz = 1500.0f * brk_exp2f_c((float)(l[HHL_BAND] > 100u ? 100u : l[HHL_BAND]) * 0.022f);   /* (16 Dec 2026, the
+                                          * engine's fuzz: the page's 100 at most; from 104, past what the band's filter
+                                          * holds: not a number, the drums silent until a restart) */
     c->rf = 6.2832f * hz / (float)BRK_SR;
     c->hq = 1.4f - 1.3f * (float)l[HHL_RESO] * 0.01f;
     c->bq = c->hq;
@@ -348,7 +350,8 @@ BRK_COLD static void clap_lab_make(pc_t *c, const volatile uint8_t *l, float ms,
     c->cshape = (uint8_t)(l[CPL_SHAPE] % CPS_N);
     c->gapk = c->cshape == CPS_TIGHT ? 0.72f : c->cshape == CPS_LOOSE ? 1.3f : 1.0f;
     c->first = brk_exp2f_c((float)(int8_t)l[CPL_FIRST] * 0.02f);
-    c->crr = (float)l[CPL_RESO] * 0.01f;
+    c->crr = (float)(l[CPL_RESO] > 100u ? 100u : l[CPL_RESO]) * 0.01f;   /* (the page's 100 at most: from 120 the
+                                          * band's damping below 0, not a number) */
     c->rf = 6.2832f * brk_clampf(hz, 200.0f, 7000.0f) / (float)BRK_SR;
     c->hq = 1.4f - 1.2f * c->crr;
     c->b2 = (float)l[CPL_B2MIX] * 0.012f * (l[CPL_BAND2] != 0u);
