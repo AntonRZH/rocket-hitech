@@ -3,6 +3,8 @@
 #pragma once
 #include <stdint.h>
 #include "plat.h"
+#include "brk_math.h"
+#define brk_exp2f brk_exp2f_c   /* (16 Dec 2026, for room) the app's 2^x: brk_math.c's one copy, not its own too */
 #include "brk.h"
 #include "brk_fx.h"
 
