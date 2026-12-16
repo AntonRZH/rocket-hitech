@@ -665,12 +665,25 @@ function add(name, one, b, st = $("sendStatus"), id = "") {   /* (id: the librar
    reads his memory breaks (breaks/CUSTOM_MEM.txt on dev, breaks.txt's paths, chosen on his CUSTOM breaks page) and,
    once the FM-1 is read, makes them the list: Send puts them on it. Those already there stay where they are.
    (16 Dec 2026, FLEXOR: two FM-1s, two CUSTOMs: #custom-black reads CUSTOM_MEM.txt (#custom too, as before),
-   #custom-orange CUSTOM_ORANGE_MEM.txt.) */
-let cuWant = null, CU = "CUSTOM";
+   #custom-orange CUSTOM_ORANGE_MEM.txt.)
+   (16 Dec 2026, FLEXOR: "sur l'atelier ... que ça me mette tous les breaks que j'ai choisis en firmware et en mémoire
+   ... fluide"): the atelier, its CUSTOM installed, opens #custom-black-auto / #custom-orange-auto: the page finds the
+   FM-1 by itself (it may still be restarting: tried every 3 s for a minute), fills the list and sends it, no click. */
+let cuWant = null, CU = "CUSTOM", cuAuto = false;
+async function customAuto() {
+  for (let k = 0; k < 20 && !out && cuAuto; k++) {
+    try { await $("connect").onclick(); } catch (e) { /* tried again */ }
+    if (out || !cuAuto) return;
+    say($("devStatus"), `${CU} : en attente de la FM-1 (elle redémarre après l'installation)… essai ${k + 1}/20`);
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  if (!out && cuAuto) { cuAuto = false; say($("devStatus"), `${CU} : FM-1 introuvable. Vérifie le câble USB, puis appuie sur <b>Connect</b>.`, true); }
+}
 const CU_DEV = "https://raw.githubusercontent.com/FLEXOR-R/loaf-breaker/dev/breaks/";
 async function customWant() {
-  const h = /^#custom(-black|-orange)?$/.exec(location.hash);
+  const h = /^#custom(-black|-orange)?(-auto)?$/.exec(location.hash);
   if (!h) return;
+  cuAuto = !!h[2];
   const orange = h[1] === "-orange";
   CU = orange ? "CUSTOM ORANGE" : h[1] ? "CUSTOM BLACK" : "CUSTOM";
   try {
@@ -680,7 +693,9 @@ async function customWant() {
     say($("sendStatus"), cuWant.length ? `${CU} : ${cuWant.length} break${cuWant.length > 1 ? "s" : ""} à mettre en mémoire. Connecte la FM-1 (en haut).`
                                        : `${CU} : aucun break en mémoire de choisi.`);
   } catch (e) { say($("sendStatus"), `${CU} : la liste des breaks en mémoire est introuvable (${esc(e.message)}).`, true); return; }
+  if (cuAuto && !cuWant.length) cuAuto = false;   /* (none chosen: nothing sent, the player's breaks left alone) */
   await customFill();                    /* (the FM-1 may have been read before the list came) */
+  if (cuAuto) customAuto();
 }
 async function customFill() {
   if (!cuWant || !lib.length || !out || reading || sending) return;
@@ -703,6 +718,11 @@ async function customFill() {
   }));
   renderMine();
   const todo = [0, 1].some((k) => sig(inZone(mine, k)) !== onDev[k]);
+  if (cuAuto && !miss.length) {         /* the atelier's way: sent at once (stopped: a fresh install is) */
+    cuAuto = false;
+    if (todo && !playing) { say(st, `${CU} : envoi de ${mine.length} breaks en mémoire…`); $("send").onclick(); return; }
+    if (!todo) { say(st, `${CU} : c'est fini. Tes ${mine.length} breaks sont en mémoire, ceux du firmware sont installés.`); return; }
+  }
   say(st, (todo ? `${CU} : ${mine.map((m) => `<b>${esc(m.name)}</b>`).join(", ")}. Appuie sur <b>${esc($("send").textContent)}</b>.`
                 : `${CU} : tes ${mine.length} breaks sont déjà sur la FM-1.`) +
           (miss.length ? ` <span class="bad">Pas dans la bibliothèque : ${miss.map(esc).join(", ")}.</span>` : ""));

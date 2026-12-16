@@ -103,7 +103,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   differ. BLACK: breaks/CUSTOM.txt and CUSTOM_MEM.txt (store custom/breaks), perso/custom-black, tools/custom_commit.py
   BLACK SPLASH SFX VINYL, its splash "A.B.C BLACK"; ORANGE: breaks/CUSTOM_ORANGE.txt and CUSTOM_ORANGE_MEM.txt (store
   custom/orange: the breaks page's ORANGE button), perso/custom-orange, custom_commit.py ORANGE SPLASH SFX VINYL, its
-  splash "A.B.C ORANGE" (loaf.yml's SHOW). Each its draft (LOAF BREAKER PERSO custom-black / custom-orange) and its
+  splash "A.B.C ORANGE" (loaf.yml's SHOW). Installed in one go (16 Dec 2026, FLEXOR: "que ça me mette tous les breaks que j'ai
+  choisis en firmware et en mémoire ... fluide"): a CUSTOM card's file installed, atelier.js's after hook (the
+  installer's APP, a let through site_style.py) opens ../breaks/#custom-black-auto / -orange-auto, which finds the
+  restarting FM-1 (every 3 s, a minute), fills the list and sends it; none chosen, nothing sent. Each its draft (LOAF BREAKER PERSO custom-black / custom-orange) and its
   atelier branch (custom-build-black / custom-build-orange, loaf.yml `CB`; the atelier's two cards, atelier.js AT_CU:
   BLACK falls back on custom-build, perso/custom's), its memory breaks on breaks/#custom-black / #custom-orange
   (#custom the BLACK's). The breaks page tags a break "déjà sur BLACK / ORANGE" (the other machine's choice, unsaved
