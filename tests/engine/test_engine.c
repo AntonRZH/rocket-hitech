@@ -1634,6 +1634,53 @@ static void test_snap(void)
                       "snap 1/4 slice: the key a quarter step in (%d samples, want %u)", at, sl * 3u / 20u);
         }
     }
+    /* (16 Dec 2026) after a day's play (2^20 16ths): a key late in a 16th begins on the next one (snap a step), and on
+     * the half grid (snap half a step); the place was a float of the count: past 2^18 16ths a key in a 16th's last
+     * 3 % began a 16th late, the half grid's start 5 ms off at 2^20 */
+    {
+        static const float Q[2] = {1.0f, 0.5f};
+        uint32_t k, p, late = 0u, worst = 0u, keys = 0u;
+        for (k = 0; k < 2u; k++)
+            for (p = 0; p < 12u; p++) {
+                uint16_t eo[2];
+                uint8_t ei[2];
+                uint32_t i, since = 0u, steps = 0u, press = 0u, in = 0u;
+                fresh(1);
+                sl = brk_step_len_samples();
+                brk_snap(Q[k]);
+                brk_play(1);
+                render(buf, 1024u, 0, 0, 0);
+                brk_sync(1u << 20, 0.0f);
+                for (i = 0; i < 4u * sl && !in; i++) {
+                    brk_render(buf, 1u);
+                    if (brk_step_events(eo, ei, 2u)) {
+                        steps += press;
+                        since = 0u;
+                    } else
+                        since++;
+                    if (!press && i > sl + 8u && since == sl * ((k ? 38u : 88u) + p) / 100u) {   /* 88 .. 99 % into
+                                          * the 16th (the next one's start the next point), 38 .. 49 % (its half) */
+                        brk_key(12, 1);
+                        press = 1u;
+                    } else if (press) {
+                        brk_status(&st);
+                        if (st.key == 12) {
+                            in = 1u;
+                            if (k == 0u)
+                                late += steps != 1u || since > 1u;
+                            else {
+                                uint32_t d = steps ? sl : since > sl / 2u ? since - sl / 2u : sl / 2u - since;
+                                worst = d > worst ? d : worst;
+                            }
+                        }
+                    }
+                }
+                brk_key(12, 0);
+                keys += in;
+            }
+        CHECK(keys == 24u && late == 0u && worst <= 2u, "snap after 2^20 16ths: %u of 12 keys late, the half grid %u "
+              "samples off (%u keys)", late, worst, keys);
+    }
     brk_snap(1.0f);
 }
 

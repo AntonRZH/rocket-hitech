@@ -789,22 +789,30 @@ static void key_snapped(lane_t *k, const brk_break_t *b)
 static void key_snap(lane_t *k, const brk_break_t *b, int32_t s)
 {
     float sps = (float)(b->bars * BRK_STEPS_PER_BAR) / (float)b->nslices, snap = p_snap * sps * (p_bhalf ? 2.0f : p_bdbl ? 0.5f : 1.0f),
-          pos, target;                   /* (the break at half the tempo: its grid twice as wide, in 16ths) */
+          pos, target, gw;               /* (the break at half the tempo: its grid twice as wide, in 16ths) */
+    uint32_t base = 0u, w;
     k->pending = s;
     k->pending_wait = -1.0f;
     if (!steps_total || !step_in_len) {  /* not begun yet: the first step */
         k->pending_at = steps_total;
         return;
     }
+    gw = snap * (float)b->nslices;       /* (16 Dec 2026) the grid comes round every gw 16ths (SNAP x the break's 16ths:
+                                          * a whole number): counted from the last time it did, not from PLAY. As a
+                                          * float the count kept a 32nd of a 16th past 2^18 16ths (4.7 h at 230 BPM):
+                                          * a key in a 16th's last 3 % began a 16th late, a half grid's start was off */
+    w = (uint32_t)(gw + 0.5f);
+    if (w && brk_absf(gw - (float)w) < 0.001f)
+        base = (steps_total - 1u) / w * w;
     pos = (float)(p_bdbl ? 2u * step_in_len : step_in_len);   /* (DOUBLE: step_in_len half the 16th) */
-    pos = (float)(steps_total - 1u) + (pos - to_next) / pos;   /* in 16ths */
+    pos = (float)(steps_total - 1u - base) + (pos - to_next) / pos;   /* in 16ths, from base */
     if (snap <= 0.0f) {                  /* OFF: now */
         k->pending_wait = 0.0f;
         return;
     }
     target = snap * (float)((uint32_t)(pos / snap) + 1u);    /* the next grid point after now */
     if (snap >= 0.999f && target - (float)(uint32_t)(target + 0.001f) < 0.002f)
-        k->pending_at = (uint32_t)(target + 0.5f);   /* a whole step: on_step begins it */
+        k->pending_at = base + (uint32_t)(target + 0.5f);   /* a whole step: on_step begins it */
     else
         k->pending_wait = (target - pos) * step_len();
 }
