@@ -815,7 +815,12 @@ static void draw_global(const brk_status_t *st)
             continue;
         int in = plat_midi_ago((int)p, 0) < 300u, out = p != PORT_TRS && plat_midi_ago((int)p, 1) < 300u;
         cv_rect(x, 28, 44, 18, C_BLOCK);
-        cv_text(x + 4, 30, &FONT_T, PORT_NAME[p], in || out ? C_WHITE : C_DIM);
+        if (LB_CUT_METRO)                /* (the CUSTOM's page: framed, text_in, its letters 5 px from the box's
+                                          * top and bottom; cv_text 4 and 6 before. The public firmware draws
+                                          * draw_midi: this branch never runs there, its code as it was) */
+            text_in(x + 2, 28, 31, 18, PORT_NAME[p], in || out ? C_WHITE : C_DIM, 0, 1);
+        else
+            cv_text(x + 4, 30, &FONT_T, PORT_NAME[p], in || out ? C_WHITE : C_DIM);
         cv_rect(x + 34, 31, 4, 4, in ? C_HI : C_LINE);       /* in */
         cv_rect(x + 34, 38, 4, 4, out ? C_HI : C_LINE);      /* out */
     }
