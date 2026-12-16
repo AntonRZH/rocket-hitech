@@ -415,7 +415,7 @@ static int build_last_bar(void)          /* (the bar that ends in the drop, or t
     if (build_p < 0.0f)
         return 0;
     brk_status(&bs);
-    if (bs.pat_pos == 0xFFFFu)
+    if (bs.bar64 < 0)                    /* (none yet: pat_pos 0xFFFF is a loop's last 16th too, 16 Dec 2026) */
         return 0;
     pos = bs.pat_pos % lp;               /* (29 Nov 2026: the drop at the loop's end, its last bar this one) */
     return pos + 16u >= lp && (ui.drop_early || build_p * (float)build_len + (float)(lp - 1u - pos) >= (float)build_len);
@@ -427,13 +427,13 @@ static int loop_last_beat(void)          /* (2 Dec 2026, FLEXOR: "priorité au k
 {
     brk_status_t bs;
     brk_status(&bs);
-    return bs.pat_pos != 0xFFFFu && bs.pat_pos % loop_len16() + 4u >= loop_len16();
+    return bs.bar64 >= 0 && bs.pat_pos % loop_len16() + 4u >= loop_len16();
 }
 static int loop_last16(void)             /* (the break loop's last 16th: the drop on the next) */
 {
     brk_status_t bs;
     brk_status(&bs);
-    return bs.pat_pos != 0xFFFFu && bs.pat_pos % loop_len16() == loop_len16() - 1u;
+    return bs.bar64 >= 0 && bs.pat_pos % loop_len16() == loop_len16() - 1u;
 }
 /* (29 Nov 2026, FLEXOR: "la même chose avec le kick ... pendant le drop ... je navigue dans les kicks ... de manière
  * prioritaire, pour choisir un kick pour un drop. Si ... le drop a déjà un kick d'assigné, ça annule l'assignation ...
@@ -4046,14 +4046,14 @@ void app_frame(void)
     chain_stop_poll(st.playing);         /* (stopped mid-chain: back to its first place) */
     chain_poll();                        /* (8 Dec 2026: SONG › CHAIN, its next pattern at the end of this one: once a
                                           * step, the pattern just come in still on that last step) */
-    if (pat_next < 0 && ch_next >= 0 && st.playing && st.pat_pos != 0xFFFFu && st.play_pos != ch_at &&
+    if (pat_next < 0 && ch_next >= 0 && st.playing && st.bar64 >= 0 && st.play_pos != ch_at &&
         ((uint32_t)st.pat_pos + 1u) % pat_full16() == 0u && !grp_blocked((uint32_t)ch_next)) {
         ch_at = st.play_pos;
         pat_next = (int8_t)ch_next;
         pat_next_full = 1u;
         ch_adv = 2u;                     /* (asked by the chain: its place moves on as it comes in, the same pattern too) */
     }
-    if (pat_next >= 0 && (!st.playing || (pat_next_full ? st.pat_pos != 0xFFFFu &&   /* (2 Dec 2026: picked by hand,
+    if (pat_next >= 0 && (!st.playing || (pat_next_full ? st.bar64 >= 0 &&   /* (2 Dec 2026: picked by hand,
                                           * at the end of the pattern playing's longest lane) */
                                                           ((uint32_t)st.pat_pos + 1u) % pat_full16() == 0u
                                           : st.step >= 0 && (uint32_t)st.step + 1u >= pat_len()))) {
@@ -5896,6 +5896,12 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         app_splash();
         return 1;
     }
+    if (!strcmp(cmd, "steps")) {         /* steps N: playing, the engine's count jumped on to N 16ths since PLAY (as a
+                                          * clock far off does, brk_sync), the pattern begun at PLAY: a long set's late
+                                          * 16ths in seconds (16 Dec 2026: the 65,536th, its count's 17th bit) */
+        brk_sync((uint32_t)atoi(a), 0.0f);
+        return 1;
+    }
     if (!strcmp(cmd, "layout_0961")) {   /* layout_0961: the black keys as FLEXOR LAYOUT was 0.9.61-0.9.77 (R8 R16 R32 ARP
                                           * ARP(RISE) TRI X4 X2 SUB DST KIL, no SEL layer, REC records), as CUSTOM: the
                                           * scenarios written on it */
@@ -6159,8 +6165,8 @@ int app_expect(const char *what, int *got)
                                     "lane_hat", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
                                     "ovl_on", "ovl_last", "ovl_latch", "roll_pitch_x10", "demo", "fx_page",
                                     "mb_solo", "mb_thr_low", "mb_slot2_thr_low", "trk_on", "trk_pos", "fx_p1", "kfx_fa", "kfx", "knotes", "comp", "knfn", "half_on", "intensity", "kpage", "t_type", "t_screech", "drop_style", "selk1", "selk3_fn", "khits", "trk_cur", "trk_it", "fx_type", "mb_kick", "mb_pre", "fill", "kbass1", "accel", "trk_from", "arp_fx", "arp_amt", "arp_more", "arp_thru", "ovl_rate", "kpreset", "aud_d", "kslot", "dirty", "brk_lvl", "kick_vol", "sfx_on", "sel_lock", "kick_dj", "csub", "kmorph", "kmorph_to", "ktune", "pbig", "playing", "kbar1", "kbar2", "kbar3", "selk1_fn", "selk4_fn", "kdrop", "ter_off", "terror", "mpage", "pgrp", "grp_dirty", "piano", "pcur", "hvn1", "hvn2", "hvn3", "minst", "mel_vol", "einst", "kpre", "kl_mode", "kl_note", "kl_src", "kl_end", "ab", "kview", "ksect", "wstyle", "kfocus", "rst_cool", "tut", "ezoom", "kv_ms", "beat", "lane_mask", "swing", "drop_bars", "ppre", "pfx", "pdirt", "proom", "lane_steps", "fx_scene", "keasy", "subdrv", "seq_brk", "brkview", "bk_pre", "bk_fn", "bk_key", "frz_len", "opage", "auto_save", "bhalf", "wiped", "skin", "bstut", "bgapm", "pads", "padlat", "fthru", "key", "key_n", "klen0", "rdiv0", "n_user", "n_breaks", "brk_dj", "rthru", "drv_off", "sub_off", "tok", "gate", "arp_bits", "bk_arpfx", "kit", "psmp", "kx2on", "selk", "swcat", "swval", "swfx", "building", "wslayer", "klen15", "kdec15", "broll", "stut", "fxwet", "tempo10", "kitsel", "kit0kick", "vthru", "dafter",
-                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland"};
-    int v[372];
+                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn"};
+    int v[373];
     uint32_t i;
     v[0] = ui.page;
     v[1] = ui.gpage;
@@ -6618,6 +6624,7 @@ int app_expect(const char *what, int *got)
     }
     v[370] = drop_chp;                   /* (15 Dec 2026: the chain's place as the last drop came, + 1; 0 none) */
     v[371] = ch_drow + 1;                /* (the place a chain's drop is on its way to, + 1) */
+    v[372] = (int)brk_play_n();          /* (16 Dec 2026: the 16ths since PLAY, all 32 bits; -1 none yet) */
     v[341] = (int)xb_skips;              /* (the first kicks after KIL CROSS left whole) */
     v[340] = (int)dspare();              /* (D SPARE: 0 OFF, 1 SNARE, 2 HAT, 3 SN+HAT, 4 RAISED) */
     v[329] = set2.bc[2];                 /* (5 Dec 2026: SHRED's EVERY, 7 OFF) */

@@ -1521,7 +1521,7 @@ static void poly_preset_turn(int32_t d)  /* PRESETS: BP1-BP16, then the presets 
 }
 static void poly_frame(const brk_status_t *st)   /* (main.c each frame: the pattern asked in on the bar's last 16th) */
 {
-    int last = st->playing && st->pat_pos != 0xFFFFu && (bt_bpos(st->pat_pos) & 15u) == 15u;
+    int last = st->playing && st->bar64 >= 0 && (bt_bpos(st->pat_pos) & 15u) == 15u;
     bch_nrow = bch_run >= 0 ? (int8_t)chain_after(kfxm.bchn, (uint32_t)bch_run, (uint32_t)bch_pos) : (int8_t)-1;
     if (bch_run < 0)
         bch_arm = 0u;

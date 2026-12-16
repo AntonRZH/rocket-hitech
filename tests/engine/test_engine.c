@@ -1401,6 +1401,33 @@ static void test_clock(void)
         CHECK(seen > 50u && lo + 2u >= sl && hi <= sl + 2u, "clock in after 2^20 16ths: the steps %u .. %u samples (%u)",
               lo, hi, sl);
     }
+    /* (16 Dec 2026) the 65,536th 16th of a pattern (71 min at 230 BPM, a loop's last): pat_pos and play_pos read
+     * 0xFFFF there, as before anything began, so the app tells them apart by bar64; brk_play_n keeps the count's 32 bits
+     * (the clock adopted from it, not from play_pos's 16) */
+    {
+        uint32_t seen_ff = 0u, ok_ff = 0u, ok_n = 0u, n_st = 0u;
+        brk_status_t st;
+        fresh(1);
+        render(buf, 256u, 0, 0, 0);
+        brk_status(&st);
+        CHECK(st.bar64 < 0 && st.pat_pos == 0xFFFFu && brk_play_n() == 0xFFFFFFFFu, "stopped: none yet (bar64 %d, "
+              "play_n %u)", st.bar64, brk_play_n());
+        brk_play(1);
+        render(buf, 1024u, 0, 0, 0);
+        brk_sync(65536u - 20u, 0.0f);   /* far off: the next 16th 65,517 */
+        for (t = 0; t < 40u * brk_step_len_samples(); t += 256u) {
+            brk_render(buf, 256u);
+            brk_status(&st);
+            n_st++;
+            ok_n += (uint16_t)brk_play_n() == st.play_pos && brk_play_n() >= 65517u - 1u;
+            if (st.pat_pos == 0xFFFFu) {
+                seen_ff++;
+                ok_ff += st.bar64 == 63 && brk_play_n() == 65535u;
+            }
+        }
+        CHECK(seen_ff > 0u && ok_ff == seen_ff && ok_n == n_st, "the 65,536th 16th: %u reads of 0xFFFF, %u with bar64 63 "
+              "and play_n 65535; play_n as play_pos %u of %u", seen_ff, ok_ff, ok_n, n_st);
+    }
 }
 
 /* pitch, KEEP LENGTH: a 1 kHz tone pitched +12 plays at 2 kHz, but the voice runs at its own speed */

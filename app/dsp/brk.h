@@ -155,7 +155,8 @@ typedef struct {
     int8_t bar16;                        /* the step's place in the bar, 0..15, -1 none yet */
     int8_t bar64;                        /* its place in four bars, 0..63 (as brk_step_events), -1 none yet */
     uint16_t pat_pos, play_pos;          /* (0.9.86, the app's MOTION: the steps since the pattern began, since PLAY;
-                                          * 0xFFFF none yet; their low bits as bar64's, never drifting) */
+                                          * 0xFFFF none yet; their low bits as bar64's, never drifting. 0xFFFF is a
+                                          * place too, the 65,536th 16th's (a loop's last): bar64 < 0 says none yet) */
     int8_t half;                         /* (the split's half alone, out since 0.9.73: -1) */
     int32_t layer;                       /* the layer's key looping (its slice), -1 none (PRD S-032) */
     float layer_lo, layer_w, layer_phase;   /* its window and how far into this repeat, as the key's */
@@ -322,6 +323,8 @@ uint32_t brk_hit_events(uint16_t *off, uint8_t *role, uint32_t max);
  * (brk_fx.h) */
 void brk_render(float *out, uint32_t n);
 void brk_status(brk_status_t *st);
+uint32_t brk_play_n(void);              /* (16 Dec 2026) the steps since PLAY, all 32 bits (brk_status's play_pos is their
+                                         * low 16: it comes round after 65,536 16ths, 71 min at 230 BPM); ~0u none yet */
 uint32_t brk_renders(void);              /* renders so far: two more since brk_set_break(0) = the old break let go */
 
 /* the host tests' view */

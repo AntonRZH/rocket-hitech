@@ -2319,6 +2319,7 @@ BRK_COLD void brk_randomize(void)
 }
 
 void brk_status(brk_status_t *st) { *st = status; }
+uint32_t brk_play_n(void) { return steps_total ? steps_total - 1u : 0xFFFFFFFFu; }
 uint32_t brk_renders(void) { return n_renders; }
 
 uint32_t brk_clock_ticks(uint16_t *off, uint32_t max)

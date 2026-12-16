@@ -4495,9 +4495,13 @@ void app_loop(void)
                     brk_play(0);
                     brk_play(1);
                     muted = 0u;
-                } else if (bs.playing && bs.play_pos != 0xFFFFu) {   /* already playing (FOLLOW turned on, the cable
+                } else if (bs.playing && bs.bar64 >= 0) {   /* already playing (FOLLOW turned on, the cable
                                           * plugged in): the ticks from where the loop is, nothing restarted */
-                    ext.n = (uint32_t)bs.play_pos * clk_tp() + (uint32_t)(bs.phase * (float)clk_tp() + 0.5f);   /* (3 Dec 2026:
+                    uint32_t pn = brk_play_n();   /* (16 Dec 2026: the count's 32 bits, play_pos its low 16: after 65,536
+                                          * 16ths the clock's count fell back by 65,536 and the loop jumped with it,
+                                          * BRK SEQ's odd lanes off their step; as bs has it, a render since or not) */
+                    pn -= (uint16_t)((uint16_t)pn - bs.play_pos);
+                    ext.n = pn * clk_tp() + (uint32_t)(bs.phase * (float)clk_tp() + 0.5f);   /* (3 Dec 2026:
                                           * where in its 16th, not its middle) */
                     ext.run = 1u;
                 }

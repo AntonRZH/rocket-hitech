@@ -542,7 +542,7 @@ static int chain_land(uint32_t need, uint16_t *at)   /* need: the build's 16ths 
     uint32_t n, k, b, full;
     int brk = chain_brk();
     brk_status(&bs);
-    if (ui.trk_on || ch_pend >= 0 || bch_pend >= 0 || bs.pat_pos == 0xFFFFu || (n = chain_rows(rows, &o)) == 0u ||
+    if (ui.trk_on || ch_pend >= 0 || bch_pend >= 0 || bs.bar64 < 0 || (n = chain_rows(rows, &o)) == 0u ||
         o < 0 || (brk && n != 4u && n != 8u))   /* (BRK CHAIN any length: a drop on its places with 4 or 8 only) */
         return -1;
     if (brk) {                           /* (its place's bars, in the tempo's 16ths: BREAK TIME's bar) */
@@ -2579,7 +2579,7 @@ static void mo_rec(uint32_t kn)          /* SEL + K(kn + 1) turned: written, REC
     uint32_t m, j;
     int32_t p;
     brk_status(&st);
-    if (!mo_arm || !st.playing || st.pat_pos == 0xFFFFu)
+    if (!mo_arm || !st.playing || st.bar64 < 0)
         return;
     if (!mo_of()) {                      /* (none yet: the first motion no pattern uses and empty, or M1) */
         for (m = 1u; m <= MO_N; m++) {

@@ -1,0 +1,57 @@
+# LOAF BREAKER (16 Dec 2026): a long set. The engine hands the app its count of 16ths in 16 bits (pat_pos, play_pos),
+# 0xFFFF before anything began: the 65,536th 16th of one pattern (71 min at 230 BPM, 96 at 170), a loop's last, read
+# as that, and its checks were skipped (a pattern, a drop's kick, BRK SEQ's pattern asked for the bar's end waited a
+# bar more); and FOLLOW turned on past 65,536 16ths took the clock's count from those 16 bits: the loop jumped back
+# with it. `steps N` jumps the count on (as a clock far off does); pposn the count's 32 bits.
+#   app/build/host/loaf-breaker_host tests/scenarios/longplay.txt app/build/scenarios
+wait 4200
+tap HOME
+wait 150
+tap HOME
+wait 150
+tap HOME
+wait 150
+tap HOME
+wait 150
+tap HOME
+wait 150
+tap HOME
+wait 150
+tap HOME
+wait 300
+expect chpg 3
+tap PLAY
+wait 600
+expect playing 1
+expect ppat 0
+# BRK SEQ's pattern asked for the bar's end: the next 16th 65,521, the bar's last 65,535 1.2 s on, the next 65,551
+# 2.6 s on (170 BPM): in at the first
+steps 65520
+wait 100
+expect pposn >65519
+expect pposn <65525
+turn PRESET 2 10
+wait 200
+expect ppat 0
+wait 1200
+expect pposn >65536
+expect pposn <65550
+expect ppat 2
+# FOLLOW turned on, playing, 200,000 16ths in (no Start): the clock's count from the loop's 32 bits, no jump back
+steps 200000
+wait 300
+tap HOME
+wait 300
+tap GLO
+wait 300
+turn K1 1 10
+wait 200
+expect clkin 1
+clock 96 15
+wait 100
+expect extrun 1
+expect playing 1
+expect pposn >200000
+expect pposn <200100
+expect clkerr >-500
+expect clkerr <500
