@@ -1894,6 +1894,13 @@ void brk_render(float *out, uint32_t n)
     status.tape = tape;
     status.gate = gate_amp;
     status.phase = step_in_len ? brk_clampf(step_age / (float)step_in_len, 0.0f, 1.0f) : 0.0f;
+    if (p_bhalf || p_bdbl) {             /* (16 Dec 2026) the tempo's 16th: to_next is what is left of it, its length
+                                          * the loop's (swing); NORMAL's step is the 16th, phase itself (no RAM spare
+                                          * for a count of its own) */
+        float l16 = 2.0f * sl * (((steps_total - 1u - pat_org) & 1u) ? 1.0f - sw : sw);
+        status.phase16 = l16 > 0.0f ? brk_clampf(1.0f - to_next / l16, 0.0f, 1.0f) : 0.0f;
+    } else
+        status.phase16 = status.phase;
     status.key = K0->slice;
     status.key_lo = K0->lo;
     status.key_w = K0->w;

@@ -2659,7 +2659,7 @@ static void leds(void)
             ph = dt >= 400u ? 0.99f : (float)dt * (1.0f / 400.0f);
             idx = kick_n;
         } else {
-            float p = (float)(st.bar64 < 0 ? 0 : st.bar64) + st.phase, per = (float)PER[rate];
+            float p = (float)(st.bar64 < 0 ? 0 : st.bar64) + st.phase16, per = (float)PER[rate];
             idx = (uint32_t)(p / per);
             ph = (p - (float)idx * per) / per;
         }

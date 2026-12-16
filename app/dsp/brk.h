@@ -161,6 +161,9 @@ typedef struct {
     int32_t layer;                       /* the layer's key looping (its slice), -1 none (PRD S-032) */
     float layer_lo, layer_w, layer_phase;   /* its window and how far into this repeat, as the key's */
     float layer_pos;                     /* its playhead in the break's samples, -1 quiet */
+    float phase16;                       /* (16 Dec 2026) how far into the tempo's 16th, 0..1: bar16's, bar64's, pat_pos's
+                                          * (phase is the break's step's: two 16ths in HALF, half of one in DOUBLE;
+                                          * NORMAL the same number) */
 } brk_status_t;
 
 void brk_init(void);

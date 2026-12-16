@@ -508,8 +508,10 @@ static void midi_drum(uint32_t d)        /* a drum note (DR_*): the hit now, and
     if (ui.rec && playing_now()) {
         brk_status_t st;
         uint32_t k, b;
-        brk_status(&st);                 /* (into its bar playing) */
-        k = ((uint32_t)(st.bar64 < 0 ? 0 : st.bar64) + (st.phase > 0.5f ? 1u : 0u)) % 64u;
+        brk_status(&st);                 /* (into its bar playing, the nearest of the tempo's 16ths: 16 Dec 2026, the
+                                          * break's step's phase put every hit on an even 16th in HALF, and a quarter
+                                          * of a 16th early or late in DOUBLE) */
+        k = ((uint32_t)(st.bar64 < 0 ? 0 : st.bar64) + (st.phase16 > 0.5f ? 1u : 0u)) % 64u;
         b = (k >> 4) % drum_bars(pat_now(), d);
         drum_bar_set(pat_now(), d, b, drum_bar(pat_now(), d, b) | 1u << (k & 15u));
         pat_lanes_out();
@@ -525,7 +527,7 @@ static void midi_ohat(void)             /* (0.9.97: MIDI 46, the hat open: the h
         brk_status_t st;
         uint32_t k, b;
         brk_status(&st);
-        k = ((uint32_t)(st.bar64 < 0 ? 0 : st.bar64) + (st.phase > 0.5f ? 1u : 0u)) % 64u;
+        k = ((uint32_t)(st.bar64 < 0 ? 0 : st.bar64) + (st.phase16 > 0.5f ? 1u : 0u)) % 64u;
         b = (k >> 4) % drum_bars(pat_now(), DR_HAT);
         drum_bar_set(pat_now(), DR_HAT, b, drum_bar(pat_now(), DR_HAT, b) | 1u << (k & 15u));
         hat_open_set(set.pattern, b * 16u + (k & 15u), 1);

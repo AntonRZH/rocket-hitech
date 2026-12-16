@@ -4515,7 +4515,7 @@ void app_loop(void)
                                           * 16ths the clock's count fell back by 65,536 and the loop jumped with it,
                                           * BRK SEQ's odd lanes off their step; as bs has it, a render since or not) */
                     pn -= (uint16_t)((uint16_t)pn - bs.play_pos);
-                    ext.n = pn * clk_tp() + (uint32_t)(bs.phase * (float)clk_tp() + 0.5f);   /* (3 Dec 2026:
+                    ext.n = pn * clk_tp() + (uint32_t)(bs.phase16 * (float)clk_tp() + 0.5f);   /* (3 Dec 2026:
                                           * where in its 16th, not its middle) */
                     ext.run = 1u;
                 }
@@ -4783,7 +4783,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             kbrk_g = kg;
             kcut = -1;                   /* (the next block: where its bar ends, if it does) */
             if (kbrk_hold && mode == KB_BAR && !kdone && st.playing && st.bar16 == 15) {
-                float rem = (1.0f - st.phase) * sp16;
+                float rem = (1.0f - st.phase16) * sp16;   /* (the tempo's 16th, as bar16's) */
                 if (rem < (float)APP_BLOCK)
                     kcut = (int32_t)rem;
             }
@@ -5293,7 +5293,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             static float beat;
             float spb = (float)BRK_SR * 600.0f / (float)(set.tempo_x10 ? set.tempo_x10 : 1700u);
             if (st.playing)
-                beat = (float)(st.bar % 64u) * 4.0f + ((float)(st.bar16 < 0 ? 0 : st.bar16) + st.phase) * 0.25f;
+                beat = (float)(st.bar % 64u) * 4.0f + ((float)(st.bar16 < 0 ? 0 : st.bar16) + st.phase16) * 0.25f;   /* (16 Dec
+                                          * 2026: the tempo's 16th's phase, as bar16's: the break's step's ran the ARP's
+                                          * grid at half speed with a jump each two 16ths in HALF, twice as fast and back
+                                          * each 16th in DOUBLE: CHOP, GATE, DUCK, PAN off the beat, DUCK and PAN clicking) */
             if (kick_dry) {              /* (0.9.50: the break's effects on the break and the drums, the kick's on the
                                           * kick alone, the kick joining, then the THRU ones on the whole mix) */
                 ovl_process(l, r, m, beat, spb, mb);
