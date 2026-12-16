@@ -1785,7 +1785,7 @@ static void draw_drums(const brk_status_t *st)
         }
     }
     cv_begin(240, 52, C_BLACK);
-    for (i = 0; i < NDRUMS; i++) {
+    for (i = 0; i < NDR_UI; i++) {       /* (the CUSTOM: the KICK's box alone, as its pictures above) */
         int32_t x = 1 + (int32_t)i * 48;
         int sel = i == ui.einst, hit = (st->playing && st->bar64 >= 0 &&
             (drum_now[i][st->bar64 >> 4 & 3] >> (st->bar64 & 15) & 1u)) ||

@@ -786,7 +786,8 @@ static void rec_toggle(void)
 
 static int drum_hear_key(uint32_t i)    /* (white key i plays a drum to hear it: the KICK menu, the drums' pages, stopped) */
 {
-    return i < NDRUMS && (ui.page == PG_KICK || KEQ_PG || IS_KFX() || IS_PERC) && !playing_now();
+    return i < NDR_UI && (ui.page == PG_KICK || KEQ_PG || IS_KFX() || IS_PERC) && !playing_now();   /* (NDR_UI: the
+                                          * CUSTOM has no snare, hat or clap: its keys 2-4 play slices) */
 }
 static int bk_knobs_held(void)           /* (0.9.57, FLEXOR: a black key held whose effect has knobs: they win over
                                           * SEL + K1-K4, on the foot and on the knobs) */
