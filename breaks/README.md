@@ -2,10 +2,9 @@
 
 The source of the breaks built into LOAF BREAKER, and which of them go in: [`breaks.txt`](breaks.txt) lists every WAV here
 with its tempo, its bars and a name, and marks with `*` the ones in the firmware; ALGORITHM steps through them by
-tempo, slowest first (the slowest is the break at power-on). All paths are relative to this folder. The firmware has
-seven: AMEN10 135, AMEN20 164, UPDOWN 165, AMEN19 172, AMEN14 175 (five of Cyberworm's Amens, from `cw/` and
-`huge/`), FOCUZ 175 and DETEST 175 (from `flexor/`; FLEXOR's Break Lab 4, 0.9.93; SATAN 200 to the library in 0.9.95); every other line is in
-the site's library.
+tempo, slowest first (the slowest is the break at power-on). All paths are relative to this folder. The firmware has five: AMEN10 135, UPDOWN 165, AMEN19 172, AMEN14 175 (four of Cyberworm's Amens, from `cw/` and
+`huge/`) and FOCUZ 175 (from `flexor/`); every line is in the site's library: 134 breaks, 64 of `flexor/`, 60 of
+`cw/` and `huge/`, 10 classics. The VST plays all of them.
 
 ## classics/: the records
 
@@ -32,15 +31,15 @@ owner chose to publish them; anyone building on this should make their own call.
 
 ## flexor/: FLEXOR's breaks
 
-Breaks FLEXOR picked (14 Nov 2026), sampled from artists' records: not royalty free, their rights with the artists
+64 breaks FLEXOR picked (since 14 Nov 2026), sampled from hardcore, terror and speedcore records: not royalty free, their rights with the artists
 and labels, published by FLEXOR's choice. Their list, the records they come from and how to add one:
 [`flexor/README.md`](flexor/README.md).
 
 ## cw/, huge/: Cyberworm's Amens
 
 60 Amen loops by Dmitriy "Cyberworm" Vasilyev (rhythm-lab.com), who offers them royalty free (`huge/info.txt`): 20 in
-`cw/` (tempo in the name), 40 from the "Huge Amen Break Loops Collection" in `huge/`. 16-bit 44.1 kHz WAV. Five of
-the firmware's eight are theirs (0.9.93): AMEN10, AMEN20, AMEN19 and AMEN14 from `cw/`, UPDOWN from `huge/`.
+`cw/` (tempo in the name), 40 from the "Huge Amen Break Loops Collection" in `huge/`. 16-bit 44.1 kHz WAV. Four of
+the firmware's five are theirs: AMEN10, AMEN19 and AMEN14 from `cw/`, UPDOWN from `huge/`.
 
 ## How the bank is made
 

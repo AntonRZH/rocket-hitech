@@ -808,7 +808,7 @@ function welcome(root) {                     /* (0.9.87, FLEXOR: "le studio c'es
     <div class="win"><span class="tag">Recommended</span><h2>VST <small>YOUR COMPUTER WORKS</small></h2>
       <ul><li><b>The whole LOAF BREAKER firmware on your PC</b>, in your DAW (Ableton, FL Studio…) or on its own.</li>
       <li><b>A real sequencer and arranger</b>, every setting of a page at once, EQ curves you drag, the kick drawn big.</li>
-      <li><b>128 breaks</b> in full quality, no wait, no cable in the way.</li>
+      <li><b>134 breaks</b> in full quality, no wait, no cable in the way.</li>
       <li>Still made for the FM-1: <b>send your work to the machine</b>, or play the VST with it as a controller.</li></ul>
       <a class="go" href="../vst/">Get the VST</a></div>
   </div>
