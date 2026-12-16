@@ -2540,3 +2540,310 @@ midi USB F8 00 00
 wait 12
 expect clkerr >-500
 expect clkerr <500
+# (16 Dec 2026) a MIDI Stop between the PLAY and the tick it waits for: the Stop wins, the ticks after it (a master
+# whose clock runs while stopped) start nothing; PLAY again, it starts on the next tick as before
+midi USB FC 00 00
+wait 50
+expect playing 0
+expect extrun 0
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+tap PLAY
+expect playing 0
+midi USB FC 00 00
+wait 2
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+expect playing 0
+expect extrun 0
+tap PLAY
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+expect playing 1
+expect extrun 1
+# a MIDI Start answering a PLAY that waited (the clock stopped a moment before): it plays from the Start; the PLAY
+# must not stay pending: at the clock's next pause its ticks are taken from where the loop is, not bar 1 again
+midi USB FC 00 00
+wait 100
+expect playing 0
+tap PLAY
+wait 50
+expect playing 0
+midi USB FA 00 00
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+expect playing 1
+wait 2500
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+midi USB F8 00 00
+wait 14
+expect playing 1
+expect extrun 1
+expect pposn >20
+tap PLAY
+wait 100
