@@ -1414,7 +1414,7 @@ Bluetooth.
 
 ### Your own breaks
 
-The **Breaks** page holds the library (over ninety breaks, each made as the built-in ones: two bars, levelled, sixteen
+The **Breaks** page holds the library (134 breaks, 64 of them FLEXOR's own, each made as the built-in ones: two bars, levelled, sixteen
 slices on an even grid) and makes a break of any drum loop you drop on it. Your list is sent to the FM-1 (stopped):
 232 KB of room, five to seven breaks, after the built-in ones on ALGORITHM. **The order on ALGORITHM**: every break on
 the FM-1 as tiles, dragged into the order you want for a set (or By tempo, As built), saved on the FM-1. Your breaks
@@ -1443,7 +1443,7 @@ MIDI.
 Two plugins for Ableton, FL Studio and other DAWs, both free:
 
 - **The LOAF BREAKER VST** is the FM-1's own firmware in your DAW: it works and sounds exactly like the FM-1, with a big
-  screen for every page, 98 breaks, a song arranger. Kicks, patterns and tracks go to the FM-1 and back.
+  screen for every page, all 134 breaks, a song arranger. Kicks, patterns and tracks go to the FM-1 and back.
 - **VST-X** is LOAF BREAKER's kicks, breaks and drums made again for the studio: no aliasing, everything with the
   mouse. It doesn't exchange work with the FM-1.
 
