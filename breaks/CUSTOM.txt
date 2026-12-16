@@ -5,11 +5,11 @@
 # The commit on perso/custom-black: python3 tools/custom_commit.py BLACK SPLASH SFX VINYL
 # 15 Dec 2026, his CUSTOM breaks page (store custom/breaks): seven, and seven more in memory (breaks/CUSTOM_MEM.txt).
 # 16 Dec 2026, his CUSTOM breaks page (store custom/breaks, BLACK): eight.
-flexor/the_silence_something_hardcore_extended_break_7.wav
-flexor/dios_bass_pressure.wav
-flexor/poley_tight_facecracker.wav
-flexor/bsa_clubwalker_intro.wav
-flexor/dngn_drgns_focuz_dngn_drgns_remix_break_2.wav
+flexor/dolphin_bangphase.wav
+flexor/the_outside_agency_like_a_fire.wav
+flexor/tripped_krtm_fcking_zutsu.wav
+flexor/dngn_drgns_focuz_dngn_drgns_remix.wav
+flexor/detest_tripped_hardcore_to_the_penis_vocal.wav
+flexor/dj_hidden_the_nightmare_connector_vip_outro_break.wav
 flexor/the_outside_agency_enlightened_species_break_2.wav
 flexor/dolphin_the_polychronicon_vip.wav
-flexor/deathmachine_dred.wav
