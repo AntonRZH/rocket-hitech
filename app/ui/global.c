@@ -734,7 +734,9 @@ static void draw_global(const brk_status_t *st)
         return;
     }
     cv_blit(0, 44);
-    if (ui.gpage) {                      /* the pitch: what the mode does, the pitch now */
+    if (ui.gpage || !LB_CUT_METRO) {     /* the pitch: what the mode does, the pitch now (!LB_CUT_METRO: the public
+                                          * firmware never gets past it, draw_midi drew gpage 0 above; said so, the
+                                          * compiler drops the CUSTOM's text MIDI page below from it) */
         cv_begin(240, 52, C_BLACK);
         cv_text(6, 2, &FONT_T, "PITCH", C_GRAY);
         cv_text(96, 2, &FONT_T, pitch_keeps() ? "KEEP LENGTH" : "SPEED", C_HI);
