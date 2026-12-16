@@ -4711,15 +4711,19 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * the drop still on its place, in its time (it came a half chain late, on the old
                                           * count) */
             static uint16_t lp_play = 0xFFFFu, lp_pat = 0xFFFFu;
+            static uint8_t lp_rs;
             if (st.play_pos != 0xFFFFu) {
-                if (ch_dm && lp_play != 0xFFFFu && lp_pat != 0xFFFFu &&
-                    (uint16_t)(st.play_pos - lp_play) >= 0x8000u) {   /* (the count gone back: a restart, not its wrap) */
+                if (ch_dm && st.resets != lp_rs && lp_play != 0xFFFFu && lp_pat != 0xFFFFu) {   /* (a restart: the
+                                          * engine's count of them; not the count gone back alone, which the outside
+                                          * clock's far-off fix does too, a few 16ths back where the loop is: taken for
+                                          * a restart, that chain drop never came, its build rolling on) */
                     uint32_t bh = set.bkeys.bk[BK_BHALF], bar = bh & 1u ? (bh & 2u ? 16u : 32u) : (bh & 3u) == 2u ? 8u : 16u;
                     ch_dt = (uint16_t)(ch_dt - (uint32_t)lp_play +
                                        (ch_drow >= 8 ? (uint32_t)lp_pat % bar : (uint32_t)lp_pat));
                 }
                 lp_play = st.play_pos;
                 lp_pat = st.pat_pos;
+                lp_rs = st.resets;
             }
         }
         {                                /* the MIXER's BREAK fader (eased: no zipper), on the break and its throws */

@@ -1914,6 +1914,7 @@ void brk_render(float *out, uint32_t n)
                          ? brk_clampf(1.0f - K1->left / (K1->steps * bsl), 0.0f, 1.0f) : 0.0f;
     status.layer_pos = lv[lcur].active ? lv[lcur].pos : -1.0f;
     status.half = -1;
+    status.resets = (uint8_t)reset_seen;
     status.key_rev = (uint8_t)(v[cur].dir < 0.0f);
     status.bar16 = steps_total ? (int8_t)((steps_total - pat_org - 1u) & 15u) : (int8_t)-1;
     status.bar64 = steps_total ? (int8_t)((steps_total - pat_org - 1u) & 63u) : (int8_t)-1;

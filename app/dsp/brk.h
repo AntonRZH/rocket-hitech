@@ -158,6 +158,9 @@ typedef struct {
                                           * 0xFFFF none yet; their low bits as bar64's, never drifting. 0xFFFF is a
                                           * place too, the 65,536th 16th's (a loop's last): bar64 < 0 says none yet) */
     int8_t half;                         /* (the split's half alone, out since 0.9.73: -1) */
+    uint8_t resets;                      /* (16 Dec 2026) the restarts begun (brk_reset, PLAY), a count (its low byte):
+                                          * the count since PLAY back to 0, told from the outside clock's fix of it
+                                          * (brk_sync) a few 16ths back (in half's padding: the struct no larger) */
     int32_t layer;                       /* the layer's key looping (its slice), -1 none (PRD S-032) */
     float layer_lo, layer_w, layer_phase;   /* its window and how far into this repeat, as the key's */
     float layer_pos;                     /* its playhead in the break's samples, -1 quiet */

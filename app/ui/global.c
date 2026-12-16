@@ -1530,12 +1530,15 @@ static void poly_frame(const brk_status_t *st)   /* (main.c each frame: the patt
 {
     int last = st->playing && st->bar64 >= 0 && (bt_bpos(st->pat_pos) & 15u) == 15u;
     static uint16_t seen = 0xFFFFu;
-    if (st->play_pos != 0xFFFFu) {       /* (16 Dec 2026: a restart playing, HOME + PLAY or a MIDI Start: the count gone
-                                          * back; the bar's end where it was counted (the first bar's, 15) counted again,
-                                          * not taken for the same one: a BRK CHAIN's place, and its drop, a bar late) */
-        if (seen != 0xFFFFu && (uint16_t)(st->play_pos - seen) >= 0x8000u)
+    if (st->play_pos != 0xFFFFu) {       /* (16 Dec 2026: a restart playing, HOME + PLAY or a MIDI Start, or PLAY again:
+                                          * the count back to 0; the bar's end where it was counted (the first bar's, 15)
+                                          * counted again, not taken for the same one: a BRK CHAIN's place, and its drop,
+                                          * a bar late. The engine's count of restarts, not the count gone back: the
+                                          * outside clock's far-off fix puts it a few 16ths back, a bar's end replayed
+                                          * then never counted twice) */
+        if (st->resets != seen)
             bch_at = (uint16_t)(st->play_pos - 3u);
-        seen = st->play_pos;
+        seen = st->resets;
     }
     bch_nrow = bch_run >= 0 ? (int8_t)chain_after(kfxm.bchn, (uint32_t)bch_run, (uint32_t)bch_pos) : (int8_t)-1;
     if (bch_run < 0)

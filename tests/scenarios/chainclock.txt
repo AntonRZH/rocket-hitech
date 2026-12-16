@@ -1,0 +1,965 @@
+# (16 Dec 2026, a sweep) A pattern chain's drop on an outside clock: C1 = P1-P4 played on FOLLOW X2 (ticks at 85
+# BPM, the FM-1 at 170), the drop asked on place 3 (lands on place 1); in its build the ticks stop 260 ms, so the loop
+# runs ahead of them and the clock's far-off fix (dsp brk.c brk_sync, 3.4 16ths off) puts the count since PLAY a few
+# 16ths back. That is no restart: the drop must still come with place 1 (app.c took any count gone back for HOME +
+# PLAY and moved the drop's step half a chain away: the build rolled on, no drop). The engine counts its restarts
+# (brk_status_t resets).
+#   app/build/host/loaf-breaker_host tests/scenarios/chainclock.txt app/build/scenarios
+wait 4200
+tap GLO
+wait 300
+turn K1 2 10
+wait 200
+expect clkin 2
+tap HOME
+wait 300
+tap ENV
+wait 200
+turn SELECT 6 10
+wait 200
+expect tpage 8
+turn K3 1 10
+wait 100
+turn K2 1 10
+turn K3 2 10
+wait 100
+turn K2 1 10
+turn K3 3 10
+wait 100
+turn K2 1 10
+turn K3 4 10
+wait 200
+turn PRESET -8 10
+wait 200
+turn SELECT -4 10
+wait 200
+turn K1 -2 10
+wait 200
+tap HOME
+wait 300
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+tap PLAY
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+expect playing 1
+expect extrun 1
+expect chrun 0
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+expect pattern 2
+expect chpos 2
+press SEL
+tap ENV
+release SEL
+expect chland 1
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+# the ticks stop 260 ms in the build
+expect pattern 3
+expect building 1
+wait 260
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+expect clkerr >1500
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+expect chdrop 1
+expect pattern 0
+expect building 0
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+expect chdrop 1
+expect building 0
+tap PLAY
+wait 300

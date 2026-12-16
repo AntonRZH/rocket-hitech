@@ -1,0 +1,512 @@
+# (16 Dec 2026, a sweep) BRK CHAIN B1 = BP1-BP8 (two bars a place) on an outside clock (FOLLOW X2, ticks at 85 BPM,
+# the FM-1 at 170): the ticks stop 260 ms just before the first bar's end, the loop runs on past it, and the clock's
+# far-off fix (dsp brk.c brk_sync) puts it back a few 16ths, before that bar's end. The bar's end played again is the
+# same bar: place 2 after two bars as ever (global.c poly_frame took any count gone back for a restart and counted
+# that bar's end twice: place 2 a bar early). The engine counts its restarts (brk_status_t resets).
+#   app/build/host/loaf-breaker_host tests/scenarios/bchclock.txt app/build/scenarios
+wait 4200
+tap GLO
+wait 300
+turn K1 2 10
+wait 200
+expect clkin 2
+tap HOME
+wait 300
+tap ENV
+wait 200
+turn SELECT 7 10
+wait 200
+expect tpage 9
+turn K3 1 10
+wait 100
+turn K2 1 10
+turn K3 2 10
+wait 100
+turn K2 1 10
+turn K3 3 10
+wait 100
+turn K2 1 10
+turn K3 4 10
+turn K2 1 10
+turn K3 5 10
+turn K2 1 10
+turn K3 6 10
+turn K2 1 10
+turn K3 7 10
+turn K2 1 10
+turn K3 8 10
+wait 200
+turn SELECT -5 10
+wait 200
+expect tpage 2
+turn K1 -2 10
+wait 200
+tap HOME
+wait 150
+tap HOME
+wait 200
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+wait 300
+expect chpg 3
+turn PRESET -8 10
+wait 200
+expect bchrun 0
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+tap PLAY
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+expect playing 1
+expect extrun 1
+expect bchpos 0
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+# the ticks stop 260 ms before the first bar's end
+wait 260
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+expect clkerr >1500
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+expect bchpos 0
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+expect bchpos 1
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+expect bchpos 2
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+midi USB F8 00 00
+wait 30
+midi USB F8 00 00
+wait 29
+tap PLAY
+wait 300
