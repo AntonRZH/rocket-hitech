@@ -2014,7 +2014,9 @@ static void input(void)
                                           * (midi_drum, as MIDI notes 36 38 42 39); any page, SEL BLACK and REC too */
         uint32_t d;
         for (d = 0; d < NDRUMS; d++)
-            if (kdn & PAD_BIT(BKF_KCK + d)) {
+            if (kdn & PAD_BIT(BKF_KCK + d) && d < NDR_UI) {   /* (the CUSTOM: KCK alone, a public save's SNR HAT
+                                          * CLP keys silent there, no name said; tested here, not as the loop's
+                                          * bound: that one unrolled the loop, 462 B more) */
                 midi_drum(d);
                 app_say(DRUM_NAME[d], ui.rec && playing_now() ? "REC" : "");
                 ui.aud_t = now;
