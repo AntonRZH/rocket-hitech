@@ -743,7 +743,7 @@ static float kpx_norm(int i)
     return i == 0 ? (float)x->xo / (float)KICK_XO_N : i == 1 ? (float)(x->sg + 50) * 0.01f
            : i == 2 ? (float)x->sdrv * 0.01f : (float)x->sdec * 0.01f;
 }
-__attribute__((noinline)) /* X FREQ a detent (0.9.95, FLEXOR: "une sécurité ... descendre sur 40hz rapidement sans couper"): turned down it
+/* X FREQ a detent (0.9.95, FLEXOR: "une sécurité ... descendre sur 40hz rapidement sans couper"): turned down it
  * stops at 40 Hz; OFF only by a detent XO_GUARD_MS after the one before (a pause at 40, then one more): a quick turn
  * down never cuts the split. The page's X FREQ and the knob function XSUB FREQ alike. */
 #define XO_GUARD_MS 300u
@@ -760,7 +760,8 @@ static uint8_t xo_turn(uint8_t xo, int32_t d)
 static void kpx_turn(int i, int32_t d);
 static void kpx_off_t(uint32_t c, int i, int32_t d) { (void)c; kpx_turn(i, d); }
 static void kpx_off_v(uint32_t c, int i, char *t) { (void)c; kpx_value(i, t); }
-static void kpx_turn(int i, int32_t d)
+__attribute__((noinline)) static void kpx_turn(int i, int32_t d)   /* (its noinline before 14d51b7 put X FREQ's
+                                          * guard between them: on xo_last, ignored, a warning each device build) */
 {
     kick_px_t *x = kpx_at(set.kslot);
     int dir = d > 0 ? 1 : -1;
