@@ -521,15 +521,26 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   ~1-3 % of the gapless changes, no key pressed: FILL, CHAOS, SHRED, BRK SEQ's PICK, SEQ's break lane, a key or a roll
   called a slice of bar 2 on the loop's first steps while glide_poll still wrote it, brk_guard silent there; it can't be
   written sooner: the old break's bar 2 plays there until the swap, no room for both): brk_break_t `wr` (its padding:
-  samples written / 2, 0 whole; app.c `glide_hand` sets it as the break is handed over, glide_poll moves it on, 0 once
+  the samples written in units of 32, `BRK_WR_SH`, so the VST's breaks of up to 2^21 samples fit its 16 bits; 0 whole;
+  app.c `glide_hand` / `glide_wr` set it as the break is handed over, glide_poll moves it on after brk_guard, 0 once
   whole), dsp brk.c `rdy_twin` (voice_start_in, key_begin's window too): a start whose samples aren't written yet plays
-  its twin a bar earlier (the same 16th of bar 1), on time; written, the slice asked. `carry_twin` at the swap's step
-  when nothing began a slice (a REST, BRK SEQ's hold, a key or FREEZE looping, a roll caught): the voice carried over
-  moved where a dry run on the new break would be (its twin while unwritten; in bar 1's last slice it loops bar 1, never
-  into bar 2's unwritten start). Everything else bit for bit (engine wavs, every CI scenario). Engine test
+  its twin a bar earlier (the same 16th of bar 1), on time; written, the slice asked; a slice across the bars' seam
+  (slices on the hits) as asked; the generator's repeats (`last_slice`) go on from the slice asked, not its twin.
+  `pcm_twin` (pcm_at): a read past brk_guard (a voice running on into bar 2, a reversed one wrapping round the break's
+  end, a key's or FREEZE's loop) reads the same place a bar earlier, never silence. swap_keep: a voice running on round
+  the loop whose place falls past the new break's ends (come round ahead of the grid, a longer old bar 2) goes on as far
+  into the new loop as it was into the old (it was cut: a click, or silence while HALF holds the sequencer); every
+  carried voice's lo / hi within the new break, KEEP LENGTH's grains (`g_pos`) moved with it, a slice index past the new
+  break's last (more slices before) the new one's at its place (FREEZE on it made a loop 2^32 samples long). `carry_twin`
+  at the swap's step when nothing began a slice (a REST, BRK SEQ's hold, a key or FREEZE looping, a roll caught, HALF
+  held): the voice carried over, either way round, where a dry run on the new break would be (its twin while unwritten;
+  in bar 1's last slice it loops bar 1, never into bar 2's unwritten start). glide_cancel's break (in at the next step)
+  leaves the old bar 2 alone until the swap. Engine test
   tests/engine/test_glide.c; host check tests/glide_holes.sh (CI: 360 changes between the firmware's breaks without
-  holes of their own, FILL, CHAOS, BRK SEQ PICK RANDOM; dev 6 holes, none now). Flash +1,434 B. Not yet in VST-X's own
-  engine.
+  holes of their own, FILL, CHAOS, BRK SEQ PICK RANDOM; dev 6 holes, none now). Flash +1,252 B (572,812 B). Not yet in
+  VST-X's own engine. Left as it was (dev too): HALF held, FREEZE pressed and let go, the voice stops at its slice's end
+  until HALF is let go; a break whose file begins with digital silence plays it at each loop's start (2-3 ms at 230
+  HALF).
 - Breaks browsed while playing (9 Dec 2026, FLEXOR: "scroller sur les noms des breaks sans que ça refresh au bout d'un
   cran ... attendre un peu après une sélection"): main.c break_turn playing sets app.c `brk_pick` (NEXT BREAK?, the header's
   name grey: screen.c), break_poll asks it once ALGORITHM rests BRK_PICK_MS 700 (or stopped); stopped, at once. Probe

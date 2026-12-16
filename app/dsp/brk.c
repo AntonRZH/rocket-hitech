@@ -14,7 +14,7 @@ static const brk_break_t *volatile brk_now;
 static const brk_break_t *volatile p_swap;   /* a break waiting for the next step (brk_swap_break) */
 static const brk_break_t *volatile p_swap_loop;   /* (8 Dec 2026) a break waiting for the loop's first step, its voices
                                           * carried over (brk_swap_at_loop) */
-static const brk_break_t *swap_keep(float *po, int *run);
+static const brk_break_t *swap_keep(float *po);
 static volatile int p_mute;              /* the break silent (brk_mute), still running */
 static float mute_amp = 1.0f;
 static volatile float p_tempo = 136.9f, p_pitch, p_swing = 0.5f;
@@ -176,9 +176,28 @@ static int was_playing;                  /* the transport at the last render: a 
 static volatile uint32_t n_renders;
 
 static volatile int32_t p_glo = 0, p_ghi = 0x7FFFFFFF;   /* (29 Nov 2026: brk_guard: the samples the break may read) */
+/* (16 Dec 2026) a read past what the gapless change has written of the new break's second bar (a voice carried over
+ * that runs on there, one wrapping backwards round the break's end, one crossing into it from the first bar, a key's
+ * or FREEZE's loop): the same place a bar earlier (the second bar's place times the first bar's length over the
+ * second's), written, instead of silence; -1: none (no glide, or not in the second bar) */
+BRK_COLD static int32_t pcm_twin(const brk_break_t *b, int32_t i)
+{
+    int32_t h, m, x;
+    if (!b->wr || i < 0 || b->bars != 2u)
+        return -1;
+    if ((uint32_t)i >= b->len)
+        i = (int32_t)b->len - 1;
+    h = (int32_t)(b->split ? b->slice[b->split] : b->len / 2u);
+    m = (int32_t)b->len - h;
+    if (i < h || m < 1)
+        return -1;
+    x = m == h ? i - h : (int32_t)((float)(i - h) * (float)h / (float)m);
+    return x >= 0 && x < h && x >= p_glo && x < p_ghi ? x : -1;
+}
 static inline float pcm_at(const brk_break_t *b, int32_t i)
 {
-    if (i < p_glo || i >= p_ghi)         /* (the new break being written round them: silence, never its samples) */
+    if ((i < p_glo || i >= p_ghi) && (i = pcm_twin(b, i)) < 0)   /* (the new break being written round them: silence,
+                                          * never its samples; 16 Dec 2026: a glide's twin, written) */
         return 0.0f;
     if (i < 0)
         i = 0;
@@ -310,14 +329,15 @@ BRK_COLD float brk_key_decay_ms(uint32_t d)
 BRK_COLD static float rdy_twin(const brk_break_t *b, int32_t *ps, float *pat, int rev)
 {
     int32_t s = *ps, j = 0;
-    float h, m, q, e, x, d, rdy = 2.0f * (float)b->wr;
+    float h, m, q, e, x, d, rdy = (float)((uint32_t)b->wr << BRK_WR_SH);
     if (!b->wr || b->bars != 2u || s < 0 || (uint32_t)s >= b->nslices)
         return 0.0f;
     h = (float)(b->split ? b->slice[b->split] : b->len / 2u);   /* (the first bar: the app's gl.mid) */
     m = (float)b->len - h;
     q = *pat >= 0.0f ? *pat : (float)b->slice[s];
-    if (q < h || m < 1.0f || q >= (float)b->len)
-        return 0.0f;                     /* (the first bar: written before the swap) */
+    if (q < h || m < 1.0f || q >= (float)b->len || (float)b->slice[s] < h)
+        return 0.0f;                     /* (the first bar: written before the swap; a slice across the bars' seam, its
+                                          * slices on the hits: as asked, pcm_twin reads its second bar's part) */
     e = rev ? (*pat >= 0.0f ? *pat : (float)b->slice[s + 1] - 1.0f) : q + (float)(b->slice[s + 1] - b->slice[s]);
     if (e + 2.0f < rdy)
         return 0.0f;                     /* (written: as asked) */
@@ -353,6 +373,8 @@ static volatile uint8_t rg_bb;           /* (6 Dec 2026, FLEXOR: "les active sna
 BRK_COLD static float voice_start_in(voice_t *pv, int *pc, const brk_break_t *b, int32_t s, int rev, float at, float gain)
 {
     voice_t *o = &pv[*pc], *n;
+    int32_t asked = s;                   /* (the generator's repeats go on from the slice asked, not its twin: the
+                                          * pattern after the glide as without it) */
     float tw = b->wr ? rdy_twin(b, &s, &at, rev) : 0.0f;   /* (16 Dec 2026: its second bar still being written: its
                                           * twin, written) */
     if (pv[*pc ^ 1].active && pv[*pc ^ 1].amp > o->amp)
@@ -400,38 +422,35 @@ BRK_COLD static float voice_start_in(voice_t *pv, int *pc, const brk_break_t *b,
     }
     n->active = 1;
     if (pv == v) {
-        last_slice = s;
+        last_slice = asked;
         hs_new = (uint8_t)(0x80u | (s < (int32_t)BRK_MAX_SLICES && (uint32_t)s < b->nslices ? b->roles[s] & 0x7Fu : 0u));
     }
     return tw;
 }
 /* (16 Dec 2026) the glide's swap with no slice begun on its step (a REST, a key looping, BRK SEQ's step held, a roll
- * caught from what sounds): the voice carried over runs on in the old break's second bar, which the new one's is being
- * written over (silent once brk_guard says so); a voice on the new break takes over (as a hit's fade), its settings as
- * they were: a loop (a key's, FREEZE's) its window's twin a bar earlier; a voice running on (po: where it was in the old
- * loop, 0..1; run: it ran on round it) where a dry run on the new break would be, its twin while not written. A twin in
- * the first bar's last slice loops that bar (round to its start where the second bar's end would: never into the second
- * bar's start, not written yet) */
-BRK_COLD static void carry_twin(const brk_break_t *b, float po, int run)
+ * caught from what sounds, HALF's voice): the voice carried over runs on in the old break's second bar, which the new
+ * one's is being written over (read a bar earlier meanwhile, pcm_twin, then the new bar: a jump); a voice on the new
+ * break takes over (as a hit's fade), its settings as they were: a loop (a key's, FREEZE's) its window's twin a bar
+ * earlier; a voice running on round the loop, either way (po: where it was in the old loop, 0..1), where a dry run on the new break would be, its twin while not written (one whose place fell past the new break's
+ * ends swap_keep has put there already). A twin in the first bar's last slice loops that bar (round to its start where
+ * the second bar's end would: never into the second bar's start, not written yet) */
+BRK_COLD static void carry_twin(const brk_break_t *b, float po)
 {
     voice_t *c = &v[cur], *t = &v[cur ^ 1];
     int32_t s = 0;
-    float at, d = 0.0f, len = (float)b->len;
-    int out = !c->active;                /* (past the new break's ends: stopped by swap_keep) */
-    if (out ? !run : c->amp_to <= 0.0f || (c->gate_left >= 0.0f && c->gate_left < 1.0f))
+    float at, d, len = (float)b->len;
+    if (!c->active || c->amp_to <= 0.0f || (c->gate_left >= 0.0f && c->gate_left < 1.0f) || !b->nslices)
         return;
-    if (t->active || !b->nslices)
+    if (t->active)
+        return;                          /* (the other still sounding: read a bar earlier meanwhile, pcm_twin) */
+    at = c->pos;                         /* (where it reads is written: on as it is) */
+    while ((uint32_t)s + 1u < b->nslices && (float)b->slice[s + 1] <= at)
+        s++;
+    d = rdy_twin(b, &s, &at, c->dir < 0.0f);
+    if (d == 0.0f)
         return;
-    if (!out) {                          /* (where it reads is written: on as it is) */
-        at = c->pos;
-        while ((uint32_t)s + 1u < b->nslices && (float)b->slice[s + 1] <= at)
-            s++;
-        d = rdy_twin(b, &s, &at, c->dir < 0.0f);
-        if (d == 0.0f)
-            return;
-    }
     *t = *c;
-    if (!out && c->loop) {               /* (a loop, a key's or FREEZE's: its window a bar earlier) */
+    if (c->loop) {                       /* (a loop, a key's or FREEZE's: its window a bar earlier) */
         t->lo += d;
         t->hi += d;
         if (t->lo < 0.0f)
@@ -446,7 +465,7 @@ BRK_COLD static void carry_twin(const brk_break_t *b, float po, int run)
         s = 0;
         while ((uint32_t)s + 1u < b->nslices && (float)b->slice[s + 1] <= at)
             s++;
-        d = rdy_twin(b, &s, &at, c->dir < 0.0f);
+        d = rdy_twin(b, &s, &at, t->dir < 0.0f);
         t->lo = (float)b->slice[s];
         t->hi = t->wrap && t->dir > 0.0f ? len : (float)b->slice[s + 1];
         if (d != 0.0f && t->dir > 0.0f && (uint32_t)s + 1u < b->nslices &&
@@ -462,10 +481,8 @@ BRK_COLD static void carry_twin(const brk_break_t *b, float po, int run)
     t->active = 1u;
     t->amp = 0.0f;
     t->amp_step = t->amp_to / FADE_IN;
-    if (!out) {
-        c->amp_to = 0.0f;
-        c->amp_step = c->amp / FADE_OUT;
-    }
+    c->amp_to = 0.0f;
+    c->amp_step = c->amp / FADE_OUT;
     cur ^= 1;
     if (roll_slice >= 0) {               /* (a roll caught from it on this step: from there) */
         roll_slice = s;
@@ -1536,13 +1553,13 @@ void brk_render(float *out, uint32_t n)
     float sl = step_len(), inc, pf, half, hmt, ratio, sw = brk_clampf(p_swing, 0.5f, 0.75f);
     float bsl = p_bhalf ? 2.0f * sl : p_bdbl ? 0.5f * sl : sl;   /* (a 16th of the break: two of the tempo's at half time) */
     float sk_po = -1.0f;                 /* (16 Dec 2026: the glide's swap on this step: the voice playing's place in the old
-                                          * loop, 0..1, and whether it ran on round it: carry_twin) */
-    int playing = p_playing, keep = p_keep, sk_run = 0;
+                                          * loop, 0..1: carry_twin) */
+    int playing = p_playing, keep = p_keep;
     n_renders++;
     if (p_swap && (!playing || !b))      /* stopped: a break waiting takes over at once */
         b = swap_now();
     if (p_swap_loop && (!playing || !b)) {   /* (stopped: at once, too) */
-        b = swap_keep(&sk_po, &sk_run);
+        b = swap_keep(&sk_po);
         sk_po = -1.0f;
     }
     if (!b || !b->len || !b->nslices) {
@@ -1664,7 +1681,7 @@ void brk_render(float *out, uint32_t n)
                 if (p_swap_loop && (!p_bhalf || !((steps_total - pat_org) & 1u)) &&
                     ((uint32_t)(step + 1)) % loop_steps(b) == 0u) {   /* (the loop's first step: the next break in,
                                           * the voices carried over) */
-                    b = swap_keep(&sk_po, &sk_run);
+                    b = swap_keep(&sk_po);
                     ratio = (float)b->rate / (float)BRK_SR * (p_tempo * 100.0f / (float)b->bpm_x100) *
                             (p_bhalf ? 0.5f : p_bdbl ? 2.0f : 1.0f);
                 }
@@ -1673,7 +1690,7 @@ void brk_render(float *out, uint32_t n)
                     on_step(b);          /* (half time: the break's step every other 16th) */
                 if (sk_po >= 0.0f) {     /* (16 Dec 2026: the glide's swap, no slice begun on it: the voice running on) */
                     if (!hs_new)
-                        carry_twin(b, sk_po, sk_run);
+                        carry_twin(b, sk_po);
                     sk_po = -1.0f;
                 }
                 if (hs_new && hs_cnt < EV_MAX) {   /* (a slice begun on this step: where, and its roles) */
@@ -2031,7 +2048,7 @@ static const brk_break_t *swap_now(void)
  * voice whose place falls outside the new break stops (it was ending) */
 BRK_COLD void brk_swap_at_loop(const brk_break_t *b) { p_swap_loop = b; }
 int brk_swap_waiting(void) { return p_swap_loop != 0; }
-BRK_COLD static const brk_break_t *swap_keep(float *po, int *run)
+BRK_COLD static const brk_break_t *swap_keep(float *po)
 {
     const brk_break_t *o = brk_now, *b = p_swap_loop;
     float d = o && o->pcm && b->pcm ? (float)(o->pcm - b->pcm) : 0.0f, len = (float)b->len;
@@ -2041,6 +2058,7 @@ BRK_COLD static const brk_break_t *swap_keep(float *po, int *run)
     p_spon = 0u;                         /* (9 Dec 2026: the split's DISPO off until the app has B written and pushes it) */
     for (k = 0; k < 2u; k++) {
         voice_t *x = &v[k];
+        float op = x->pos;
         if (!x->active)
             continue;
         if (!o) {
@@ -2050,13 +2068,48 @@ BRK_COLD static const brk_break_t *swap_keep(float *po, int *run)
         if (b->wr && p_playing && x == &v[cur]) {   /* (16 Dec 2026: a glide's, its second bar still to write: the
                                           * voice playing, as far into the old loop as it is, for carry_twin) */
             *po = o->len ? x->pos / (float)o->len : 0.0f;
-            *run = x->amp_to > 0.0f && x->wrap && !x->loop && x->dir > 0.0f;
         }
         x->pos += d;
         x->lo += d;
         x->hi += d;
-        if (x->pos < 0.0f || x->pos >= len)
-            x->active = 0u;
+        x->g_pos[0] += d;                /* (16 Dec 2026: KEEP LENGTH's grains the same samples too) */
+        x->g_pos[1] += d;
+        if (x->pos < 0.0f || x->pos >= len) {
+            if (p_playing && x->wrap && !x->loop && x->amp_to > 0.0f && o->len && b->nslices) {
+                int32_t s = 0;           /* (16 Dec 2026: running on round the loop, its place past the new break's
+                                          * ends (come round ahead of the grid, or in a longer second bar): as far into
+                                          * the new loop as it was into the old, on (the step's slice fades it out as
+                                          * ever; none: carry_twin), never cut (a click, then the new slice's first
+                                          * samples, often silent: 2 ms of nothing; SPLIT at 230 HALF) */
+                x->pos = op / (float)o->len * len;
+                if (x->pos >= len)
+                    x->pos = len - 1.0f;
+                if (x->pos < 0.0f)
+                    x->pos = 0.0f;
+                while ((uint32_t)s + 1u < b->nslices && (float)b->slice[s + 1] <= x->pos)
+                    s++;
+                x->slice = s;
+                x->lo = (float)b->slice[s];
+                x->hi = x->dir > 0.0f ? len : (float)b->slice[s + 1];
+                x->g_pos[0] = x->g_pos[1] = x->pos;
+            } else
+                x->active = 0u;
+        }
+        if (x->lo < 0.0f)                /* (16 Dec 2026: its slice the old break's, begun before the new one's start or
+                                          * ending past its end (the old first bar longer): within the new break, round
+                                          * it at its ends, never reading before it (silence) or past it */
+            x->lo = 0.0f;
+        if (x->hi > len)
+            x->hi = len;
+        if (x->active && x->slice >= (int32_t)b->nslices) {   /* (16 Dec 2026: its slice the old break's, past the new
+                                          * one's last (more slices before): the new one's at its place, so a FREEZE,
+                                          * REVERSE or roll on it (HALF holding the sequencer) has a slice of this break,
+                                          * not one past its end (a loop 2^32 samples long: silence) */
+            int32_t s = 0;
+            while ((uint32_t)s + 1u < b->nslices && (float)b->slice[s + 1] <= x->pos)
+                s++;
+            x->slice = s;
+        }
     }
     lv[0].active = lv[1].active = 0u;
     if (roll_slice >= 0 && !roll_tap && p_playing) {   /* (a roll held across: its slice and place the old break's,

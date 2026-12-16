@@ -4,7 +4,8 @@
  * beside the one playing, in at the loop's first step, its second bar written over the old one a frame at a time after
  * the swap, brk_guard as it goes), whatever calls a slice of the new break's second bar meanwhile: the generator's FILL,
  * CHAOS, BRK SEQ's PICK RANDOM, SEQ's break lane, a white key held, a REST on the loop's first step (the voice carried
- * over runs on): never a silence */
+ * over runs on), a reversed slice running on backwards round the break's end into its unwritten second bar, a break the
+ * VST's size (wr's unit, BRK_WR_SH), HALF and FREEZE on a voice carried into a break of fewer slices: never a silence */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,7 @@ static int fails, checks;
 #define PCM_MAX 106496u                  /* (app.c's pcm_a, CH_PCM_MAX) */
 #define MID (PCM_MAX / 2u)
 #define GL_CHUNK 12288u                  /* (app.c: samples written a frame) */
+#define WR(n) ((uint16_t)((n) >> BRK_WR_SH))   /* (app.c glide_wr: wr's unit) */
 static int16_t pcm_a[PCM_MAX];
 static int16_t src[2][73000u];
 static brk_break_t bk[2];
@@ -121,7 +123,7 @@ static uint32_t change(uint32_t k, uint32_t frame, uint32_t late, uint32_t key)
         memcpy(dst + w, src[k] + w, 2u * (to - w));
         run(frame);
     }
-    nb->wr = (uint16_t)(h >> 1);         /* (app.c glide_hand: the first bar written, the second to write) */
+    nb->wr = WR(h);                      /* (app.c glide_hand: the first bar written, the second to write) */
     brk_swap_at_loop(nb);
     if (key)
         brk_key((int)key, 1);            /* (a white key held across: its slice snapped on the loop's first step) */
@@ -134,7 +136,7 @@ static uint32_t change(uint32_t k, uint32_t frame, uint32_t late, uint32_t key)
         uint32_t to = w + GL_CHUNK < LEN[k] ? w + GL_CHUNK : LEN[k];
         memcpy(dst + w, src[k] + w, 2u * (to - w));
         brk_guard(0, to < LEN[k] ? (int32_t)to : 0x7FFFFFFF);
-        nb->wr = (uint16_t)(to < LEN[k] ? to >> 1 : 0u);
+        nb->wr = to < LEN[k] ? WR(to) : 0u;
         run(frame);
     }
     run(frame);
@@ -241,7 +243,7 @@ int main(void)
         } while (st.step != 24);
         hdr(nb, 1u);
         memcpy((int16_t *)nb->pcm, src[1], 2u * h);
-        nb->wr = (uint16_t)(h >> 1);
+        nb->wr = WR(h);
         brk_swap_at_loop(nb);
         do
             run(BLOCK);
@@ -282,6 +284,131 @@ int main(void)
         } while (st.step != 0);
         CHECK(st.slice == 12, "a guard alone (no glide): the slice asked (%d)", st.slice);
         brk_guard(0, 0x7FFFFFFF);
+    }
+    /* 9. a slice reversed on the loop's first step, the steps after it RESTs: it runs on backwards round the break's
+     * start into the second bar's end, not written yet with slow frames (the main loop 139 ms apart): the first bar's
+     * end there, never a silence */
+    {
+        brk_step_t s;
+        begin();
+        brk_step_get(0u, &s);
+        s.slice = 0;
+        s.flags = STEP_REVERSE;
+        brk_step_set(0u, &s);
+        for (i = 1u; i < 8u; i++) {
+            brk_step_get(i, &s);
+            s.on = 0u;
+            brk_step_set(i, &s);
+        }
+        {
+            uint32_t c, q = 0u, d;
+            for (c = 0; c < 8u; c++) {
+                d = change((c + 1u) & 1u, 24u * BLOCK, rnd() % 4u, 0u);
+                if (d > q)
+                    q = d;
+            }
+            CHECK(q < 64u, "a reversed slice round the break's start, slow frames: never a silence (the longest %u)", q);
+        }
+    }
+    /* 10. a break as long as the VST's (2^20 samples of memory, its two bars 300,000 samples here: wr's unit holds them):
+     * the second bar's slice 15 asked on the loop's first step plays its twin 7, never a silence */
+    {
+        static int16_t big[1u << 20];
+        static brk_break_t lb[2];
+        static const uint32_t L[2] = {300000u, 280000u};
+        brk_step_t s;
+        brk_status_t st;
+        uint32_t k, w, from, q;
+        int32_t first;
+        begin();
+        for (k = 0; k < 2u; k++) {
+            memset(&lb[k], 0, sizeof lb[k]);
+            lb[k].pcm = big + (1u << 19) - L[k] / 2u;
+            lb[k].len = L[k];
+            lb[k].rate = 44100u;
+            lb[k].bpm_x100 = k ? 7560u : 7056u;   /* (two bars of 280,000 / 300,000 samples at 44.1 kHz) */
+            lb[k].bars = 2u;
+            lb[k].nslices = 16u;
+            for (i = 0; i <= 16u; i++)
+                lb[k].slice[i] = L[k] * i / 16u;
+        }
+        for (i = 0; i < L[0]; i++)
+            ((int16_t *)lb[0].pcm)[i] = 16000;
+        brk_set_break(&lb[0]);
+        brk_tempo(140.0f);
+        brk_step_get(0u, &s);
+        s.slice = 15;
+        brk_step_set(0u, &s);
+        do {
+            run(BLOCK);
+            brk_status(&st);
+        } while (st.step != 24);
+        at_w = from = 0u;
+        for (i = 0; i < L[1] / 2u; i++)  /* (the first bar, beside the old second) */
+            ((int16_t *)lb[1].pcm)[i] = 12000;
+        lb[1].wr = WR(L[1] / 2u);
+        brk_swap_at_loop(&lb[1]);
+        do
+            run(BLOCK);
+        while (brk_swap_waiting());
+        brk_status(&st);
+        first = st.slice;
+        brk_guard(0, (int32_t)(L[1] / 2u));
+        for (w = L[1] / 2u; w < L[1]; w += GL_CHUNK) {
+            uint32_t to = w + GL_CHUNK < L[1] ? w + GL_CHUNK : L[1];
+            for (i = w; i < to; i++)
+                ((int16_t *)lb[1].pcm)[i] = 12000;
+            brk_guard(0, to < L[1] ? (int32_t)to : 0x7FFFFFFF);
+            lb[1].wr = to < L[1] ? WR(to) : 0u;
+            run(3u * BLOCK);
+        }
+        run(8u * BLOCK);
+        q = longest_quiet(from, at_w);
+        CHECK(first == 7 && q < 64u, "a break of 280,000 samples: slice 15 asked, its twin 7 (%d), never a silence (%u)",
+              (int)first, q);
+        brk_set_break(&bk[0]);
+    }
+    /* 11. a voice carried over from a break of more slices (32) into one of fewer (16), HALF holding the sequencer, no
+     * glide's mark to move it (wr 0): its slice the new break's at its place, so FREEZE then loops a slice of this break,
+     * never one past its end (a loop of 2^32 samples: silence until let go) */
+    {
+        brk_step_t s;
+        brk_status_t st;
+        uint32_t from, q;
+        begin();
+        hdr(&bk[1], 1u);                 /* (the shorter break first: the voice's place falls within the longer one) */
+        memcpy((int16_t *)bk[1].pcm, src[1], 2u * LEN[1]);
+        bk[1].nslices = 32u;
+        for (i = 0; i <= 32u; i++)
+            bk[1].slice[i] = LEN[1] * i / 32u;
+        for (i = 0; i < 32u; i++)
+            bk[1].roles[i] = 1u << BRK_ROLE_HAT;
+        brk_set_break(&bk[1]);
+        brk_step_get(30u, &s);
+        s.slice = 30;
+        brk_step_set(30u, &s);
+        do {
+            run(BLOCK);
+            brk_status(&st);
+        } while (st.step != 30);
+        brk_pad(PAD_HALF, 1);            /* (the slice 30 runs on, slowed, the sequencer quiet) */
+        run(BLOCK);
+        hdr(&bk[0], 0u);
+        memcpy((int16_t *)bk[0].pcm, src[0], 2u * LEN[0]);   /* (whole: wr 0) */
+        brk_swap_at_loop(&bk[0]);
+        do
+            run(BLOCK);
+        while (brk_swap_waiting());
+        run(4u * BLOCK);
+        brk_pad(PAD_FREEZE, 1);
+        from = at_w;
+        run(40u * BLOCK);
+        brk_status(&st);
+        q = longest_quiet(from, at_w);
+        brk_pad(PAD_FREEZE, 0);
+        brk_pad(PAD_HALF, 0);
+        CHECK(st.slice >= 0 && st.slice < 16 && q < 64u, "HALF across a change to fewer slices, then FREEZE: a slice of "
+              "the new break (%d), never a silence (%u)", (int)st.slice, q);
     }
     printf("%d of %d checks passed\n", checks - fails, checks);
     return fails ? 1 : 0;

@@ -35,10 +35,12 @@ typedef struct {
                                           * bits, 1 << BRK_ROLE_*, heard from its audio (brk_auto_roles); 0 none */
     uint16_t wr;                         /* (16 Dec 2026) 0: its PCM whole. Else the app's gapless change is still writing
                                           * it (its second bar, over the old break's, after the swap): the samples below
-                                          * 2 x wr written. A slice begun past them plays its twin a bar earlier, written,
-                                          * on time (never silence); the main loop moves it on, 0 once whole. (In the
-                                          * struct's padding: its size as before) */
+                                          * wr << BRK_WR_SH written. A slice begun past them plays its twin a bar earlier,
+                                          * written, on time, and a read there (brk_guard's) the same place a bar earlier
+                                          * (never silence); the main loop moves it on, 0 once whole. (In the struct's
+                                          * padding: its size as before) */
 } brk_break_t;
+#define BRK_WR_SH 5u                     /* (wr's unit, 32 samples: the VST's breaks of up to 2^21 samples in 16 bits) */
 enum { BRK_ROLE_KICK, BRK_ROLE_SNARE, BRK_ROLE_HAT, BRK_ROLE_PERC };
 
 /* one step of a pattern (PRD B-21); slice BRK_NO_SLICE follows the loop */
