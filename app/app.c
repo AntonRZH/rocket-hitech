@@ -4419,7 +4419,10 @@ void app_loop(void)
     while (plat_midi_in(&pkt, &port)) {
         uint32_t st = pkt >> 8 & 0xFFu, t = plat_ms(), t24 = plat_midi_in_t24();   /* (t24: where it landed) */
         if (ctl_on || (st == 0xBFu && (pkt >> 16 & 0x7Fu) == 127u)) {   /* (0.9.79: CONTROLLER's, and all of it while on) */
-            ctl_midi(pkt);
+            if (port == PORT_USB)        /* (the VST's, over USB alone, where the FM-1 answers it: a CC 127 on
+                                          * channel 16 from the TRS jack, a drum machine's or a knob's, stopped the
+                                          * FM-1 and held it silent 3 s) */
+                ctl_midi(pkt);
             continue;
         }
         if ((st & 0xE0u) == 0x80u) {     /* notes, any channel: 48..63 (C3..D#4) the slices, held as the white keys;
