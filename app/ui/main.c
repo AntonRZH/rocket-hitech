@@ -5509,13 +5509,14 @@ static int edx_sysex(const uint8_t *u, uint32_t len)
     else if (u[0] == 4u) {
         edx_track_write(u, len);
         n = edx_track(u[1], o);
-    } else if (u[0] == 5u) {
-        if (u[1] == 1u) {
+    } else if (u[0] == 5u) {             /* (16 Dec 2026: PLAY and PICK carry the track: without it, nothing; u[2] was
+                                          * the stack's leftover, another message's byte) */
+        if (u[1] == 1u && len >= 3u) {
             set.trk = (uint8_t)(u[2] % NTRACKS);
             track_play(0);
         } else if (u[1] == 2u && ui.trk_on)
             track_stop("STOPPED");
-        else if (u[1] == 3u) {
+        else if (u[1] == 3u && len >= 3u) {
             set.trk = (uint8_t)(u[2] % NTRACKS);
             ui.trk_cur = 0u;
             changed();
