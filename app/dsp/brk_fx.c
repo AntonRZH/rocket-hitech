@@ -1312,7 +1312,8 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
         }
         for (k = q->k0; k < q->k1; k++)  /* the chain, slot by slot (LOAF BREAKER: or the kick's) */
             if (sc[k].on) {
-                uint32_t tr = md[k].track && !(i & 3u);   /* (its peaks: the screen's slot, every 4th sample) */
+                uint32_t tr = !(i & 3u) && md[k].track;   /* (its peaks: the screen's slot, every 4th sample: the
+                                          * sample asked first, 17 Dec 2026) */
                 float a;
                 if (tr) {
                     a = brk_absf(xl) > brk_absf(xr) ? brk_absf(xl) : brk_absf(xr);
