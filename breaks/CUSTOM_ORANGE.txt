@@ -2,11 +2,12 @@
 # custom orange"): the orange FM-1's built-in breaks, chosen on his CUSTOM breaks page (store custom/orange, its ORANGE
 # button); breaks.txt's paths, one a line. The same functions out and in as the BLACK (SPLASH SFX VINYL kept): only the
 # breaks differ. The commit on perso/custom-orange: python3 tools/custom_commit.py ORANGE SPLASH SFX VINYL
-flexor/krtm_horsepowder.wav
-flexor/tripped_matt_green_underground_panther_jacket.wav
-flexor/detest_tripped_hardcore_to_the_penis.wav
-flexor/dj_hidden_the_nightmare_connector_vip_outro_break.wav
-flexor/dj_hidden_times_like_these_vip_break_2.wav
-flexor/the_outside_agency_enlightened_species.wav
+# 17 Dec 2026 (store custom/orange, the one-page artifact): eight.
+flexor/tripped_krtm_fcking_zutsu.wav
+flexor/poley_tight_facecracker.wav
+flexor/dngn_drgns_focuz_dngn_drgns_remix.wav
+flexor/detest_tripped_hardcore_to_the_penis_vocal.wav
+flexor/dj_hidden_the_nightmare_connector_vip.wav
+flexor/the_outside_agency_enlightened_species_break_2.wav
 flexor/dolphin_the_polychronicon_vip_break_2.wav
-flexor/the_satan_gangzta_cash.wav
+flexor/dolphin_buckshot.wav
