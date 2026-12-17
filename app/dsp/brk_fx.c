@@ -1447,6 +1447,11 @@ void brk_fx_process(const float *in, const float *thru, const float *echo, const
         q.dub_on = dub_on;
         q.k0 = 0u;
         q.k1 = BRK_FX_SLOTS;
+        while (q.k1 > q.k0 && !sc[q.k1 - 1u].on)   /* (17 Dec 2026: the slots off at the chain's ends not even looked
+                                          * at, each sample: they did nothing) */
+            q.k1--;
+        while (q.k0 < q.k1 && !sc[q.k0].on)
+            q.k0++;
         q.kick = 0u;
         q.late = p_late;
         q.tail = p_tail && !rv_taken;
@@ -1483,6 +1488,10 @@ void brk_fx_kick(float *x, uint32_t n)
         fx_q_t q;
         q.k0 = BRK_FX_SLOTS;
         q.k1 = BRK_FX_ALL;
+        while (!sc[q.k1 - 1u].on)        /* (the same: one of them is on) */
+            q.k1--;
+        while (!sc[q.k0].on)
+            q.k0++;
         q.kick = 1u;
         q.tail = 0u;
         q.fmode = 0u;
