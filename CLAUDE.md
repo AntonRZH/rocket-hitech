@@ -110,7 +110,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   restarting FM-1 (every 3 s, a minute), fills the list and sends it; none chosen, nothing sent. Each its draft (LOAF BREAKER PERSO custom-black / custom-orange) and its
   atelier branch (custom-build-black / custom-build-orange, loaf.yml `CB`; the atelier's two cards, atelier.js AT_CU:
   BLACK falls back on custom-build, perso/custom's), its memory breaks on breaks/#custom-black / #custom-orange
-  (#custom the BLACK's). The breaks page tags a break "déjà sur BLACK / ORANGE" (the other machine's choice, unsaved
+  (#custom the BLACK's). There (17 Dec 2026, FLEXOR: "si je suis sur le lien custom auto black ... que ça me note les breaks qui
+  sont installés sur la custom orange aussi"), the other machine's lists (its CUSTOM*.txt and *_MEM.txt on dev) are
+  boxed under Send ("Déjà sur la CUSTOM ORANGE / BLACK") and tagged in the library and the list (SUR ORANGE · FIRMWARE
+  / MÉMOIRE, orange; BLACK's in black), breaks.html `customOther` / `othOf` / `renderOther`. The breaks page tags a break "déjà sur BLACK / ORANGE" (the other machine's choice, unsaved
   too). On "custom" (or "custom black" / "custom orange"): read both docs, rebuild the one(s) asked, or both when he
   says custom alone and both lists changed; ask which when unclear. perso/custom no longer built.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour

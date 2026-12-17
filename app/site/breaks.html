@@ -72,6 +72,20 @@
 .brk .item.in-fw .nm::after { content: "IN THE FIRMWARE"; background: var(--amber); color: #1a1406; }
 .brk .item.in-list .nm::after { content: "IN YOUR LIST"; background: #7fd6a4; color: #0b1a12; }
 .brk .tag.ok { background: #7fd6a4; color: #0b1a12; }
+/* (17 Dec 2026, FLEXOR: on #custom-black(-auto) what the ORANGE holds, on #custom-orange what the BLACK holds, in sight:
+   "un petit peu surligné en orange ou en noir ... que ce soit visible") */
+.brk .oth { font: 600 10px/1 var(--f-mono); letter-spacing: .08em; padding: 3px 5px; border-radius: 3px; margin-left: 8px;
+  vertical-align: 2px; white-space: nowrap; }
+.brk .oth.o { background: #ff8a2a; color: #1a0d02; }
+.brk .oth.b { background: #050505; color: #f4efe4; box-shadow: inset 0 0 0 1px #f4efe4; }
+.brk .item.oth-o { box-shadow: inset -4px 0 0 #ff8a2a; }
+.brk .item.oth-b { box-shadow: inset -4px 0 0 #f4efe4; }
+.brk .othbox { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0 14px; }
+.brk .othbox.o { border-color: #ff8a2a; background: rgba(255, 138, 42, .08); }
+.brk .othbox.b { border-color: #f4efe4; background: rgba(0, 0, 0, .35); }
+.brk .othbox h4 { font: 600 12px/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
+.brk .othbox .built { margin: 4px 0 8px; }
+.brk .othbox .lbl { font: 500 11px/1 var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
 .brk .item .nm { font: 600 15px/1.3 var(--f-mono); color: var(--fg); overflow-wrap: anywhere; }
 .brk .item .meta { font: 500 12px/1.4 var(--f-mono); color: var(--dim); }
 .brk .item .acts { display: flex; gap: 6px; align-items: center; }
@@ -146,6 +160,7 @@ computer.</p>
     <div class="meter" aria-hidden="true"><i id="bar"></i></div>
   </div>
   <p class="state" id="sendStatus" role="status"></p>
+  <div class="othbox hidden" id="othBox" aria-live="polite"></div>
   <p class="hint">Stop playback first (PLAY off on the FM-1): sending writes its flash, which pauses the sound. Sending replaces
   what is on the FM-1 with your list as it is here (an empty list deletes them). Your breaks go in two places of the
   flash (the two bars: 140 KB and 92 KB); the page picks each one's and rewrites only a place that changes.
@@ -616,8 +631,9 @@ function renderMine() {
   el.innerHTML = mine.length ? "" : '<p class="empty">None yet: add breaks from the library or a sample of yours.</p>';
   mine.forEach((m, k) => {
     const row = document.createElement("div");
-    row.className = "item" + (heard && heard.one === m.one ? " now" : "");
-    row.innerHTML = `<button></button><div><div class="nm">${esc(m.name)}</div>` +
+    const ot = othOf(lib.find((e) => e.id === m.id) || lib.find((e) => e.name === m.name));
+    row.className = "item" + (heard && heard.one === m.one ? " now" : "") + (ot ? " oth-" + cuOther.k : "");
+    row.innerHTML = `<button></button><div><div class="nm">${esc(m.name)}${ot}</div>` +
       `<div class="meta">break ${NB + 1 + k} · ${m.bpm.toFixed(2)} BPM · ${kb(m.one.length)}</div></div>` +
       `<div class="acts"><span class="tag${m.sent ? "" : " hot"}">${m.sent ? "On the FM-1" : "Not sent yet"}</span>` +
       `<button aria-label="Remove ${esc(m.name)}">Remove</button></div>`;
@@ -686,6 +702,7 @@ async function customWant() {
   cuAuto = !!h[2];
   const orange = h[1] === "-orange";
   CU = orange ? "CUSTOM ORANGE" : h[1] ? "CUSTOM BLACK" : "CUSTOM";
+  customOther(orange);                   /* (the other FM-1's breaks shown beside, whatever is sent here) */
   try {
     const r = await fetch(CU_DEV + (orange ? "CUSTOM_ORANGE_MEM.txt" : "CUSTOM_MEM.txt"), { cache: "no-store" });
     if (!r.ok) throw new Error(String(r.status));
@@ -696,6 +713,37 @@ async function customWant() {
   if (cuAuto && !cuWant.length) cuAuto = false;   /* (none chosen: nothing sent, the player's breaks left alone) */
   await customFill();                    /* (the FM-1 may have been read before the list came) */
   if (cuAuto) customAuto();
+}
+/* (17 Dec 2026, FLEXOR: "si je suis sur le lien custom auto black ... que ça me note les breaks qui sont installés sur la
+   custom orange aussi ... si je décide d'installer d'autres breaks ... me montrer quand même ce qui est installé sur
+   l'autre custom"): the other CUSTOM's lists (its firmware's, CUSTOM[_ORANGE].txt, and its memory's, *_MEM.txt, on dev)
+   marked in the library and in the list here (an orange or a black tag, a stripe at the row's right), and summed up
+   under Send. */
+let cuOther = null;
+async function customOther(orange) {
+  const k = orange ? "b" : "o", who = orange ? "BLACK" : "ORANGE", base = orange ? "CUSTOM" : "CUSTOM_ORANGE";
+  const get = async (f) => { const r = await fetch(CU_DEV + f, { cache: "no-store" }); if (!r.ok) throw new Error(f + " " + r.status);
+    return (await r.text()).split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")); };
+  try {
+    const [fw, mem] = await Promise.all([get(base + ".txt"), get(base + "_MEM.txt")]);
+    cuOther = { k, who, fw: new Set(fw), mem: new Set(mem), fwL: fw, memL: mem };
+  } catch (e) { cuOther = null; return; }
+  renderOther(); renderLib(); renderMine();
+}
+function othOf(e) {
+  if (!cuOther || !e) return "";
+  const w = cuOther.fw.has(e.file) ? "FIRMWARE" : cuOther.mem.has(e.file) ? "MÉMOIRE" : "";
+  return w ? `<span class="oth ${cuOther.k}" title="Déjà sur la CUSTOM ${cuOther.who} (${w.toLowerCase()})">SUR ${cuOther.who} · ${w}</span>` : "";
+}
+function renderOther() {
+  const el = $("othBox");
+  if (!cuOther) { el.classList.add("hidden"); return; }
+  const nm = (f) => { const e = lib.find((x) => x.file === f); return e ? e.name : f.replace(/^.*\//, "").replace(/\.wav$/, ""); };
+  const tags = (L) => L.length ? L.map((f) => `<span class="tag">${esc(nm(f))}</span>`).join("") : '<span class="empty">aucun</span>';
+  el.className = "othbox " + cuOther.k;
+  el.innerHTML = `<h4>Déjà sur la CUSTOM ${cuOther.who} (l'autre FM-1)</h4>` +
+    `<span class="lbl">Firmware</span><div class="built">${tags(cuOther.fwL)}</div>` +
+    `<span class="lbl">Mémoire</span><div class="built">${tags(cuOther.memL)}</div>`;
 }
 async function customFill() {
   if (!cuWant || !lib.length || !out || reading || sending) return;
@@ -762,8 +810,9 @@ function renderLib() {
     const row = document.createElement("div"), one = bins.get(e.id),
       taken = !e.built && mine.some((m) => m.id === e.id || (one && m.one === one) || m.name === e.name);   /* (0.9.70: by its
                                           * library id, its bytes, or its name as the FM-1 gave it back) */
-    row.className = "item" + (e.built ? " in-fw" : taken ? " in-list" : "") + (heard && heard.id === e.id ? " now" : "");
-    row.innerHTML = `<button></button><div><div class="nm">${esc(e.title || e.name)}</div>` +
+    const ot = othOf(e);
+    row.className = "item" + (e.built ? " in-fw" : taken ? " in-list" : "") + (heard && heard.id === e.id ? " now" : "") + (ot ? " oth-" + cuOther.k : "");
+    row.innerHTML = `<button></button><div><div class="nm">${esc(e.title || e.name)}${ot}</div>` +
       `<div class="meta">${e.title ? `on the FM-1: ${esc(e.name)} · ` : ""}${esc(e.folder)} · ${e.bpm.toFixed(2)} BPM · ${e.bars} bar${e.bars > 1 ? "s" : ""} · ${kb(e.size)}</div></div>` +
       `<div class="acts">${e.built || taken ? "" : "<button>+ Add</button>"}</div>`;   /* (0.9.70: the row's own mark says IN THE FIRMWARE or IN YOUR LIST) */
     hearBtn(row.querySelector("button"), e.title || e.name, () => !!heard && heard.from === "lib" && heard.id === e.id, async () => {
@@ -786,6 +835,7 @@ async function loadLib() {
     const grp = (e) => e.built ? 0 : e.folder === "FLEXOR" ? 1 : 2;
     lib.sort((a, b) => grp(a) - grp(b) || (grp(a) === 0 ? a.bpm - b.bpm || a.ix - b.ix : grp(a) === 1 ? b.ix - a.ix : a.ix - b.ix));
   } catch (e) { $("lib").innerHTML = '<p class="empty">The library is not here (it is built with the site).</p>'; return; }
+  renderOther();                         /* (the other CUSTOM's names, now the library has them) */
   /* (15 Dec 2026, FLEXOR: "d'abord Flexor, Built In, Classics, cyberworm, amen et all"; FLEXOR's the one shown first) */
   const FIRST = ["FLEXOR", "BUILT IN", "CLASSICS", "CYBERWORM AMENS", "HUGE AMEN PACK"], have = new Set(lib.map((e) => e.folder));
   const folders = FIRST.filter((f) => f === "BUILT IN" || have.has(f)).concat([...have].filter((f) => !FIRST.includes(f)), ["ALL"]);
