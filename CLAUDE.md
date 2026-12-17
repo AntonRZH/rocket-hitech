@@ -324,7 +324,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   1 + SK_*; untagged: 10, DECAY, the SUB's, as HOME's K4 was), `hk_value` / `hk_turn` / `hk_fam_turn`, `draw_list(1)`
   (draw_assign's list, HOME's K4 on the left); main.c HOME K4: selk_turn / selk_value / sk_norm of home_k4(), its name
   SK_NAME (SUB DECAY kept for 10); RESET ALL clears it. SK 30 GATE (`SK_GATE`, set.gate, 5 % a detent, OFF at the top):
-  SK_N / SK_CODES 31, code 31: the knobs' five bits are full, a new function needs more bits. ASSIGN's family FILTER is
+  SK_N / SK_CODES 31, code 31: the knobs' five bits are full, a new function needs more bits. SUB DECAY there (17 Dec 2026, FLEXOR: "2,5 fois plus
+  vite dans un sens comme de l'autre") 5 % a detent (track.c `sk_home`, set by main.c knob_turn round HOME K4's
+  selk_turn), 2 % everywhere else; probe subdk, scenario subdkhome. ASSIGN's family FILTER is
   HOME (GATE, BRK FLT, DRUM FLT). Probes hgate homek4; scenario homek4.
 - XSB (26 Nov 2026, 0.9.86, FLEXOR: "une touche noire assignable pour le ON/OFF xsub freq afin de jouer en live"):
   `BKF_XSB`, last in BKF_* (after CLP): a press, the kick's SUB SPLIT muted or back (kick_px_t `xoff` toggled, its old

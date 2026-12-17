@@ -1151,6 +1151,9 @@ static float sk_norm(uint32_t f, int i)  /* a setting 0..1, as its bar */
 static uint8_t sk_quiet;                 /* (LOAF BREAKER: a preset putting values back: nothing said) */
 static void sk_off_t(uint32_t f, int i, int32_t d) { selk_turn(f, i, d); }
 static void sk_off_v(uint32_t f, int i, char *t) { selk_value(f, i, t); }
+static uint8_t sk_home;                 /* (17 Dec 2026, FLEXOR: SUB DECAY on HOME K4 2.5 times faster, both ways:
+                                         * set by main.c knob_turn round its call) */
+
 static void selk_turn(uint32_t f, int i, int32_t d)
 {
     char t[16], n[20];
@@ -1226,7 +1229,7 @@ static void selk_turn(uint32_t f, int i, int32_t d)
         if (f == 9u && i == 0)
             set.ksyn[KS_TUNE] = (int8_t)clamp((int32_t)set.ksyn[KS_TUNE] + (d > 0 ? 1 : -1), -12, 12);
         else if (f == 10u && i == 0)
-            set.kick.l[KL_SUB].decay = knob_f(set.kick.l[KL_SUB].decay, d, 0.02f, 0.0f, 1.0f);
+            set.kick.l[KL_SUB].decay = knob_f(set.kick.l[KL_SUB].decay, d, sk_home ? 0.05f : 0.02f, 0.0f, 1.0f);
         else if (f == 11u && i < 3)
             set.kbass[1 + i] = (uint8_t)clamp((int32_t)set.kbass[1 + i] + d * 2, 0, 100);
         else if (f == 12u && i == 0)
