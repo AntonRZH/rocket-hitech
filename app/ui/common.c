@@ -940,16 +940,25 @@ static uint8_t tut_heard, tut_drs;   /* (LOAF BREAKER, 0.252: the drums played o
 static uint32_t bkm_seq, bkm_at = 0xFFFFFFFFu;
 static uint16_t bkm_sel, bkm_rec;
 static uint8_t bkm_f[13];
+static uint32_t bkm_has[2];              /* (17 Dec 2026) the functions on a key, a bit each below 64: a function on none
+                                          * (most of input()'s 150-odd asks a frame) answered 0 at once, not by the keys'
+                                          * loop; the same answers */
 static uint32_t bkf_mask(uint32_t f)
 {
     uint32_t j, m = 0u;
     if (bkm_at != bkm_seq || bkm_sel != bk_sel_dn || bkm_rec != bk_rec_dn) {
-        for (j = 0; j < 13u; j++)
+        bkm_has[0] = bkm_has[1] = 0u;
+        for (j = 0; j < 13u; j++) {
             bkm_f[j] = (uint8_t)bk_fn(j);
+            if (bkm_f[j] < 64u)
+                bkm_has[bkm_f[j] >> 5] |= 1u << (bkm_f[j] & 31u);
+        }
         bkm_at = bkm_seq;
         bkm_sel = bk_sel_dn;
         bkm_rec = bk_rec_dn;
     }
+    if (f < 64u && !(bkm_has[f >> 5] >> (f & 31u) & 1u))
+        return 0u;
     for (j = 0; j < 13u; j++)            /* (2 Dec 2026: 11 / 12 SEL or REC + OCT- / OCT+, bits OCT_KBIT + 0 / 1) */
         if (bkm_f[j] == f)
             m |= 1u << (j < 11u ? BK[j] : OCT_KBIT + j - 11u);
