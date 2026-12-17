@@ -113,7 +113,12 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   (#custom the BLACK's). There (17 Dec 2026, FLEXOR: "si je suis sur le lien custom auto black ... que ça me note les breaks qui
   sont installés sur la custom orange aussi"), the other machine's lists (its CUSTOM*.txt and *_MEM.txt on dev) are
   boxed under Send ("Déjà sur la CUSTOM ORANGE / BLACK") and tagged in the library and the list (SUR ORANGE · FIRMWARE
-  / MÉMOIRE, orange; BLACK's in black), breaks.html `customOther` / `othOf` / `renderOther`. The breaks page tags a break "déjà sur BLACK / ORANGE" (the other machine's choice, unsaved
+  / MÉMOIRE, orange; BLACK's in black), breaks.html `customOther` / `othOf` / `renderOther`. What each FM-1 really holds (17 Dec 2026, FLEXOR: "si j'installe
+  la custom black ... que ça enregistre les breaks en mémoire ... et que ça les mette à jour pour la contrepartie orange
+  ... et inversement"): on a CUSTOM link, once the FM-1 is read (a Send reads it again) its firmware breaks (ORDER's
+  names) and memory breaks are kept in that browser, localStorage lb.cu.black / lb.cu.orange (`cuSave`); the other
+  link shows them before dev's lists, dated ("Lu sur la FM-1 ... (ce navigateur)"), live across tabs (storage event).
+  An FM-1 whose firmware breaks are the other CUSTOM's: nothing kept or sent (the wrong link), said on the page. The breaks page tags a break "déjà sur BLACK / ORANGE" (the other machine's choice, unsaved
   too). On "custom" (or "custom black" / "custom orange"): read both docs, rebuild the one(s) asked, or both when he
   says custom alone and both lists changed; ask which when unclear. perso/custom no longer built.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
