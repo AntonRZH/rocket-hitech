@@ -132,6 +132,16 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its
   run has finished.
+- **Ultracode runs restart on their own** (17 Dec 2026, FLEXOR: "Oui relance auto", after a run had waited a whole
+  night for him behind the 5-hour usage limit): while a long Workflow run is in flight, the hourly scheduled task
+  "Filet ultracode (relance auto)" (create_trigger into this session, cron hourly) reads `workflows/filet.json` in the
+  session's folder (/root/.claude/projects/...: each run's id, script, args file, `open` / `done`): a run still going
+  (no `workflows/<run>.json` yet) is left alone; one that ended with its result never handled (the limit or an error
+  cut it, or the turn that would have read it) is resumed, Workflow({scriptPath, resumeFromRunId, args}) (its finished
+  agents from the cache), or its result handled; none open, the task deletes itself. So: put a long run's context in
+  its script rather than in args (else save its args as JSON beside the script); add each long run to filet.json as
+  it starts (and create the task if there is none), mark it `done` once its result is handled; push verified work to
+  dev as it lands (a container recycled while waiting loses what isn't pushed).
 - **The VST** (24 Nov 2026, FLEXOR: "synchroniser la VST et loaf breaker pour la fm1 ... toujours d'abord s'occuper de la
   fm1, me demander si il faut publier, et ensuite faire les modifs et possiblement la publication de la vst"): this
   firmware also runs as FLEXOR's plugin, in his private repository FLEXOR-R/loaf-breaker-vst (this repository as its
