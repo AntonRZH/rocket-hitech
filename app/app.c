@@ -4601,13 +4601,29 @@ void app_tick(void)
 /* a meter: this block's peak, or the last one falling (about 20 dB a second) */
 static float meter(const float *x, uint32_t n, float last)
 {
-    float pk = 0.0f;
+    float pk = 0.0f, p1 = 0.0f;          /* (two peaks, every other sample each, then the higher: the same peak, the
+                                          * loop half as long; |x| by its sign bit cleared: -0 and NaN are never above
+                                          * a peak, as before, 17 Dec 2026) */
+    union { float f; uint32_t u; } a, b;
     uint32_t i;
-    for (i = 0; i < n; i++) {
-        float a = x[i] < 0.0f ? -x[i] : x[i];
-        if (a > pk)
-            pk = a;
+    for (i = 0; i + 2u <= n; i += 2u) {
+        a.f = x[i];
+        b.f = x[i + 1u];
+        a.u &= 0x7fffffffu;
+        b.u &= 0x7fffffffu;
+        if (a.f > pk)
+            pk = a.f;
+        if (b.f > p1)
+            p1 = b.f;
     }
+    if (i < n) {
+        a.f = x[i];
+        a.u &= 0x7fffffffu;
+        if (a.f > pk)
+            pk = a.f;
+    }
+    if (p1 > pk)
+        pk = p1;
     last *= 0.987f;
     return pk > last ? pk : last;
 }
