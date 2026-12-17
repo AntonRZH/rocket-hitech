@@ -53,14 +53,31 @@ jobs:
           # release's number, no new release, no tag. On dev, nothing else changed in this push: the TEST draft stays.
           SITE_ONLY='^(app/site/|app/docs/|docs/|art/|tools/(site_style|break_lib|readme_shots|make_site_logo)\.py$|tools/site_shots\.sh$|tests/[a-z_]*_page\.(sh|mjs)$|fmhub\.json$|README\.md$|CLAUDE\.md$|\.github/workflows/loaf\.yml$|breaks/([^/]*/)*README\.md$)'
           LAST="$(printf '%s\n' "$TAGS" | sed -n 's|.*refs/tags/loaf-v||p' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"   # (A.B.C only: 0.267 sorts above 0.9.x)
+          # (17 Dec 2026, FLEXOR's BUCK 240 noted BUCK 120): the site's library alone is no firmware either: breaks.txt and
+          # the breaks' WAVs when the lines built in (`*`) are the same at both ends (the firmware's bank is made of those
+          # alone), and breaks/CUSTOM*.txt (the CUSTOMs' lists, read by the site and tools/custom_commit.py)
+          lib_only() {
+            st() { git show "$1:breaks/breaks.txt" 2> /dev/null | grep -E '^\*' || true; }
+            local same=0 built f; [ "$(st "$1")" = "$(st HEAD)" ] && same=1
+            built="$(st HEAD | awk '{print "breaks/" $2}')"
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              case "$f" in
+                breaks/CUSTOM*.txt) continue ;;
+                breaks/breaks.txt) [ "$same" = 1 ] && continue ;;
+                breaks/*.wav) [ "$same" = 1 ] && ! printf '%s\n' "$built" | grep -qxF "$f" && continue ;;
+              esac
+              printf '%s\n' "$f"
+            done
+          }
           if [ "$GITHUB_REF_NAME" = loaf ] && [ "$V" != "$LAST" ] && [ -n "$LAST" ] && git rev-parse -q --verify "refs/tags/loaf-v$LAST" > /dev/null; then
-            FW="$(git diff --name-only "loaf-v$LAST" HEAD | grep -Ev "$SITE_ONLY" || true)"
+            FW="$(git diff --name-only "loaf-v$LAST" HEAD | grep -Ev "$SITE_ONLY" | lib_only "loaf-v$LAST" || true)"
             if [ -z "$FW" ]; then
               V="$LAST"; echo "SITE=1" >> "$GITHUB_ENV"
               echo "Site only: nothing of the firmware changed since loaf-v$LAST (no release)" >> "$GITHUB_STEP_SUMMARY"
             fi
           elif [ "$GITHUB_REF_NAME" = dev ] && git cat-file -e "${{ github.event.before }}^{commit}" 2> /dev/null; then
-            FW="$(git diff --name-only "${{ github.event.before }}" HEAD | grep -Ev "$SITE_ONLY" || true)"
+            FW="$(git diff --name-only "${{ github.event.before }}" HEAD | grep -Ev "$SITE_ONLY" | lib_only "${{ github.event.before }}" || true)"
             [ -n "$FW" ] || { echo "SITE=1" >> "$GITHUB_ENV"; echo "Site only: the TEST draft kept" >> "$GITHUB_STEP_SUMMARY"; }
           fi
           PKG="$(scripts/loaf_version.sh pkg "$V")"

@@ -44,7 +44,7 @@ library shows (0.9.40, FLEXOR: `Artist – Track (kind)`, the FM-1's short name 
 | `dolphin_the_polychronicon_vip_break_2.wav` | Dolphin, "The Polychronicon (VIP)" (break 2) | 190 | 2 | the library (POLYCH2 190, 0.9.132) |
 | `dolphin_the_polychronicon_vip_break_3.wav` | Dolphin, "The Polychronicon (VIP)" (break 3) | 190 | 2 | the library (POLYCH3 190, 0.9.132) |
 | `the_outside_agency_pass_the_buck_intro.wav` | The Outside Agency, "Pass The Buck" (intro break) | 200 | 2 | the library (BUCKINT 200, 0.9.132) |
-| `the_outside_agency_pass_the_buck.wav` | The Outside Agency, "Pass The Buck" (break) | 240 | 2 | the library (BUCK 240, 0.9.132) |
+| `the_outside_agency_pass_the_buck.wav` | The Outside Agency, "Pass The Buck" (break) | 120 | 1 | the library (BUCK 120, 0.9.132; BUCK 240 until 17 Dec 2026, FLEXOR: the track's kicks run at 240, its break at 120: the same file, one bar at 120) |
 | `krtm_horsepowder.wav` | [KRTM], "Horsepowder" (break) | 150 | 2 | the library (HORSEP 150, 0.9.132) |
 | `krtm_horsepowder_break_2.wav` | [KRTM], "Horsepowder" (break 2) | 150 | 2 | the library (HORSEP2 150, 0.9.132) |
 | `bsa_clubwalker.wav` | BSA, "Clubwalker" (break) | 175 | 2 | the library (CLUBWLK 175, 0.9.134) |
