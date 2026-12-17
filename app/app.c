@@ -5494,7 +5494,14 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             static float ll[LIM_LA], lr[LIM_LA], lenv, lg = 1.0f;
             static uint32_t lw;
             for (i = 0; i < m; i++) {
-                float a = brk_absf(l[i]) > brk_absf(r[i]) ? brk_absf(l[i]) : brk_absf(r[i]), tgt, dl, dr;
+                union { float f; uint32_t u; } al, ar;   /* (|l| and |r| by their sign bits, 17 Dec 2026: lenv the
+                                                          * same, -0 adding nothing and NaN never above it, as before) */
+                float a, tgt, dl, dr;
+                al.f = l[i];
+                ar.f = r[i];
+                al.u &= 0x7fffffffu;
+                ar.u &= 0x7fffffffu;
+                a = al.f > ar.f ? al.f : ar.f;
                 if (a > lenv)
                     lenv = a;            /* (seen ahead: at once) */
                 else
