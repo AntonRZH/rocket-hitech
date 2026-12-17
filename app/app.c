@@ -3641,34 +3641,6 @@ static int aq_get(const uint8_t *src, uint32_t at, adpcm_state_t *st)
 #endif
     return 0;
 }
-/* bar `bar` of a slot (its first n samples, n = a bar) decoded into dst; the bars before it decoded over dst and
- * forgotten (IMA ADPCM only reads forwards). from: where the bar begins in the slot */
-static uint32_t bar_decode(const uint8_t *bk, const bank_slot_t *s, uint32_t bar, int16_t *dst, uint32_t n,
-                           uint32_t *from)
-{
-    adpcm_state_t st = {0, 0, 0};
-    const uint8_t *src = bk + s->data_off;
-    uint32_t bars = s->bars ? s->bars : 1u, skip;
-    if (bar >= bars)
-        bar = bars - 1u;
-    skip = *from = (s->len / bars * bar) & ~1u;   /* (even: whole bytes) */
-    if (BANK_PCM16(s)) {                 /* (the VST's 16-bit bank: read in place) */
-        memcpy(dst, src + 2u * skip, 2u * n);
-        return n;
-    }
-    if (skip && aq_get(src, skip, &st)) {   /* (10 Dec 2026: the bar's start known: from there) */
-        src += skip / 2u;
-        skip = 0u;
-    }
-    while (skip) {
-        uint32_t k = skip < (n & ~1u) ? skip : n & ~1u;
-        adpcm_decode(&st, src, dst, k);
-        src += k / 2u;
-        skip -= k;
-    }
-    adpcm_decode(&st, src, dst, n);
-    return n;
-}
 /* the split's half of a slot: its slices in the bar, re-based to `base` and scaled from the bar's n samples to m, at
  * most 16; into d->slice from k. Returns the count */
 static uint32_t split_slices(const bank_slot_t *s, uint32_t bar, uint32_t from, uint32_t n, uint32_t m,
