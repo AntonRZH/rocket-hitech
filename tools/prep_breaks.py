@@ -19,6 +19,7 @@ The bank layout is app/dsp/brk_bank.h's. Uploading it to the FM-1 arrives in mil
 """
 import argparse
 import array
+import heapq
 import json
 import math
 import re
@@ -438,6 +439,137 @@ def build_bank(slots, pcm16=False):
     return struct.pack(HDR_FMT, BANK_MAGIC, BANK_VERSION, len(slots), len(body), zlib.crc32(body)) + body
 
 
+# (17 Dec 2026, room for functions, nothing heard or seen changed) the bank built into the image (--header) keeps its
+# slots' IMA ADPCM nibbles Huffman-coded: one code for the whole bank, made from its own nibbles' counts (~3.66 bits a
+# sample for 4: -8.5 %); the firmware reads them back to the same nibbles, the same samples bit for bit (app/dsp/adpcm.c
+# adpcm_read). A slot that wouldn't gain stays plain; a coded one's rsv has BANK_HUF (brk_bank.h). The bits go into each
+# byte from its lowest, each code's first bit first; the decoder looks the next HUF_W bits up in a table of 2^HUF_W
+# bytes (nibble | its length << 4). Every other bank (-o's, the site's, the player's, the VST's) stays plain: build_bank's
+HUF_W = 6                        # the longest code and the table's width: app/dsp/adpcm.h ADPCM_HUF_W (app.c checks)
+
+
+def nibbles(data, n):
+    return [(data[i >> 1] >> (4 * (i & 1))) & 15 for i in range(n)]
+
+
+def huf_lengths(counts, cap=HUF_W):
+    """each nibble's code length: a Huffman code over counts (each one more, so all 16 have one), none over cap (the
+    counts halved until they fit)"""
+    c = [n + 1 for n in counts]
+    while True:
+        h = [(w, s, (s,)) for s, w in enumerate(c)]
+        heapq.heapify(h)
+        lens, k = [0] * 16, 16
+        while len(h) > 1:
+            a, b = heapq.heappop(h), heapq.heappop(h)
+            for s in a[2] + b[2]:
+                lens[s] += 1
+            heapq.heappush(h, (a[0] + b[0], k, a[2] + b[2]))
+            k += 1
+        if max(lens) <= cap:
+            return lens
+        c = [(w + 1) // 2 for w in c]
+
+
+def huf_codes(lens):
+    """the canonical code of those lengths, each code as the decoder takes it: its first bit lowest"""
+    out, code, prev = [0] * 16, 0, 0
+    for s in sorted(range(16), key=lambda s: (lens[s], s)):
+        code <<= lens[s] - prev
+        prev = lens[s]
+        out[s] = int(format(code, f"0{lens[s]}b")[::-1], 2)
+        code += 1
+    return out
+
+
+def huf_table(lens, codes):
+    """the decoder's table: for each value of the next HUF_W bits the nibble they begin with | its length << 4"""
+    t = [0] * (1 << HUF_W)
+    for s in range(16):
+        for k in range(1 << (HUF_W - lens[s])):
+            t[codes[s] | k << lens[s]] = s | lens[s] << 4
+    return t
+
+
+def huf_encode(nib, lens, codes):
+    out, acc, nb = bytearray(), 0, 0
+    for v in nib:
+        acc |= codes[v] << nb
+        nb += lens[v]
+        while nb >= 8:
+            out.append(acc & 255)
+            acc >>= 8
+            nb -= 8
+    if nb:
+        out.append(acc)
+    return bytes(out) + b"\0"            # (the decoder may take a byte past the last code)
+
+
+def huf_decode(data, n, t):             # (adpcm_read's, to check what was written)
+    out, p, bb, nb = [], 0, 0, 0
+    for _ in range(n):
+        if nb < HUF_W:
+            bb |= data[p] << nb
+            p += 1
+            nb += 8
+        e = t[bb & ((1 << HUF_W) - 1)]
+        bb >>= e >> 4
+        nb -= e >> 4
+        out.append(e & 15)
+    return out
+
+
+def adpcm_state(nib):
+    """the decoder's state after those nibbles: pred | index << 16"""
+    pred, idx = 0, 0
+    for code in nib:
+        step = STEP[idx]
+        diff = step >> 3
+        if code & 4: diff += step
+        if code & 2: diff += step >> 1
+        if code & 1: diff += step >> 2
+        pred = max(-32768, min(32767, pred - diff if code & 8 else pred + diff))
+        idx = max(0, min(88, idx + ADJ[code & 7]))
+    return (pred & 0xFFFF) | idx << 16
+
+
+def huf_bank(bank):
+    """build_bank's bank as built into the image: -> (the bank, the decoder's table, each ADPCM slot of two bars or
+    more: (data_off, its second bar's first sample (app.c bar_from(s, 1)), the decoder's state there, the bit it begins
+    at from data_off)): the firmware reads a split's bar 2 from there, not after bar 1 decoded and thrown away"""
+    nsl = struct.unpack_from("<H", bank, 6)[0]
+    slots = [list(struct.unpack_from(SLOT_FMT, bank, 16 + 168 * k)) for k in range(nsl)]
+    nibs, counts = {}, [0] * 16          # (fields: name bpm_x100 rate len data_off data_len bars nslices rsv slice...)
+    for k, s in enumerate(slots):
+        if not s[8] & 1:                 # (16-bit PCM: none)
+            nibs[k] = nibbles(bank[s[4]:s[4] + s[5]], s[3])
+            for v in nibs[k]:
+                counts[v] += 1
+    lens = huf_lengths(counts)
+    codes = huf_codes(lens)
+    t = huf_table(lens, codes)
+    table, data, mids = bytearray(), bytearray(), []
+    off = 16 + 168 * nsl
+    for k, s in enumerate(slots):
+        d = bank[s[4]:s[4] + s[5]]
+        if k in nibs:
+            enc = huf_encode(nibs[k], lens, codes)
+            if len(enc) < len(d):
+                assert huf_decode(enc, s[3], t) == nibs[k], s[0]
+                d = enc
+                s[8] |= 2                # (BANK_HUF)
+        data += b"\0" * ((-len(data)) % 4)
+        s[4], s[5] = off + len(data), len(d)
+        table += struct.pack(SLOT_FMT, *s)
+        data += d
+        at = (s[3] // s[6]) & ~1 if k in nibs and s[6] >= 2 else 0
+        if at:
+            mids.append((s[4], at, adpcm_state(nibs[k][:at]),
+                         sum(lens[v] for v in nibs[k][:at]) if s[8] & 2 else 4 * at))
+    body = bytes(table + data)
+    return struct.pack(HDR_FMT, BANK_MAGIC, BANK_VERSION, nsl, len(body), zlib.crc32(body)) + body, t, mids
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("inputs", nargs="*", help="FILE[:BPM[:BARS[:NAME]]]")
@@ -473,6 +605,8 @@ def main():
                                          # slowest, the bank's first)
     capacity = args.capacity or (IMAGE_CAPACITY if args.header else BANK_CAPACITY)
     bank = build_bank(slots, args.pcm16)
+    img = huf_bank(bank) if args.header else None   # (17 Dec 2026: the image's, its ADPCM Huffman-coded)
+    size = len(img[0]) if img else len(bank)
     for s in slots:
         line = (f"{s['name']:<12} {s['bpm']:7.2f} BPM  {s['bars']} bar(s)  {s['nslices']:2} slices  "
                 f"{s['len'] / s['rate']:5.2f} s  {len(s['data']) / 1024:6.1f} KB  {s['gain_db']:+5.1f} dB"
@@ -483,9 +617,9 @@ def main():
             err = sum((v * 32767.0 - q) ** 2 for v, q in zip(s["pcm"], d)) + 1.0
             line += f"  SNR {10 * math.log10(sig / err):5.1f} dB"
         print(line)
-    print(f"bank: {len(bank) / 1024:.1f} KB of {capacity / 1024:.0f} KB "
-          f"({100 * len(bank) / capacity:.0f} %){' (built into the firmware)' if args.header else ''}")
-    if len(bank) > capacity:
+    print(f"bank: {size / 1024:.1f} KB of {capacity / 1024:.0f} KB ({100 * size / capacity:.0f} %)"
+          f"{' (built into the firmware, Huffman-coded: %.1f KB plain)' % (len(bank) / 1024) if img else ''}")
+    if size > capacity:
         raise SystemExit("does not fit: fewer bars, a lower --rate, or fewer breaks")
     if args.dry_run:
         return
@@ -494,40 +628,29 @@ def main():
     manifest = [{k: v for k, v in s.items() if k not in ("data", "pcm")} for s in slots]
     args.out.with_suffix(".json").write_text(json.dumps(manifest, indent=2))
     print(f"wrote {args.out} and {args.out.with_suffix('.json')}")
-    if args.header:
-        rows = ",\n".join("    " + ",".join(f"0x{b:02x}" for b in bank[i:i + 24]) for i in range(0, len(bank), 24))
+    if img:
+        hb, t, mids = img
+        rows = ",\n".join("    " + ",".join(f"0x{b:02x}" for b in hb[i:i + 24]) for i in range(0, len(hb), 24))
         names = ", ".join(s["name"] for s in slots)
         # (10 Dec 2026) each ADPCM slot's decoder state where its second bar begins (app.c bar_from(s, 1)): the
-        # firmware decodes a split's bar 2 from there instead of decoding bar 1 first and throwing it away
-        mids = []
-        for k in range(struct.unpack_from("<H", bank, 6)[0]):
-            o = 16 + 168 * k
-            n, off = struct.unpack_from("<II", bank, o + 20)
-            bars, rsv = bank[o + 32], struct.unpack_from("<H", bank, o + 34)[0]
-            at = (n // bars) & ~1 if bars >= 2 and not rsv & 1 else 0
-            if not at:
-                continue
-            pred, idx = 0, 0
-            for i in range(at):
-                code = (bank[off + (i >> 1)] >> (4 * (i & 1))) & 15
-                step = STEP[idx]
-                diff = step >> 3
-                if code & 4: diff += step
-                if code & 2: diff += step >> 1
-                if code & 1: diff += step >> 2
-                pred = max(-32768, min(32767, pred - diff if code & 8 else pred + diff))
-                idx = max(0, min(88, idx + ADJ[code & 7]))
-            mids.append(f"    {{{off}u, {at}u, 0x{(pred & 0xFFFF) | idx << 16:06x}u}}")
+        # firmware decodes a split's bar 2 from there instead of decoding bar 1 first and throwing it away; (17 Dec
+        # 2026) and the bit it begins at (a plain slot's: 4 a sample)
         mid = ("#define CH_BANK_NMID " + str(len(mids)) + "u\n"
-               "static const uint32_t CH_BANK_MID[" + str(max(1, len(mids))) + "][3] = {\n" +
-               (",\n".join(mids) or "    {0u, 0u, 0u}") + "\n};   /* data_off, the second bar's first sample, pred | index << 16 */\n")
+               "static const uint32_t CH_BANK_MID[" + str(max(1, len(mids))) + "][4] = {\n" +
+               (",\n".join(f"    {{{o}u, {at}u, 0x{st:06x}u, {bit}u}}" for o, at, st, bit in mids) or
+                "    {0u, 0u, 0u, 0u}") +
+               "\n};   /* data_off, the second bar's first sample, pred | index << 16, its first bit from data_off */\n")
+        huf = (f"#define CH_BANK_HUF_W {HUF_W}u\n"
+               "static const uint8_t CH_BANK_HUF[1u << CH_BANK_HUF_W] = {   /* (the next W bits, the first lowest -> "
+               "nibble | its length << 4) */\n" +
+               ",\n".join("    " + ",".join(f"0x{v:02x}" for v in t[i:i + 16]) for i in range(0, len(t), 16)) + "\n};\n")
         args.header.write_text(
             "/* Generated by tools/prep_breaks.py: don't edit (./build.sh makes it again from breaks/breaks.txt, and\n"
-            f" * git ignores it). Slots: {names} */\n"
+            f" * git ignores it). Slots: {names}. Their ADPCM Huffman-coded (a slot's rsv BANK_HUF): CH_BANK_HUF */\n"
             "#pragma once\n#include <stdint.h>\n"
-            f"#define CH_BANK_SIZE {len(bank)}u\n"
-            "static const uint8_t CH_BANK[CH_BANK_SIZE] __attribute__((aligned(4))) = {\n" + rows + "\n};\n" + mid)
-        print(f"wrote {args.header} ({len(bank)} bytes)")
+            f"#define CH_BANK_SIZE {len(hb)}u\n"
+            "static const uint8_t CH_BANK[CH_BANK_SIZE] __attribute__((aligned(4))) = {\n" + rows + "\n};\n" + mid + huf)
+        print(f"wrote {args.header} ({len(hb)} bytes)")
 
 
 if __name__ == "__main__":

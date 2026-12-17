@@ -45,6 +45,13 @@ extern uint32_t lb_bank_len;
 #define BANK_NSLOTS BANK_SLOTS
 #define BANK_PCM16(s) 0
 #endif
+#if CH_HAVE_BANK && defined(CH_BANK_HUF_W)
+#define CH_HUF CH_BANK_HUF               /* (17 Dec 2026: the bank's Huffman code, for its coded slots: adpcm_read) */
+_Static_assert(CH_BANK_HUF_W == ADPCM_HUF_W && sizeof CH_BANK_HUF == 1u << ADPCM_HUF_W,
+               "tools/prep_breaks.py's HUF_W is adpcm_read's");
+#else
+#define CH_HUF ((const uint8_t *)0)
+#endif
 #if CH_LOGO
 #include "splash_data.h"            /* LOAF BREAKER: the splash and the title (tools/make_egg.py) */
 #endif
@@ -3337,6 +3344,18 @@ static void wave_build(const brk_break_t *b)
         ;
 }
 
+/* (17 Dec 2026) slot s of bank bk Huffman-coded (brk_bank.h BANK_HUF): only in the bank built into the image, whose
+ * code CH_HUF is; any other bank's slots plain, as they always were read */
+static int bank_huf(const uint8_t *bk, const bank_slot_t *s)
+{
+#if CH_HAVE_BANK && defined(CH_BANK_HUF_W)
+    return bk == CH_BANK && (s->rsv & BANK_HUF) != 0u;
+#else
+    (void)bk;
+    (void)s;
+    return 0;
+#endif
+}
 /* a bank's slot i (0..), or 0 when absent or not sane (size: the bytes the bank may span; CHOPPAH 1.4's) */
 static const bank_slot_t *bank_check(const uint8_t *bank, uint32_t size, uint32_t i)
 {
@@ -3347,7 +3366,7 @@ static const bank_slot_t *bank_check(const uint8_t *bank, uint32_t size, uint32_
         return 0;
     s = (const bank_slot_t *)(bank + 16u + 168u * i);
     if (s->data_off > size || s->data_len > size - s->data_off || s->len > CH_PCM_MAX ||   /* (no sum: it could wrap) */
-        s->data_len < (BANK_PCM16(s) ? s->len * 2u : (s->len + 1u) / 2u) ||
+        s->data_len < (BANK_PCM16(s) ? s->len * 2u : bank_huf(bank, s) ? s->len / 8u + 1u : (s->len + 1u) / 2u) ||
         !s->nslices || s->nslices > BANK_SLICES || !s->bars || s->slice[s->nslices] != s->len || !s->bpm_x100)
         return 0;
     return s;
@@ -3619,27 +3638,34 @@ static void split_push(void)
 /* (10 Dec 2026, FLEXOR: "le split ... comment est-ce qu'on peut alléger ça sans impacter la qualité"): IMA ADPCM only
  * reads forwards, so a bar past the first was reached by decoding the bars before it and throwing them away (the
  * split's A and B on bar 2: up to twice the decode). The bank's breaks carry their decoder state where their second bar
- * begins (tools/prep_breaks.py: bank_data.h CH_BANK_MID, flash, no RAM): the bar decoded from there, the same samples bit
- * for bit. The player's own breaks the old way */
-static int aq_get(const uint8_t *src, uint32_t at, adpcm_state_t *st)
+ * begins, and the bit it begins at (tools/prep_breaks.py: bank_data.h CH_BANK_MID, flash, no RAM): the bar decoded from
+ * there, the same samples bit for bit. The player's own breaks the old way.
+ * (17 Dec 2026) every read of a slot's samples is a reader, adpcm_read's: the byte holding the next sample and the
+ * decoder's state, its rsv the place in that byte (the bank built into the image Huffman-coded, any other plain). rd_set
+ * puts one on slot s of bank bk at sample at when the bank knows where that lies, else at the slot's start; returns
+ * the sample it is on (the caller decodes and lets go the rest) */
+static uint32_t rd_set(const uint8_t *bk, const bank_slot_t *s, uint32_t at, const uint8_t **p, adpcm_state_t *st)
 {
+    *p = bk + s->data_off;
+    st->pred = 0;
+    st->index = 0u;
+    st->rsv = (uint8_t)(bank_huf(bk, s) ? ADPCM_HUF : 0u);
 #if CH_HAVE_BANK && defined(CH_BANK_NMID)
-    const uint8_t *b0 = CH_BANK;
-    uint32_t k, o = (uint32_t)(src - b0);
-    if ((const uint8_t *)BANK_PTR != b0 || src < b0 || o >= CH_BANK_SIZE)   /* (the VST's own bank: none) */
-        return 0;
-    for (k = 0; k < (uint32_t)CH_BANK_NMID; k++)
-        if (CH_BANK_MID[k][0] == o && CH_BANK_MID[k][1] == at) {
-            st->pred = (int16_t)(CH_BANK_MID[k][2] & 0xFFFFu);
-            st->index = (uint8_t)(CH_BANK_MID[k][2] >> 16);
-            return 1;
-        }
+    if (at && bk == CH_BANK && !BANK_PCM16(s)) {   /* (the VST's own bank: none) */
+        uint32_t k;
+        for (k = 0; k < (uint32_t)CH_BANK_NMID; k++)
+            if (CH_BANK_MID[k][0] == s->data_off && CH_BANK_MID[k][1] == at) {
+                st->pred = (int16_t)(CH_BANK_MID[k][2] & 0xFFFFu);
+                st->index = (uint8_t)(CH_BANK_MID[k][2] >> 16);
+                *p += CH_BANK_MID[k][3] >> 3;
+                st->rsv |= (uint8_t)(CH_BANK_MID[k][3] & 7u);
+                return at;
+            }
+    }
 #else
-    (void)src;
     (void)at;
-    (void)st;
 #endif
-    return 0;
+    return 0u;
 }
 /* the split's half of a slot: its slices in the bar, re-based to `base` and scaled from the bar's n samples to m, at
  * most 16; into d->slice from k. Returns the count */
@@ -3676,10 +3702,10 @@ static struct {
     uint8_t own, barb;
     uint32_t fb, i, o;                   /* (split_tail's steps: B's bar from fb in its slot, decoded up to i, o written) */
     uint32_t fa, ai;                     /* (split_head's: A's bar from fa in its slot, decoded up to ai) */
-    const uint8_t *asrc;
+    const uint8_t *asrc;                 /* (A's reader, with ast: rd_set; a 16-bit slot's start) */
     uint8_t ap16;
     adpcm_state_t ast;
-    const uint8_t *src;
+    const uint8_t *src;                  /* (B's, with st) */
     const bank_slot_t *sb;
     adpcm_state_t st;
 } spx;
@@ -3690,18 +3716,23 @@ static uint32_t bar_from(const bank_slot_t *s, uint32_t bar)
 }
 static int split_head_step(uint32_t n)   /* (A's bar into place, n samples' worth a call; 1: whole) */
 {
-    uint32_t la = spx.la, end = spx.fa + la;
+    uint32_t la = spx.la, end = spx.fa + la, k;
     int16_t *dst = pcm_a + SP_MID - la;
     if (spx.ap16 && spx.ai < end) {
         memcpy(dst, (const int16_t *)(const void *)spx.asrc + spx.fa, 2u * la);
         spx.ai = end;
     }
-    if (spx.ai < spx.fa && aq_get(spx.asrc, spx.fa, &spx.ast))   /* (10 Dec 2026: A's bar's start known) */
-        spx.ai = spx.fa;
-    for (; spx.ai < spx.fa && n; spx.ai++, n--)   /* (the bars before A's: decoded and let go) */
-        (void)adpcm_at(&spx.ast, spx.asrc, spx.ai);
-    for (; spx.ai < end && n; spx.ai++, n--)
-        dst[spx.ai - spx.fa] = adpcm_at(&spx.ast, spx.asrc, spx.ai);
+    if (spx.ai < spx.fa) {               /* (the bars before A's: decoded and let go; none when its start is known) */
+        k = spx.fa - spx.ai < n ? spx.fa - spx.ai : n;
+        adpcm_read(&spx.ast, &spx.asrc, CH_HUF, 0, k);
+        spx.ai += k;
+        n -= k;
+    }
+    if (spx.ai >= spx.fa && spx.ai < end) {
+        k = end - spx.ai < n ? end - spx.ai : n;
+        adpcm_read(&spx.ast, &spx.asrc, CH_HUF, dst + (spx.ai - spx.fa), k);
+        spx.ai += k;
+    }
     return spx.ai >= end;
 }
 static const brk_break_t *split_head(uint32_t a, uint32_t b, brk_break_t *d, int now)
@@ -3719,12 +3750,9 @@ static const brk_break_t *split_head(uint32_t a, uint32_t b, brk_break_t *d, int
         return 0;
     sa = slot_of(a, &ka);
     fa = bar_from(sa, split_bars_of(a) & 1u);
-    spx.asrc = ka + sa->data_off;
     spx.ap16 = (uint8_t)BANK_PCM16(sa);
     spx.fa = fa;
-    spx.ai = 0u;
-    spx.ast.pred = 0;
-    spx.ast.index = 0u;
+    spx.ai = rd_set(ka, sa, fa, &spx.asrc, &spx.ast);   /* (10 Dec 2026: from A's bar's start when known) */
     spx.la = la;
     if (now)
         (void)split_head_step(0xFFFFFFFFu);
@@ -3762,11 +3790,11 @@ static void split_tail_begin(void)
 {
     const uint8_t *kb;
     spx.sb = slot_of(spx.b, &kb);
-    spx.src = spx.sb ? kb + spx.sb->data_off : 0;
+    spx.src = 0;
     spx.fb = spx.sb ? bar_from(spx.sb, spx.barb) : 0u;
-    spx.i = spx.o = 0u;
-    spx.st.pred = 0;
-    spx.st.index = 0u;
+    spx.i = spx.sb ? rd_set(kb, spx.sb, spx.fb, &spx.src, &spx.st) : 0u;   /* (10 Dec 2026: from B's bar's start when
+                                          * known) */
+    spx.o = 0u;
 }
 static uint32_t split_tail_done(void)    /* B's samples in place so far */
 {
@@ -3774,7 +3802,7 @@ static uint32_t split_tail_done(void)    /* B's samples in place so far */
 }
 static int split_tail_step(uint32_t n)
 {
-    uint32_t la = spx.la, lb = spx.lb, end = spx.fb + lb;
+    uint32_t la = spx.la, lb = spx.lb, end = spx.fb + lb, k;
     int16_t *raw = spx.own ? pcm_a + SP_MID : pcm_a + CH_PCM_MAX - lb, *dst = pcm_a + SP_MID;
     if (!spx.sb)
         return 1;
@@ -3782,12 +3810,18 @@ static int split_tail_step(uint32_t n)
         memcpy(raw, (const int16_t *)(const void *)spx.src + spx.fb, 2u * lb);
         spx.i = end;
     }
-    if (spx.i < spx.fb && aq_get(spx.src, spx.fb, &spx.st))   /* (10 Dec 2026: B's bar's start known) */
-        spx.i = spx.fb;
-    for (; spx.i < spx.fb && n; spx.i++, n--)   /* (the bars before B's decoded and let go: ADPCM reads forwards) */
-        (void)adpcm_at(&spx.st, spx.src, spx.i);
-    for (; spx.i < end && n; spx.i++, n--)
-        raw[spx.i - spx.fb] = adpcm_at(&spx.st, spx.src, spx.i);
+    if (spx.i < spx.fb) {                /* (the bars before B's decoded and let go: ADPCM reads forwards) */
+        k = spx.fb - spx.i < n ? spx.fb - spx.i : n;
+        adpcm_read(&spx.st, &spx.src, CH_HUF, 0, k);
+        spx.i += k;
+        n -= k;
+    }
+    if (spx.i >= spx.fb && spx.i < end) {
+        k = end - spx.i < n ? end - spx.i : n;
+        adpcm_read(&spx.st, &spx.src, CH_HUF, raw + (spx.i - spx.fb), k);
+        spx.i += k;
+        n -= k;
+    }
     if (spx.i < end)
         return 0;
     if (spx.own)
@@ -3860,7 +3894,7 @@ static struct {
     const uint8_t *src;
     const bank_slot_t *slot;
     brk_break_t *d;
-    adpcm_state_t st;
+    adpcm_state_t st;                    /* (src and st: the slot's reader, rd_set; a 16-bit slot's start) */
 } gl;
 static int glide_ok(uint32_t i)          /* (a bank or player's break, two bars, or a split (9 Dec 2026), after one whose
                                           * second half starts at pcm_a's middle) */
@@ -3871,13 +3905,12 @@ static int glide_ok(uint32_t i)          /* (a bank or player's break, two bars,
     return s && (spv_a || split_on_of(i) || (s->len <= CH_PCM_MAX && s->bars == 2u)) && c && c->bars == 2u &&
            c->pcm + (c->split ? c->slice[c->split] : c->len / 2u) == pcm_a + SP_MID;
 }
-static void glide_write(uint32_t from, uint32_t to)
+static void glide_write(uint32_t from, uint32_t to)   /* (from: where the reader is, the samples written in order) */
 {
     if (BANK_PCM16(gl.slot))
         memcpy(gl.dst + from, (const int16_t *)(const void *)gl.src + from, 2u * (to - from));
-    else
-        for (; from < to; from++)
-            gl.dst[from] = adpcm_at(&gl.st, gl.src, from);
+    else if (to > from)
+        adpcm_read(&gl.st, &gl.src, CH_HUF, gl.dst + from, to - from);
 }
 static const brk_break_t *glide_begin(uint32_t i)   /* the first bar written, the break handed over for the loop */
 {
@@ -3897,12 +3930,10 @@ static const brk_break_t *glide_begin(uint32_t i)   /* the first bar written, th
         return gl.d;
     }
     gl.slot = s;
-    gl.src = bk + s->data_off;
+    (void)rd_set(bk, s, 0u, &gl.src, &gl.st);
     gl.len = s->len;
     gl.mid = s->len / 2u;
     gl.dst = pcm_mid(s->len);
-    gl.st.pred = 0;
-    gl.st.index = 0u;
     gl.w = 0u;
     break_hdr(gl.d, s);
     memcpy(gl.d->roles, brk_get_break()->roles, sizeof gl.d->roles);   /* (the old roles meanwhile, CHAOS's; the new
@@ -3922,9 +3953,10 @@ static uint32_t glide_need(uint32_t i)   /* (9 Dec 2026: break_poll's lead: the 
     if (!spv_a && !split_on_of(i))
         return s->len / 2u;
     {
+        const uint8_t *p;
         adpcm_state_t st;
         uint32_t b = (spv_a ? split_bars_of(spv_a - 1u) : split_bars_of(i)) & 1u;
-        if (b && !BANK_PCM16(s) && aq_get(bk + s->data_off, bar_from(s, 1u), &st))
+        if (b && rd_set(bk, s, bar_from(s, 1u), &p, &st))
             b = 0u;                      /* (10 Dec 2026: its bar's start known: that bar alone) */
         return s->len / bars * (1u + b);
     }
@@ -4045,11 +4077,14 @@ static const brk_break_t *break_load(uint32_t i)
         return d;
     }
     if (s) {
-        adpcm_state_t st = {0, 0, 0};
+        const uint8_t *p;
+        adpcm_state_t st;
         if (BANK_PCM16(s))               /* (the VST's 16-bit bank) */
             memcpy(pcm_mid(s->len), bk + s->data_off, 2u * s->len);
-        else
-            adpcm_decode(&st, bk + s->data_off, pcm_mid(s->len), s->len);   /* (8 Dec 2026: centred, pcm_mid) */
+        else {
+            (void)rd_set(bk, s, 0u, &p, &st);
+            adpcm_read(&st, &p, CH_HUF, pcm_mid(s->len), s->len);   /* (8 Dec 2026: centred, pcm_mid) */
+        }
         break_hdr(d, s);
         b = d;
     } else {                             /* a built-in style, played into RAM now */
