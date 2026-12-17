@@ -5478,30 +5478,41 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         if (scope_on) {                  /* LOAF BREAKER: the CDJ view's columns (scope), from what leaves */
             static float l1, l2, pk[4];
             static uint32_t sn;
-            uint32_t len = 441000u / (set.tempo_x10 >= 400u ? set.tempo_x10 : 1700u), k;
+            uint32_t len = 441000u / (set.tempo_x10 >= 400u ? set.tempo_x10 : 1700u), s = sn;
+            float a1 = l1, a2 = l2, p0 = pk[0], p1 = pk[1], p2 = pk[2], p3 = pk[3];   /* (17 Dec 2026: held through
+                                          * the block, not the statics read and written a sample: the same sums) */
             for (i = 0; i < m; i++) {
-                float x = 0.5f * (l[i] + r[i]), v[4];
-                l1 += (x - l1) * 0.0285f;        /* (~200 Hz) */
-                l2 += (x - l2) * 0.356f;         /* (~2.5 kHz) */
-                v[0] = brk_absf(l1);
-                v[1] = brk_absf(l2 - l1);
-                v[2] = brk_absf(x - l2);
-                v[3] = brk_absf(l[i]) > brk_absf(r[i]) ? brk_absf(l[i]) : brk_absf(r[i]);
-                for (k = 0; k < 4u; k++)
-                    if (v[k] > pk[k])
-                        pk[k] = v[k];
-                if (++sn >= len) {
+                float x = 0.5f * (l[i] + r[i]), v;
+                a1 += (x - a1) * 0.0285f;        /* (~200 Hz) */
+                a2 += (x - a2) * 0.356f;         /* (~2.5 kHz) */
+                v = brk_absf(a1);
+                p0 = v > p0 ? v : p0;
+                v = brk_absf(a2 - a1);
+                p1 = v > p1 ? v : p1;
+                v = brk_absf(x - a2);
+                p2 = v > p2 ? v : p2;
+                v = brk_absf(l[i]) > brk_absf(r[i]) ? brk_absf(l[i]) : brk_absf(r[i]);
+                p3 = v > p3 ? v : p3;
+                if (++s >= len) {
                     static const float G[4] = {300.0f, 380.0f, 520.0f, 255.0f};   /* (the bands as heard: the highs
                                           * up, they are quieter) */
                     uint8_t *c = scope[scope_w % SCOPE_N];
-                    for (k = 0; k < 4u; k++) {
-                        c[k] = (uint8_t)brk_clampf(pk[k] * G[k], 0.0f, 255.0f);
-                        pk[k] = 0.0f;
-                    }
-                    sn = 0u;
+                    c[0] = (uint8_t)brk_clampf(p0 * G[0], 0.0f, 255.0f);
+                    c[1] = (uint8_t)brk_clampf(p1 * G[1], 0.0f, 255.0f);
+                    c[2] = (uint8_t)brk_clampf(p2 * G[2], 0.0f, 255.0f);
+                    c[3] = (uint8_t)brk_clampf(p3 * G[3], 0.0f, 255.0f);
+                    p0 = p1 = p2 = p3 = 0.0f;
+                    s = 0u;
                     scope_w++;
                 }
             }
+            l1 = a1;
+            l2 = a2;
+            pk[0] = p0;
+            pk[1] = p1;
+            pk[2] = p2;
+            pk[3] = p3;
+            sn = s;
         }
         {                                /* the header's meter: as it leaves, after MASTER */
             float out = gain * (1.0f / 8388608.0f), a = meter(l, m, 0.0f) * out, b = meter(r, m, 0.0f) * out;
