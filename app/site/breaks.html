@@ -685,7 +685,7 @@ function add(name, one, b, st = $("sendStatus"), id = "") {   /* (id: the librar
    (16 Dec 2026, FLEXOR: "sur l'atelier ... que ça me mette tous les breaks que j'ai choisis en firmware et en mémoire
    ... fluide"): the atelier, its CUSTOM installed, opens #custom-black-auto / #custom-orange-auto: the page finds the
    FM-1 by itself (it may still be restarting: tried every 3 s for a minute), fills the list and sends it, no click. */
-let cuWant = null, CU = "CUSTOM", cuAuto = false;
+let cuWant = null, CU = "CUSTOM", cuAuto = false, cuMach = null;
 async function customAuto() {
   for (let k = 0; k < 20 && !out && cuAuto; k++) {
     try { await $("connect").onclick(); } catch (e) { /* tried again */ }
@@ -702,7 +702,9 @@ async function customWant() {
   cuAuto = !!h[2];
   const orange = h[1] === "-orange";
   CU = orange ? "CUSTOM ORANGE" : h[1] ? "CUSTOM BLACK" : "CUSTOM";
-  customOther(orange);                   /* (the other FM-1's breaks shown beside, whatever is sent here) */
+  cuMach = orange ? "orange" : "black";
+  customOther(orange);
+  window.addEventListener("storage", (ev) => { if (ev.key === cuKey(orange ? "black" : "orange")) customOther(orange); });                   /* (the other FM-1's breaks shown beside, whatever is sent here) */
   try {
     const r = await fetch(CU_DEV + (orange ? "CUSTOM_ORANGE_MEM.txt" : "CUSTOM_MEM.txt"), { cache: "no-store" });
     if (!r.ok) throw new Error(String(r.status));
@@ -720,19 +722,48 @@ async function customWant() {
    marked in the library and in the list here (an orange or a black tag, a stripe at the row's right), and summed up
    under Send. */
 let cuOther = null;
+/* (17 Dec 2026, FLEXOR: "si j'installe la custom black, ça m'envoie sur les breaks, et ensuite, il faudrait que ça
+   enregistre les breaks en mémoire que j'ai mis sur la custom black par le site, et que ça les mette à jour pour la
+   contrepartie orange ... et inversement"): on a CUSTOM link, what the FM-1 holds once read (its firmware's breaks,
+   ORDER's names, and its memory's; a Send reads it again) is kept in this browser, lb.cu.black / lb.cu.orange; the
+   other machine's link shows that, the FM-1 as it really is, before dev's lists. Not kept when the FM-1's firmware
+   breaks are the other CUSTOM's (the wrong link). */
+const cuKey = (m) => "lb.cu." + m;
+function cuLoad(m) {
+  try { const v = JSON.parse(localStorage.getItem(cuKey(m)) || "null"); return v && Array.isArray(v.mem) ? v : null; } catch (e) { return null; }
+}
+const cuFile = (n) => { const e = lib.find((x) => x.name === n); return e ? e.file : n; };
+function cuSave() {
+  if (!cuMach) return true;
+  const fw = ord ? ord.names.slice(0, ord.yours) : fwRead || [], mem = devL[0].concat(devL[1]).map((m) => m.name);
+  if (cuOther && fw.length && cuOther.fwL.length) {
+    const nm = (f) => { const e = lib.find((x) => x.file === f); return e ? e.name : f; };
+    const o = cuOther.fwL.map(nm).sort().join("|");
+    if (o === fw.slice().sort().join("|")) {
+      $("devStatus").innerHTML += ` · <span class="bad">Cette FM-1 a les breaks firmware de la CUSTOM ${cuOther.who}, pas de la ${esc(CU)} : ` +
+        `mauvais lien ? Rien n'est noté ni envoyé.</span>`;
+      return false;
+    }
+  }
+  try { localStorage.setItem(cuKey(cuMach), JSON.stringify({ fw: fw.map(cuFile), mem: mem.map(cuFile), fwN: fw, memN: mem, at: Date.now() })); } catch (e) { /* none */ }
+  return true;
+}
 async function customOther(orange) {
-  const k = orange ? "b" : "o", who = orange ? "BLACK" : "ORANGE", base = orange ? "CUSTOM" : "CUSTOM_ORANGE";
+  const m = orange ? "black" : "orange", k = orange ? "b" : "o", who = orange ? "BLACK" : "ORANGE", base = orange ? "CUSTOM" : "CUSTOM_ORANGE";
   const get = async (f) => { const r = await fetch(CU_DEV + f, { cache: "no-store" }); if (!r.ok) throw new Error(f + " " + r.status);
     return (await r.text()).split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")); };
-  try {
-    const [fw, mem] = await Promise.all([get(base + ".txt"), get(base + "_MEM.txt")]);
-    cuOther = { k, who, fw: new Set(fw), mem: new Set(mem), fwL: fw, memL: mem };
-  } catch (e) { cuOther = null; return; }
+  const st = cuLoad(m);                  /* (read on that FM-1 in this browser: as it is, before dev's lists) */
+  let fw, mem;
+  try { [fw, mem] = await Promise.all([get(base + ".txt"), get(base + "_MEM.txt")]); }
+  catch (e) { if (!st) { cuOther = null; renderOther(); return; } fw = mem = []; }
+  if (st) { if (st.fw && st.fw.length) fw = st.fw; mem = st.mem; }
+  cuOther = { k, who, fw: new Set(fw), mem: new Set(mem), fwN: new Set(st ? st.fwN || [] : []), memN: new Set(st ? st.memN || [] : []),
+              fwL: fw, memL: mem, at: st ? st.at : 0 };
   renderOther(); renderLib(); renderMine();
 }
 function othOf(e) {
   if (!cuOther || !e) return "";
-  const w = cuOther.fw.has(e.file) ? "FIRMWARE" : cuOther.mem.has(e.file) ? "MÉMOIRE" : "";
+  const w = cuOther.fw.has(e.file) || cuOther.fwN.has(e.name) ? "FIRMWARE" : cuOther.mem.has(e.file) || cuOther.memN.has(e.name) ? "MÉMOIRE" : "";
   return w ? `<span class="oth ${cuOther.k}" title="Déjà sur la CUSTOM ${cuOther.who} (${w.toLowerCase()})">SUR ${cuOther.who} · ${w}</span>` : "";
 }
 function renderOther() {
@@ -743,7 +774,9 @@ function renderOther() {
   el.className = "othbox " + cuOther.k;
   el.innerHTML = `<h4>Déjà sur la CUSTOM ${cuOther.who} (l'autre FM-1)</h4>` +
     `<span class="lbl">Firmware</span><div class="built">${tags(cuOther.fwL)}</div>` +
-    `<span class="lbl">Mémoire</span><div class="built">${tags(cuOther.memL)}</div>`;
+    `<span class="lbl">Mémoire</span><div class="built">${tags(cuOther.memL)}</div>` +
+    `<span class="lbl">${cuOther.at ? `Lu sur la FM-1 ${cuOther.who} le ${esc(new Date(cuOther.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} (ce navigateur)`
+                                   : `D'après les listes de la CUSTOM ${cuOther.who} (pas encore lue sur sa FM-1 dans ce navigateur)`}</span>`;
 }
 async function customFill() {
   if (!cuWant || !lib.length || !out || reading || sending) return;
@@ -993,6 +1026,8 @@ async function info() {
   renderMine();
   devUsers = n;
   await readOrder();
+  if (!bad && !cuSave()) { cuWant = null; cuAuto = false; }   /* (on a CUSTOM link: what this FM-1 holds, for the other
+                                            one's link; the other CUSTOM's FM-1: its memory breaks never sent from here) */
   await customFill();
 }
 /* ---------------------------------------------------------------- the order on ALGORITHM (1 Dec 2026, FLEXOR) */
