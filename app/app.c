@@ -5226,11 +5226,30 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                         kscope[c] = 0;
                     kscope_hit++;
                 }
-                for (i = i0; i < m && ki < KSC_N; i++, ki++) {
-                    int32_t v = (int32_t)(kick[i] * 1000.0f);
+                if (i0 < m && ki < KSC_N) {      /* (a column at a time, its peak in a local: put back as the column
+                                                  * ends and at the block's end, where the UI reads it, 17 Dec 2026) */
+                    uint32_t e = m - i0 < KSC_N - ki ? m : i0 + (KSC_N - ki), j;
+                    int32_t p, a;
                     c = ki * KSC_W / KSC_N;
-                    if ((v < 0 ? -v : v) > (kscope[c] < 0 ? -kscope[c] : kscope[c]))
-                        kscope[c] = (int16_t)(v > 32000 ? 32000 : v < -32000 ? -32000 : v);
+                    p = kscope[c];
+                    a = p < 0 ? -p : p;
+                    for (i = i0; i < e; ) {
+                        j = ((c + 1u) * KSC_N + KSC_W - 1u) / KSC_W - ki;   /* (to the next column's first sample) */
+                        j = j < e - i ? i + j : e;
+                        ki += j - i;
+                        for (; i < j; i++) {
+                            int32_t v = (int32_t)(kick[i] * 1000.0f);
+                            if ((v < 0 ? -v : v) > a) {
+                                p = v > 32000 ? 32000 : v < -32000 ? -32000 : v;
+                                a = p < 0 ? -p : p;
+                            }
+                        }
+                        kscope[c] = (int16_t)p;
+                        if (i < e) {
+                            p = kscope[++c];
+                            a = p < 0 ? -p : p;
+                        }
+                    }
                 }
             }
             brk_fx_kick_eq(kick, m);    /* LOAF BREAKER: HOME's KICK EQ */
