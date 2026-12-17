@@ -116,6 +116,13 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   / MÉMOIRE, orange; BLACK's in black), breaks.html `customOther` / `othOf` / `renderOther`. The breaks page tags a break "déjà sur BLACK / ORANGE" (the other machine's choice, unsaved
   too). On "custom" (or "custom black" / "custom orange"): read both docs, rebuild the one(s) asked, or both when he
   says custom alone and both lists changed; ask which when unclear. perso/custom no longer built.
+  One page for both (17 Dec 2026, FLEXOR: "tout sélectionner sur une seule page ... cliquer sur orange ou black. On va
+  d'abord faire les breaks du firmware ... la mémoire, je la gérerai sur la page break"): the artifact
+  WPKGthZ9Kxb3MYwaNqCvc4 is the firmware's breaks alone, BLACK and ORANGE side by side (each its strip and gauge, core
+  329,060 B + 180 B a break), each library break a BLACK and an ORANGE button (both allowed, tagged), one save writing
+  each changed doc by `update` (files, names, bytes, machine, at): its `mem` / `memNames` left as they were. The memory
+  breaks are FLEXOR's, step by step on the BREAKS page (BLACK first, then he gives the data, then ORANGE): at a
+  "custom", CUSTOM*_MEM.txt from what he gives, not from the store's `mem`.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its
