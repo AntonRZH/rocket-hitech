@@ -973,7 +973,7 @@ white. Under it, the section's parts; at the foot, the part's four knobs as larg
 | DIST | DIST (DISTO), WT (DISTO's wavetable), D+ (DISTO +), SCR (SCREAM), HARM, XSUB (SUB SPLIT), D ENV, WRECK |
 | EQ | PRE L, PRE M, PRE H (before the distortion) · EQ L, EQ M, EQ H (the KICK EQ, after it) |
 | FX1, FX2 | The kick's two effects (ALGORITHM: the effect's parts, PRESETS: the effect, as on the FX page §12) |
-| MORE | KNOBS, ASSIGN, K1, K2, K3, K4 (SET), TOOLS, CPU |
+| MORE | KNOBS, ASSIGN, K1, K2, K3, K4 (SET), TOOLS, CPU, LEVEL |
 
 ### ATTACK and BODY: the layers
 
@@ -1077,13 +1077,30 @@ four. While SEL is held, the cards at the foot show them in amber.
   settings kept: hear whether it is worth what it costs; each kick its own, kept with SAVE; turning its own page brings
   it back), K3 **GO TO** (a turn right: the stage's page); K4 nothing. VOICE (the four layers, the clip) is always
   on.
+- **LEVEL**: every kick at the same loudness, on every FM-1. The kick as heard (its voice, RUMBLE, KICK EQ; not FX1 /
+  FX2 nor STACK), one beat at the tempo, measured as the breaks are (K-weighted LUFS: every break is at -12), in large;
+  a scale shows it against the **TARGET** and the breaks, with how far the kick is over them. Each kick has its own
+  **TRIM**, a gain after VOLUME (VOLUME stays every kick's), kept with SAVE and copied with COPY; a built-in PRESET or
+  RESET KICK clears it.
+
+  | Knob | Does |
+  |---|---|
+  | K1 TARGET | The loudness to aim at, -30 to -4 LUFS, half a step a detent; -9 to start (the kick 3 LU over the breaks). Every FM-1 its own: set the same on all |
+  | K2 MATCH | A turn right: this kick's TRIM set so it is heard on the TARGET (it shows how far it is from it) |
+  | K3 MATCH ALL | Five turns right, stopped: the twenty kicks matched one after the other, then back to yours |
+  | K4 TRIM | The kick's gain by hand, half a dB a detent, -24 to +12 dB |
+
+  Two FM-1s alike (the same kicks, settings, TARGET, VOLUME and MASTER, the mixer's channels at the same level): their
+  kicks come out alike. Very loud kicks reach the limiter, which flattens them; a TARGET around -9 or lower keeps them
+  under it (all within about half an LU at -12). To make the kick lead, lower the breaks (MIX › LEVELS K1 BREAK) rather
+  than push the TARGET up.
 
 The functions a knob can have: DRIVE, DISTO, SCREAM, SUB DRIVE, DISTO + (D+ DRIVE, D+ TYPE, D+ SCREECH, D+ TAIL),
 DECAY, PITCH DROP, RUMBLE, PUNCH, HOLD, CLEAN SUB, REV BASS, GLIDE, MORPH, KICK FX (FX1 and FX2's mix), the PRE EQ's
 gains, frequencies and Qs, XSUB FREQ, and HOME's GATE, BRK FLT and DRUM FLT. **ARP › ASSIGN** sets them too, with the
 whole list in view (§6); **ARP › MOTION** records them (§6).
 
-![MORE › KNOBS: what SEL + K1–K4 turn](img/kick-knobs.png "KNOBS") ![MORE › CPU: what each stage costs](img/kick-cpu.png "CPU")
+![MORE › KNOBS: what SEL + K1–K4 turn](img/kick-knobs.png "KNOBS") ![MORE › CPU: what each stage costs](img/kick-cpu.png "CPU") ![MORE › LEVEL: the kick's loudness](img/kick-level.png "LEVEL")
 
 ### The kick in BEGINNER
 

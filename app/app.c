@@ -1595,9 +1595,46 @@ static void co_put(uint32_t m)
     p->co[0] = (uint8_t)m;
     p->co[1] = (uint8_t)(m >> 8);
 }
+/* (17 Dec 2026, FLEXOR: "les kicks souvent sonnent avec des volumes différents ... il me faudrait un procédé fiable pour
+ * avoir un volume similaire sur mes kicks"; two FM-1s alike but their breaks, "il faudrait vraiment que le kick soit
+ * l'élément principal") KICK › MORE › LEVEL: each kick's LEVEL TRIM, half a dB a step, -24 .. +12 dB (set2.kps' unread
+ * old[0..1]: LU_TAG, the steps; untagged 0 dB), on the kick handed to the engine (kick_sw: VOLUME x it; VOLUME stays
+ * every kick's, as ever); copied with COPY, cleared with a PRESET / RESET KICK as kps. MATCH sets it so the kick is
+ * heard at the TARGET, every FM-1's own (set2.chn_off, unread until then: LU_TTAG | its place, LUFS = -4 - place / 2;
+ * untagged LU_TDEF) */
+#define LU_TAG 0xD8u
+#define LU_TTAG 0x80u
+#define LU_TDEF (-90)                    /* (tenths of LUFS: the breaks' -12 and the kick 3 LU over them) */
+#define LU_TMIN (-300)
+#define LU_TMAX (-40)
+static int32_t lu_trim(void)             /* (half dBs) */
+{
+    const kick_ps_t *p = &set2.kps[set.kslot % KICK_MEMS];
+    return p->old[0] == LU_TAG ? (int32_t)(int8_t)p->old[1] : 0;
+}
+static void lu_trim_put(int32_t s)
+{
+    kick_ps_t *p = &set2.kps[set.kslot % KICK_MEMS];
+    s = s < -48 ? -48 : s > 24 ? 24 : s;
+    p->old[0] = (uint8_t)(s ? LU_TAG : 0u);
+    p->old[1] = (uint8_t)(int8_t)s;
+}
+static int32_t lu_target(void)           /* (tenths of LUFS) */
+{
+    uint32_t b = set2.chn_off;
+    return (b & 0xC0u) == LU_TTAG && (int32_t)(b & 0x3Fu) <= (LU_TMAX - LU_TMIN) / 5 ? LU_TMAX - (int32_t)(b & 0x3Fu) * 5
+                                                                                      : LU_TDEF;
+}
+static void lu_target_put(int32_t t)
+{
+    t = t < LU_TMIN ? LU_TMIN : t > LU_TMAX ? LU_TMAX : t;
+    set2.chn_off = (uint8_t)(LU_TTAG | (uint32_t)((LU_TMAX - t) / 5));
+}
 static void kick_sw(kick_t *k)           /* (the switches on the kick handed to the engine, set.kick untouched) */
 {
     uint32_t i;
+    if (lu_trim())                       /* (17 Dec 2026: its LEVEL TRIM) */
+        k->volume *= brk_exp2f_c((float)lu_trim() * 0.5f * 0.16610f);
     if (co_off(KICK_CO_DISTO))           /* (10 Dec 2026: the CPU page's) */
         KICK_TERROR(k) = 0u;
     if (co_off(KICK_CO_SCREAM))

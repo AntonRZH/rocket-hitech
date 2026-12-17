@@ -223,6 +223,11 @@ enum { KICK_CO_VOICE, KICK_CO_DISTO, KICK_CO_SCREAM, KICK_CO_SCREECH, KICK_CO_PR
        KICK_CO_WRECK, KICK_CO_DENV, KICK_CO_RUMBLE, KICK_CO_CSUB, KICK_CO_SPLIT, KICK_CO_LFX, KICK_CO_TFILT,
        KICK_CO_ASYM, KICK_CO_STACK, KICK_CO_N };
 uint32_t kick_cost(uint16_t *w);
+/* (17 Dec 2026) KICK › MORE › LEVEL: the kick as the engine has it, at VOLUME 1, one hit begun (returns what it is made
+ * of, hashed, its volume left out), then n samples more of it; in the pictures' words (brk_pic_mem). Main loop */
+uint32_t kick_hear_start(int16_t *line, uint32_t len);   /* (line: its RUMBLE's, cleared, len long; 0 none heard) */
+void kick_hear(float *out, uint32_t n);
+int kick_hear_hit(void);                 /* (the next hit; 1: a RUMBLE, whose echoes the hits before feed) */
 
 void kick_init(void);
 void kick_set(const kick_t *k);          /* main loop: read at the next render */

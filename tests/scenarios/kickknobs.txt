@@ -31,7 +31,7 @@ turn K2 5 10
 turn K3 -5 10
 wait 200
 shot kn_k4set.png
-turn ALGO 4 10   # (MORE's eight parts since 10 Dec 2026: CPU last)
+turn ALGO 5 10   # (MORE's nine parts since 17 Dec 2026: CPU, LEVEL last)
 wait 200
 expect kpage 11
 # K SET: PRESETS gives that knob another function (here K2: TERROR 2 to TERROR +, COMP passed over), the kick's own; on KNOBS, PRESETS is

@@ -33,7 +33,7 @@ MAP = {  # the manual's name: the scenario's shot (7 Dec 2026: the manual remade
     "song-drops": "t_drops", "song-tracks": "t_tracks", "song-play": "t_play",
     "kick-attack": "km_big", "kick-preset": "km_preset", "kick-tail": "kl_tail", "kick-stack": "kl_stack",
     "kick-harm": "kickpost_harm", "kick-wreck": "wreck", "kick-xsub": "subsplit", "kick-preeq": "kickpost_pre",
-    "kick-eq": "kickpost_eq", "kick-knobs": "kn_knobs", "kick-cpu": "kick_cpu", "kick-beginner": "nv_kick",
+    "kick-eq": "kickpost_eq", "kick-knobs": "kn_knobs", "kick-cpu": "kick_cpu", "kick-level": "kick_level_match", "kick-beginner": "nv_kick",
     "drum-snare": "d_big_snare", "drum-preset": "d_big_snare_preset", "drum-make": "snl_make", "drum-hatlab": "hl_metal",
     "mix-levels": "x_levels", "mix-master": "m_maxout", "mix-filters": "filters", "mix-brkmix": "breakmix",
     "mix-cross": "cross", "fx-chain": "n_fx", "fx-mbcomp": "c_multiband",

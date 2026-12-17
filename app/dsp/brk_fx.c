@@ -657,8 +657,10 @@ BRK_COLD void brk_fx_set_kick_eq(const float *p)
     for (i = 0; i < 8u; i++)
         p_keq[i] = brk_clampf(p[i], 0.0f, 1.0f);
 }
-BRK_COLD void brk_fx_kick_eq(float *x, uint32_t n)
+BRK_COLD void brk_fx_kick_eq(float *x, uint32_t n) { brk_fx_kick_eq_on(x, n, (float *)keq_s); }
+BRK_COLD void brk_fx_kick_eq_on(float *x, uint32_t n, float *st)
 {
+    svf_t *s = (svf_t *)st;
     float p[8], m[3][3], lvl, y;
     svf_c c[3];
     uint32_t i, b, flat = 1u;
@@ -676,9 +678,31 @@ BRK_COLD void brk_fx_kick_eq(float *x, uint32_t n)
     for (i = 0; i < n; i++) {
         y = x[i];
         for (b = 0; b < 3u; b++)
-            y = eq_run(&keq_s[b], &c[b], m[b], y);
+            y = eq_run(&s[b], &c[b], m[b], y);
         x[i] = y * lvl;
     }
+}
+/* (17 Dec 2026) KICK › MORE › LEVEL: x as BS.1770 hears it (its K weighting: a shelf +4 dB from ~1.7 kHz, a high-pass
+ * at 38 Hz; the breaks' -12 LUFS are measured so, prep_breaks.py loudness_db), st four floats; the sum of its squares */
+BRK_COLD float brk_fx_kweight(const float *x, uint32_t n, float *st)
+{
+    svf_t *s = (svf_t *)st;
+    svf_c c[2];
+    float m[2][3], g = c_tan_pi(38.0f / (float)BRK_SR), e = 0.0f, y;
+    uint32_t i;
+    eq_band(&c[0], m[0], BAND_HIGHSHELF, 1681.0f, 0.7071f, 4.0f);
+    c[1].k = 2.0f;                       /* (Q 0.5) */
+    c[1].a1 = 1.0f / (1.0f + g * (g + c[1].k));
+    c[1].a2 = g * c[1].a1;
+    c[1].a3 = g * c[1].a2;
+    m[1][0] = 1.0f;
+    m[1][1] = -c[1].k;
+    m[1][2] = -1.0f;
+    for (i = 0; i < n; i++) {
+        y = eq_run(&s[1], &c[1], m[1], eq_run(&s[0], &c[0], m[0], x[i]));
+        e += y * y;
+    }
+    return e;
 }
 
 /* a slot's settings for this block, mapped from 0..1 */

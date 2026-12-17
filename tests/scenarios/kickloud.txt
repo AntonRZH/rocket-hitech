@@ -1,0 +1,70 @@
+# LOAF BREAKER (17 Dec 2026, FLEXOR: "les kicks souvent sonnent avec des volumes différents ... il me faudrait un procédé
+# fiable pour avoir un volume similaire sur mes kicks"; "Go mesure et MATCH"): KICK › MORE › LEVEL, the kick as heard
+# (its voice, its RUMBLE, its KICK EQ; one beat at the tempo, K-weighted as the breaks' -12 LUFS), K1 TARGET, K2 MATCH
+# (the kick's LEVEL TRIM set so it is heard on the TARGET), K3 MATCH ALL (five right, stopped: the twenty kicks), K4
+# TRIM; each kick its own TRIM, saved.
+#   app/build/host/loaf-breaker_host tests/scenarios/kickloud.txt app/build/scenarios
+wait 4200
+tap EDIT
+wait 300
+turn SELECT 8 10
+wait 300
+expect ksect 8
+turn ALGO 8 10
+wait 600
+expect klutgt -90
+expect klutrim 0
+expect klu1 -55
+expect klu -74
+shot kick_level.png
+turn K2 1 10
+wait 300
+expect klutrim -3
+expect klu -89
+shot kick_level_match.png
+turn K1 -6 10
+wait 200
+expect klutgt -120
+turn K2 1 10
+wait 300
+expect klutrim -9
+expect klu -119
+turn K4 2 10
+wait 200
+expect klutrim -7
+# the next kick: its own TRIM (none yet), back: this one's kept
+turn PRESET 1 10
+wait 600
+expect kslot 4
+expect klutrim 0
+turn PRESET -1 10
+wait 600
+expect klutrim -7
+# MATCH ALL: refused playing, then the twenty kicks one a frame, back on KICK 4
+tap PLAY
+wait 300
+turn K3 5 10
+wait 200
+expect kluall 0
+tap PLAY
+wait 300
+turn K3 5 10
+wait 1500
+expect kluall 0
+expect kslot 3
+expect klu -119
+turn PRESET 3 10
+wait 600
+expect klu -121
+shot kick_level_all.png
+# RUMBLE: its echoes measured (DOOMCORE, KICK 11: RUMBLE 40 %)
+turn PRESET 4 10
+wait 600
+expect kslot 10
+expect klu -122
+# SAVE, reboot: the TRIMs and the TARGET kept
+tap SAVE
+wait 1500
+reboot
+wait 4200
+expect klutgt -120

@@ -1645,6 +1645,23 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   co[2] a bit a stage from DISTO; COPY, PRESET, RESET KICK as kps), app.c `co_mask` / `co_off` / `co_put`, applied on the
   copies handed to the engine (kick_sw, `kick_syn_sw`, klab_send, the CLEAN SUB): heard whatever the layout; a stage's own
   page turned clears it (`co_touch` in kick_knob_turn). Probes comask cosel codisto cotot; scenario kickcpu. Image 567,944 B.
+- KICK › MORE › LEVEL (17 Dec 2026, FLEXOR: "les kicks souvent sonnent avec des volumes différents ... un procédé fiable
+  pour avoir un volume similaire sur mes kicks"; his live: two FM-1s alike but their breaks, into a Teenage Engineering
+  mixer at fixed levels, "il faudrait vraiment que le kick soit l'élément principal"; "Go mesure et MATCH"): MORE's
+  last part (KP_LOUD, KP_PART_LOUD KP_BASE + 37, chip LEVEL; kickknobs / klab's ALGORITHM counts one more). The kick as
+  heard measured on the FM-1 itself: dsp kick.c `kick_hear_start` (kc_make on the engine's kick, VOLUME 1, in kp:
+  brk_pic_mem, no picture on that page; returns kc_t hashed) / `kick_hear` / `kick_hear_hit` (a RUMBLE: the second
+  beat measured, its line fed by the first), brk_fx.c `brk_fx_kick_eq_on` (the KICK EQ on a state of its own) and
+  `brk_fx_kweight` (BS.1770's K weighting, the breaks' -12 LUFS's); ui/kick.c `lu_measure` (one beat at the tempo,
+  150-600 ms; a 4,096-sample RUMBLE line on the stack), `lu_poll` (kv_poll: measured again when lu_hash changes, page
+  shown; MATCH ALL a kick a frame, `lu_all`), `lu_heard` (+ VOLUME + TRIM as dB). The RUMBLE's line pointer is kc_t
+  `rbuf` and its place kv_t `rpos` since (rum_pos gone: the voice's own; bit for bit). Each kick's LEVEL TRIM (app.c
+  `lu_trim`, set2.kps[].old[0..1]: LU_TAG 0xD8, half dBs -48..24) on the kick handed to the engine (kick_sw: volume x
+  it; kc_make's vol clamp 0..4 now), the TARGET set2.chn_off (`lu_target`: LU_TTAG 0x80 | (-4 - LUFS) x 2, untagged
+  LU_TDEF -9.0). K1 TARGET, K2 MATCH, K3 MATCH ALL (five right, stopped), K4 TRIM. Measured on the host: the kicks
+  matched at -12 come out within ~0.5 LU of each other (5 LU apart before), at -9 within 0.5 but the 909 (~1 LU under:
+  the limiter, its peaks); breaks and kick share the scale (a kick at -12 about as loud as a break). Probes klu klu1
+  klutrim klutgt kluall; scenario kickloud. Image 569,784 B, SRAM free 3,284 B. Not in VST-X (its own engine).
 - The rolls never cut (15 Dec 2026, FLEXOR: "des micro coupures en utilisant les touches noires de rolls", SMTHC4 and
   others): dsp brk.c voice_start_in: a start never cuts the louder voice still fading (a tapped roll's last repeat a sample
   before the step it ends on overwrote it at full: a click and 1 ms of nothing, ~2-4 % of short taps at 230 HALF);

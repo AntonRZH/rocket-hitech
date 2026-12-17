@@ -233,6 +233,9 @@ void brk_fx_kick_dj(float *x, uint32_t n, float pos);   /* GLOUPI BREAKS: the ki
 void brk_fx_set_kick_eq(const float *p);
 void brk_fx_set_kick_eq_q(int32_t lo, int32_t hi);   /* (2 Dec 2026) its LOW and HIGH shelves' Q steps, -8 .. 12 (0: 0.707) */
 void brk_fx_kick_eq(float *x, uint32_t n);
+void brk_fx_kick_eq_on(float *x, uint32_t n, float *st);   /* (17 Dec 2026) the same on a state of its own (6 floats, 0 to
+                                          * begin): KICK › MORE › LEVEL's measure */
+float brk_fx_kweight(const float *x, uint32_t n, float *st);   /* x K-weighted (BS.1770), st 4 floats: its squares' sum */
 /* LOAF BREAKER: KICK FX, the kick's own slots (their extras and MB COMP detail: brk_fx_set_fxx / _mbc, slots 4, 5),
  * from the main loop; the render runs them on the kick (mono), after its EQ. A REVERB or DELAY there passes it on */
 void brk_fx_set_kick_slot(uint32_t i, const brk_fxslot_t *s);
