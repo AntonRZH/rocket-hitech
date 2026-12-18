@@ -16,6 +16,23 @@ static void klab_value(int i, char *t);
 static float klab_norm(int i);
 static void klab_turn(int i, int32_t d);
 static void ab_take(void);
+static struct {                          /* (17 Dec 2026: KICK › MORE › LEVEL's, below, in RAM alone; 18 Dec 2026: one
+                                          * object, in .data for lu_l1's -999, where there was room: its bytes merged
+                                          * among the others' pushed a block of them 16 B on, SRAM free 16 B less) */
+    uint32_t sig;                        /* lu_sig: the kick lu_l1 is of, lu_hash; 0 none */
+    int16_t l1;                          /* lu_l1: tenths of LUFS; -999 not measured, or silent */
+    uint16_t tx, cnt;                    /* lu_tx: the tempo measured at, x10; lu_cnt: MATCH ALL's kicks silent + 32 x
+                                          * at a limit */
+    uint8_t all, back, on;               /* lu_all: MATCH ALL's kick on it + 1, 0 none; lu_back: the kick to come back
+                                          * to (a MATCH waiting: its kick); lu_on: LU_* */
+} lu_st = { 0u, -999, 0u, 0u, 0u, 0u, 0u };
+#define lu_sig lu_st.sig
+#define lu_l1 lu_st.l1
+#define lu_tx lu_st.tx
+#define lu_cnt lu_st.cnt
+#define lu_all lu_st.all
+#define lu_back lu_st.back
+#define lu_on lu_st.on
 /* (LOAF BREAKER TEST: TERROR, TERROR +, TERROR 2 the kick's own settings of them, ENV's KNOB functions 3, 4, 1) */
 static void selk_turn(uint32_t f, int i, int32_t d);
 static void selk_value(uint32_t f, int i, char *t);
@@ -151,7 +168,9 @@ static void kick_mem_go(uint32_t n)      /* (LOAF BREAKER: KICK n, 0..9, as abov
     changed_fx();                        /* (its FX section to the engine) */
     set.kick.volume = vol;
     ui.kpreset = (uint8_t)kpre_mem(set.kslot);   /* (its PRESET: its own, 0.9.2) */
-    ab_take();                           /* (LOAF BREAKER: TOOLS' A/B: this kick as it comes) */
+    if (!lu_all)                         /* (LOAF BREAKER: TOOLS' A/B: this kick as it comes; 18 Dec 2026: not MATCH
+                                          * ALL's kicks nor its way back: A/B as it was) */
+        ab_take();
     int_text((int32_t)set.kslot + 1, t);
     app_say("KICK", t);
     ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -214,10 +233,12 @@ static void kick_copy_from(uint32_t n)    /* (0.9.26: kick memory n's everything
     changed_fx();
 }
 static int kick_pick_at_drop(int32_t d);   /* (main.c: a build running, the kick picked for the drop) */
+static void lu_all_stop(void);           /* (below: MATCH ALL stopped, back on the kick it began on) */
 static void kick_mem_turn(int32_t d)
 {
     if (kick_pick_at_drop(d))
         return;
+    lu_all_stop();                       /* (18 Dec 2026: a kick picked during MATCH ALL: from the one it began on) */
     kick_mem_go((set.kslot % KICK_MEMS + (d > 0 ? 1u : KICK_MEMS - 1u)) % KICK_MEMS);
 }
 static const char *const KPAGE_NAME[KPAGES] = {"MIX", "LAYER", "LAYER FX", "MACRO", "OUT", "DISTO", "DISTO +",
@@ -1104,55 +1125,51 @@ static void co_touch(int i)              /* (a stage's own page turned: on again
     }
 }
 /* (17 Dec 2026, FLEXOR: "un procédé fiable pour avoir un volume similaire sur mes kicks"; "il faudrait vraiment que le
- * kick soit l'élément principal") MORE's LEVEL: the kick as heard (its voice as the engine has it, then its KICK EQ:
- * not its FX1 / FX2, RUMBLE or STACK), one hit over one beat at the tempo, K-weighted as the breaks' -12 LUFS are
- * (prep_breaks.py): the same firmware, the same number on every FM-1. Measured at VOLUME 1 and no TRIM (lu_l1), each
- * time the kick changes while the page is shown (lu_poll: dsp kick_hear_start's hash); VOLUME and the TRIM added to it
- * as dBs (the engine's last gain). K1 TARGET, K2 MATCH (a detent right: the TRIM that puts this kick on it), K3 MATCH
- * ALL (five right, stopped: every kick, one a frame, lu_all), K4 TRIM by hand (half a dB) */
+ * kick soit l'élément principal") MORE's LEVEL: the kick as heard (its voice as the engine has it, its RUMBLE too, then
+ * its KICK EQ: not its FX1 / FX2 nor STACK), one hit over one beat at the tempo (a RUMBLE: the second beat, its echoes
+ * fed by the first, as playing), K-weighted as the breaks' -12 LUFS are (prep_breaks.py): the same firmware, the same
+ * number on every FM-1. Measured at VOLUME 1 and no TRIM (lu_l1), each time the kick changes while the page is shown;
+ * (18 Dec 2026) a slice a frame, playing or not (lu_run, below: KV_BUDGET_MS as the pictures; until it is whole the
+ * reading grey, MATCH waiting for it), at a tempo an outside clock's wobble leaves alone (lu_win). VOLUME and the TRIM
+ * added to it as dBs (the engine's last gain). K1 TARGET, K2 MATCH (a detent right: the TRIM that puts this kick on
+ * it), K3 MATCH ALL (five right, stopped, the page shown: every kick, one after the other, lu_all; then, or the page
+ * left, PLAY, SAVE, a kick picked, back on the kick it began on), K4 TRIM by hand (half a dB) */
 static uint32_t sig_of(const void *p, uint32_t n);
-static uint8_t kv_job;                   /* (below: the picture's job, the same words) */
-static int16_t lu_l1 = -999;             /* (tenths of LUFS; -999 not measured, or silent) */
-static uint32_t lu_sig;
-static uint8_t lu_all, lu_back;          /* (MATCH ALL: the next kick + 1, 0 none; the kick to come back to) */
+/* (its state: lu_st, at this file's start: lu_l1, lu_sig, lu_tx, lu_cnt, lu_all, lu_back, lu_on) */
+#define LU_ON 1u                         /* lu_on: a measure going on (lu_run: its job and voice in brk_pic_mem) */
+#define LU_BU 2u                         /* its RUMBLE's line in lb_bu_buf too */
+#define LU_VW 4u                         /* in kv_px / kv_wave too (the RGB view shown: the WAVE view's, idle) */
+#define LU_VR 8u                         /* in kv_rgb too (the WAVE view shown: the RGB view's, idle) */
+#define LU_PEND 16u                      /* MATCH asked: done once the reading is whole */
+#define LU_OLD 32u                       /* the reading not this kick's: being measured */
+#define LU_ASK 64u                       /* MATCH ALL asked: begun by lu_run, where the page is the FM-1's own */
+#define LU_WAIT 128u                     /* no room for its RUMBLE's line now (a group parked): once stopped */
+#define LU_HYST 10u                      /* (tenths of BPM: an outside clock moving the tempo less, no new measure) */
 static uint32_t lu_win(void)             /* (a beat at the tempo, in samples: 150 .. 600 ms) */
 {
-    uint32_t n = BRK_SR * 600u / (set.tempo_x10 ? set.tempo_x10 : 1200u);
+    uint32_t t = set.tempo_x10 ? set.tempo_x10 : 1200u, n;
+    if (t != lu_tx && (!lu_tx || !ext_active() || (t > lu_tx ? t - lu_tx : lu_tx - t) >= LU_HYST))
+        lu_tx = (uint16_t)t;             /* (18 Dec 2026: the clock's fit moves set.tempo_x10 a tenth or two each way:
+                                          * measured again only past a BPM; its own tempo, as it is) */
+    n = BRK_SR * 600u / lu_tx;
     return n < BRK_SR * 15u / 100u ? BRK_SR * 15u / 100u : n > BRK_SR * 6u / 10u ? BRK_SR * 6u / 10u : n;
 }
-static uint32_t lu_hash(void)            /* (the kick as the engine has it, its KICK EQ, the beat) */
+static uint32_t lu_hash(kick_hc_t *hc, uint32_t *rl)   /* (the kick as the engine has it into hc, its KICK EQ, the beat;
+                                          * *rl its RUMBLE's line, as kick_hear_make gives it) */
 {
     const kick_ps_t *p = &set2.kps[set.kslot % KICK_MEMS];
-    return kick_hear_start(0, 0u) ^ (sig_of(set.keq, sizeof set.keq) * 3u + (uint32_t)(uint8_t)p->keq_q[0] * 7u +
-                                (uint32_t)(uint8_t)p->keq_q[1] * 11u + keq_flat * 13u) * 5u ^ lu_win() * 17u;
+    uint32_t n = lu_win();               /* (lu_tx: the beat as the render has it at that tempo, for REVERSE BASS and
+                                          * TAIL GATE: settings_apply's brk_tempo, then kick_set_beat) */
+    float spb = (float)BRK_SR * 60.0f / brk_clampf((float)lu_tx * 0.1f, 40.0f, 300.0f);
+    return (kick_hear_make(hc, spb, rl) ^ (sig_of(set.keq, sizeof set.keq) * 3u +
+            (uint32_t)(uint8_t)p->keq_q[0] * 7u + (uint32_t)(uint8_t)p->keq_q[1] * 11u + keq_flat * 13u) * 5u ^
+            n * 17u) | 1u;
 }
-static int32_t lu_measure(void)          /* (tenths of LUFS at VOLUME 1, no TRIM; the kick handed to the engine first) */
+static int lu_now(void)                  /* (the reading whole and this kick's) */
 {
-    int16_t line[4096];                  /* (its RUMBLE's line: the app's rum_line's length; 8 KB of the stack) */
-    float b[128], st[10], e = 0.0f;
-    uint32_t n = lu_win(), i, m, k;
-    for (i = 0; i < 4096u; i++)
-        line[i] = 0;
-    kick_hear_start(line, 4096u);
-    for (k = 0; k < 2u; k++) {           /* (a RUMBLE: the second beat, its line fed by the first, as playing) */
-        for (i = 0; i < 10u; i++)
-            st[i] = 0.0f;
-        e = 0.0f;
-        for (i = 0; i < n; i += m) {
-            m = n - i < 128u ? n - i : 128u;
-            kick_hear(b, m);
-            brk_fx_kick_eq_on(b, m, st);
-            e += brk_fx_kweight(b, m, st + 6);
-        }
-        if (k || !kick_hear_hit())
-            break;
-    }
-    kv_job = 0u;                         /* (its words the picture's: none on this page, worked out again elsewhere) */
-    e /= (float)n;
-    if (e < 1e-10f)
-        return -999;
-    e = (-0.691f + 3.0103f * brk_log2f_c(e)) * 10.0f;
-    return (int32_t)(e < 0.0f ? e - 0.5f : e + 0.5f);
+    kick_hc_t hc;
+    uint32_t rl;
+    return lu_sig == lu_hash(&hc, &rl);
 }
 static int32_t lu_vol(void)              /* (VOLUME and the TRIM, tenths of dB; -999 VOLUME 0) */
 {
@@ -1185,51 +1202,36 @@ static void lu_tenths(int32_t v, const char *unit, char *t)   /* "-9.5 LUFS", "+
     text_cat(t, u);
     text_cat(t, unit);
 }
-static int lu_match(void)                /* (the kick playing on the TARGET; 0: past +12 dB, the TRIM at its top) */
+enum { LU_OK, LU_SILENT, LU_VOL0, LU_HIGH, LU_LOW };
+static int lu_res(void)                  /* (MATCH on the reading, whole and this kick's: the TRIM that puts it on the
+                                          * TARGET, as far as the TRIM goes; how it went. 18 Dec 2026: a silent kick
+                                          * or VOLUME 0 no TRIM, the TRIM at -24 dB told too) */
 {
-    int32_t l = lu_measure(), need, v;
-    lu_l1 = (int16_t)l;
-    lu_sig = lu_hash();
-    if (l <= -999 || (v = lu_vol() - lu_trim() * 5) <= -999)
-        return 1;
-    need = lu_target() - l - v;          /* (tenths of dB) */
+    int32_t l = lu_l1, need, v = lu_vol();
+    if (l <= -999)
+        return LU_SILENT;
+    if (v <= -999)
+        return LU_VOL0;
+    need = lu_target() - l - (v - lu_trim() * 5);   /* (tenths of dB: VOLUME's alone in v, the TRIM out) */
     need = need < 0 ? (need - 2) / 5 : (need + 2) / 5;
     lu_trim_put(need);
     changed_kick();
-    return need <= 24;
+    return need > 24 ? LU_HIGH : need < -48 ? LU_LOW : LU_OK;
 }
-static void lu_poll(void)                /* (each frame: MATCH ALL a kick on; the page's reading when the kick changed) */
+static void lu_say(int r)                /* (what MATCH did, as it is: two lines of 23 at most) */
 {
-    if (lu_all) {
-        if (ui.page != PG_KICK || !lu_page()) {
-            lu_all = 0u;
-            return;
-        }
-        if (lu_all > KICK_MEMS) {        /* (all done: back) */
-            lu_all = 0u;
-            kick_mem_go(lu_back);
-            kick_apply();
-            app_say("MATCH ALL", "20 KICKS ON THE TARGET");
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
-            return;
-        }
-        kick_mem_go(lu_all - 1u);
-        kick_apply();
-        lu_match();
-        lu_all++;
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
-        return;
-    }
-    if (ui.page != PG_KICK || !lu_page())
-        return;
-    {
-        uint32_t h = lu_hash();
-        if (h != lu_sig) {
-            lu_sig = h;
-            lu_l1 = (int16_t)lu_measure();
-            ui.redraw |= RG_BLOCKS | RG_FOOT;
-        }
-    }
+    char t[20];
+    t[0] = 0;
+    if (r == LU_OK) {
+        lu_tenths(lu_trim() * 5, "DB", t);
+        app_say("MATCHED: TRIM", t);
+    } else if (r == LU_HIGH)
+        app_say("TRIM AT +12 DB", "STILL UNDER: VOLUME UP");
+    else if (r == LU_LOW)
+        app_say("TRIM AT -24 DB", "STILL OVER: VOLUME DOWN");
+    else
+        app_say("MATCH", r == LU_SILENT ? "THE KICK IS SILENT" : "KICK VOLUME AT 0");
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 static void lu_value(int i, char *t)
 {
@@ -1238,14 +1240,19 @@ static void lu_value(int i, char *t)
         lu_tenths(lu_target(), "LUFS", t);
     else if (i == 1) {
         int32_t h = lu_heard();
-        if (h <= -999)
+        if (lu_on & LU_WAIT)
+            text_cat(t, "AT STOP");
+        else if (lu_on & (LU_PEND | LU_OLD))
+            text_cat(t, "WAIT");
+        else if (h <= -999)
             text_cat(t, "TURN >");
         else
             lu_tenths(h - lu_target(), "LU", t);
     } else if (i == 2) {
-        if (lu_all)
-            text_cat(t, "WAIT");
-        else if (kpx_rn && plat_ms() - kpx_rt < 2000u) {
+        if (lu_all) {                    /* (the kick it is on) */
+            int_text(lu_all, t);
+            text_cat(t, " OF 20");
+        } else if (kpx_rn && plat_ms() - kpx_rt < 2000u) {
             int_text(5 - kpx_rn, t);
             text_cat(t, " MORE >");
         } else
@@ -1261,22 +1268,23 @@ static float lu_norm(int i)
 static void lu_turn(int i, int32_t d)
 {
     char t[20];
-    if (lu_all)
+    if (lu_all || (lu_on & LU_ASK))      /* (18 Dec 2026: MATCH ALL's kicks its own: the knobs wait for its end) */
         return;
     if (i == 0)
         lu_target_put(lu_target() + (d > 0 ? 5 : -5));
     else if (i == 1) {
         if (d <= 0)
             return;
-        if (!lu_match()) {
-            app_say("MATCH", "TRIM AT +12 DB: VOLUME UP");
+        if (lu_now()) {
+            lu_on &= (uint8_t)~LU_PEND;
+            lu_say(lu_res());
+        } else {                         /* (18 Dec 2026: the reading being measured, a slice a frame: MATCH once it
+                                          * is whole, lu_done; for this kick alone, lu_back, as MATCH ALL's free) */
+            lu_on |= LU_PEND;
+            lu_back = (uint8_t)(set.kslot % KICK_MEMS);
+            app_say("MATCH", lu_on & LU_WAIT ? "AT THE NEXT STOP" : "MEASURING ...");
             ui.redraw |= RG_BLOCKS | RG_FOOT;
-            return;
         }
-        t[0] = 0;
-        lu_tenths(lu_trim() * 5, "DB", t);
-        app_say("MATCHED: TRIM", t);
-        ui.redraw |= RG_BLOCKS | RG_FOOT;
         return;
     } else if (i == 2) {
         uint32_t now = plat_ms();
@@ -1291,12 +1299,11 @@ static void lu_turn(int i, int32_t d)
         }
         if (d > 0 && ++kpx_rn >= 5u) {
             kpx_rn = 0u;
-            lu_back = set.kslot;
-            lu_all = 1u;
-            app_say("MATCH ALL", "20 KICKS ...");
+            lu_on |= LU_ASK;             /* (begun by lu_run this frame: the page shown, stopped) */
             return;
         }
     } else {
+        lu_on &= (uint8_t)~LU_PEND;      /* (the TRIM by hand: a MATCH waiting no longer puts its own over it) */
         lu_trim_put(lu_trim() + (d > 0 ? 1 : -1));
         changed_kick();
     }
@@ -1305,36 +1312,38 @@ static void lu_turn(int i, int32_t d)
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 /* the reading large, then a scale from -30 to -4 LUFS: the kick (a bar), the TARGET (a white mark), the breaks' -12
- * (grey); under it how far the kick is over the breaks and the gains in it */
+ * (grey); under it how far the kick is over the breaks and the gains in it. Grey while it is measured again */
 static void lu_picture(void)
 {
     int32_t h = lu_heard(), tg = lu_target(), x, y = 78;
+    uint32_t old = lu_on & LU_OLD;
     char t[40];
     t[0] = 0;
     lu_tenths(h, "LUFS", t);
-    text_in(0, 18, 240, 26, t, h <= -999 ? C_GRAY : C_WHITE, 2, 0);
+    text_in(0, 18, 240, 26, t, h <= -999 || old ? C_GRAY : C_WHITE, 2, 0);
     t[0] = 0;
-    text_cat(t, "THE KICK AS HEARD, ONE BEAT");
+    text_cat(t, !old ? "THE KICK AS HEARD, ONE BEAT" : lu_on & LU_WAIT ? "MEASURED AT THE NEXT STOP" : "MEASURING ...");
     text_in(0, 45, 240, 11, t, C_GRAY, 1, 0);
 #define LU_X(v) (12 + ((v) - LU_TMIN) * 216 / (LU_TMAX - LU_TMIN))
     cv_rect(12, y, 216, 8, C_BLOCK);
     if (h > -999) {
         x = LU_X(h < LU_TMIN ? LU_TMIN : h > LU_TMAX ? LU_TMAX : h);
-        cv_rect(12, y, x - 12, 8, h > tg + 5 ? C_HI : C_AMB);
+        cv_rect(12, y, x - 12, 8, old ? C_GRAY : h > tg + 5 ? C_HI : C_AMB);
     }
     x = LU_X(-120);
     cv_rect(x, y - 6, 1, 20, C_GRAY);
     text_in(x - 30, y - 17, 60, 11, "BREAKS", C_GRAY, 0, 0);
     x = LU_X(tg);
     cv_rect(x - 1, y - 6, 3, 20, C_WHITE);
-    text_in(x - 30, y + 14, 60, 11, "TARGET", C_WHITE, 0, 0);
+    x = x - 30 < 2 ? 2 : x - 30 > 178 ? 178 : x - 30;   /* (18 Dec 2026: its name's box on the screen at either end) */
+    text_in(x, y + 14, 60, 11, "TARGET", C_WHITE, 0, 0);
 #undef LU_X
     t[0] = 0;
-    if (h > -999) {
+    if (h > -999) {                      /* (none: no line, not an empty one in its box) */
         text_cat(t, "OVER THE BREAKS ");
         lu_tenths(h + 120, "LU", t);
+        text_in(0, 101, 240, 11, t, old ? C_GRAY : C_WHITE, 1, 0);
     }
-    text_in(0, 101, 240, 11, t, C_WHITE, 1, 0);
     t[0] = 0;
     text_cat(t, "VOLUME + TRIM ");
     lu_tenths(lu_vol(), "DB", t);
@@ -1754,6 +1763,9 @@ static void kick_knob_turn(int i, int32_t d)
     kick_t *k = &set.kick;
     kick_layer_t *l = &k->l[ui.klayer % KICK_LAYERS];
     char t[16];
+    if (lu_all && !lu_page())            /* (18 Dec 2026: another part's knob during MATCH ALL, the Studio's: MATCH ALL
+                                          * stopped first, back on its kick, TOOLS' A/B and MUTATE with it) */
+        lu_all_stop();
     if (ui.kpage == KP_PRESET && i != 0)
         return;                          /* (ATTACK's PRESET: K1 alone) */
     co_touch(i);                         /* (10 Dec 2026: a stage the CPU page took out, on again) */
@@ -2210,6 +2222,320 @@ static int8_t kv_wave_n[KV_W] PLAT_POOL;
 static uint32_t kv_job_sig;
 static uint8_t kv_job, kv_job_view;      /* (a picture being worked out; its view) */
 #define KV_BUDGET_MS 3u                  /* (a frame's share of it, at most: the knobs and the tabs answered first) */
+/* (18 Dec 2026) LEVEL's measure a slice a frame (lu_run, from kv_poll, as the pictures; the host: whole in a frame,
+ * plat_ms standing still, but for lu_hstep), playing or not: its job and its voice in brk_pic_mem (the pictures' words:
+ * one of the three at a time; a picture begun cancels it, lu_cancel, it cancels theirs as it begins, and waits while
+ * one shown is worked out), its RUMBLE's line (up to 4,096 samples, cleared as it begins) in memory idle meanwhile:
+ * brk_pic_mem's rest and the pictures' own (kv_*_n), then as far as it needs lb_bu_buf (the parked group's, a
+ * restore's: not while a group is parked, given back as one is, lu_free_bu) and the view not shown's (kv_px / kv_wave
+ * under the RGB view, kv_rgb under the WAVE view; cleared after). The kick hashed each frame: changed, measured from
+ * its start; the same, the same samples whatever the frames (kick.c kick_hear) */
+typedef struct {
+    uint32_t sig, n, i, k;               /* the kick measured (lu_hash); the beat's samples; how far; the second beat */
+    float e, st[10];                     /* the beat's energy so far; the KICK EQ's and the K weighting's states */
+} lu_job_t;
+#define LU_JOB (((uint32_t)sizeof(lu_job_t) + 7u) & ~7u)
+static uint8_t pw_job;                   /* (perc.c: the drums' picture, in the same words) */
+static uint32_t pw_sig;
+#ifdef PLAT_HOST
+static uint32_t lu_hstep, lu_begun, lu_clash, lu_need, lu_freed;   /* (the host: at most lu_hstep slices of 128
+                                          * samples a frame, 0 no limit; the measures begun; the frames a picture's work
+                                          * and the measure were in brk_pic_mem at once, 0 ever; the RUMBLE's line last
+                                          * asked for, samples; the measures dropped for lb_bu_buf: the scenarios') */
+#endif
+static lu_job_t *lu_job(void)
+{
+    uint32_t b;
+    return (lu_job_t *)kick_hear_room(&b);
+}
+static void lu_piece(kick_line_t *ln, void *p, uint32_t bytes)   /* (bytes at p, a piece of the line: int16_t aligned) */
+{
+    uintptr_t a = (uintptr_t)p;
+    if (a & 1u) {
+        a++;
+        bytes = bytes ? bytes - 1u : 0u;
+    }
+    if (ln->np < KICK_LN_N && bytes >= 2u) {
+        ln->p[ln->np] = (int16_t *)a;
+        ln->n[ln->np++] = (uint16_t)(bytes >> 1);
+    }
+}
+static uint32_t lu_have(const kick_line_t *ln)
+{
+    uint32_t j, n = 0u;
+    for (j = 0; j < ln->np; j++)
+        n += ln->n[j];
+    return n;
+}
+static uint32_t lu_line(kick_line_t *ln, uint32_t need, uint32_t take)   /* (its RUMBLE's line in pieces, need samples:
+                                          * brk_pic_mem's rest, the pictures' own, then of take's LU_BU, LU_VR or LU_VW
+                                          * what it needs, in that order. Returns those taken | LU_ON; 0: too short) */
+{
+    uint32_t b, f = LU_ON;
+    uint8_t *r = (uint8_t *)kick_hear_room(&b);
+    ln->np = 0u;
+    lu_piece(ln, r + LU_JOB, b > LU_JOB ? b - LU_JOB : 0u);
+    lu_piece(ln, kv_rgb_n, sizeof kv_rgb_n);
+    lu_piece(ln, kv_px_n, sizeof kv_px_n);
+    lu_piece(ln, kv_wave_n, sizeof kv_wave_n);
+    if (lu_have(ln) < need && (take & LU_BU)) {
+        lu_piece(ln, lb_bu_buf, sizeof lb_bu_buf);
+        f |= LU_BU;
+    }
+    if (lu_have(ln) < need && (take & LU_VR)) {
+        lu_piece(ln, kv_rgb, sizeof kv_rgb);
+        f |= LU_VR;
+    } else if (lu_have(ln) < need && (take & LU_VW)) {
+        lu_piece(ln, kv_px, sizeof kv_px);
+        lu_piece(ln, kv_wave, sizeof kv_wave);
+        f |= LU_VW;
+    }
+    return lu_have(ln) >= need ? f : 0u;
+}
+static void lu_cancel(void)              /* (the measure going on dropped, or done: what it took of the views cleared) */
+{
+    if (lu_on & LU_VR) {
+        memset(kv_rgb, 0, sizeof kv_rgb);
+        kv_sig = 0u;                     /* (the pictures in it worked out again when shown) */
+        pw_sig = 1u;
+    }
+    if (lu_on & LU_VW) {                 /* (the WAVE view's: worked out again as it is shown, ui.kview's turn) */
+        memset(kv_px, 0, sizeof kv_px);
+        memset(kv_wave, 0, sizeof kv_wave);
+    }
+    lu_on &= (uint8_t)~(LU_ON | LU_BU | LU_VW | LU_VR);
+}
+static void lu_free_bu(void)             /* (lb_bu_buf wanted: a group parked, a restore; the measure in it dropped) */
+{
+    if (lu_on & LU_BU) {
+#ifdef PLAT_HOST
+        lu_freed++;
+#endif
+        lu_cancel();
+    }
+}
+static int lu_pic_busy(void)             /* (a picture shown being worked out: kv_poll's, pw_poll's) */
+{
+    return (kv_job && ui.page == PG_KICK && !ui.kclassic && !kfq_page()) || (pw_job && ui.page == PG_PERC && ui.pbig);
+}
+static void lu_all_end(const char *a, const char *b)   /* (MATCH ALL over: back on the kick it began on, TOOLS' A/B as
+                                          * it was: kick_mem_go with lu_all still set) */
+{
+    lu_cancel();
+    kick_mem_go(lu_back);
+    kick_apply();
+    lu_all = 0u;
+    if (a)
+        app_say(a, b);
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
+static void lu_stop_say(uint32_t n)      /* (MATCH ALL stopped, n kicks done; main.c's input() says it again after a
+                                          * press or a turn that left the page, as when it is left otherwise) */
+{
+    char t[24];
+    t[0] = 0;
+    int_text((int32_t)n, t);
+    text_cat(t, " OF 20 KICKS DONE");
+    app_say("MATCH ALL STOPPED", t);
+}
+static void lu_all_stop(void)            /* (18 Dec 2026: MATCH ALL stopped before its end: the page left, PLAY, SAVE, a
+                                          * kick picked, any press or turn but LEVEL's own knobs, a Studio edit; the
+                                          * kicks done keep their TRIM) */
+{
+    uint32_t n = lu_all;
+    if (!n)
+        return;
+    lu_all_end(0, 0);
+    lu_stop_say(n - 1u);
+}
+static void lu_done(void)                /* (the reading whole and this kick's: what it was asked for) */
+{
+    char t[24], u[8];
+    int r;
+    if (lu_on & LU_PEND) {
+        lu_on &= (uint8_t)~LU_PEND;
+        lu_say(lu_res());
+    }
+    if (!lu_all)
+        return;
+    r = lu_res();                        /* (MATCH ALL: this kick on the TARGET, then the next, measured from its start) */
+    if (r == LU_VOL0) {                  /* (every kick's VOLUME: none to match) */
+        lu_all_end("MATCH ALL", "KICK VOLUME AT 0");
+        return;
+    }
+    lu_cnt = (uint16_t)(lu_cnt + (r == LU_SILENT ? 1u : r == LU_HIGH || r == LU_LOW ? 32u : 0u));
+    if (lu_all < KICK_MEMS) {
+        kick_mem_go(lu_all);
+        kick_apply();
+        lu_all++;
+        t[0] = 0;
+        text_cat(t, "KICK ");
+        int_text(lu_all, u);
+        text_cat(t, u);
+        text_cat(t, " OF 20");
+        app_say("MATCH ALL", t);
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        return;
+    }
+    if (!lu_cnt) {
+        lu_all_end("MATCH ALL", "20 KICKS ON THE TARGET");
+        return;
+    }
+    {                                    /* (18 Dec 2026: as it went: those silent, those whose TRIM is at a limit) */
+        uint32_t sn = lu_cnt & 31u, ln = lu_cnt >> 5;
+        char a[24];
+        a[0] = 0;
+        text_cat(a, "MATCH ALL: ");
+        int_text((int32_t)(KICK_MEMS - sn - ln), u);
+        text_cat(a, u);
+        text_cat(a, " ON TARGET");
+        t[0] = 0;
+        if (sn) {
+            int_text((int32_t)sn, u);
+            text_cat(t, u);
+            text_cat(t, ln ? " SILENT, " : " SILENT");
+        }
+        if (ln) {
+            int_text((int32_t)ln, u);
+            text_cat(t, u);
+            text_cat(t, sn ? " AT LIMIT" : " TRIM AT LIMIT");
+        }
+        lu_all_end(a, t);
+    }
+}
+static void lu_run(void)                 /* (each frame: the page's reading, a slice further; then what it is for) */
+{
+    kick_hc_t hc;
+    kick_line_t ln;
+    lu_job_t *jb = lu_job();
+    float b[128];
+    uint32_t h, rl, need, t0 = plat_ms(), m, j, f;
+    int shown = ui.page == PG_KICK && lu_page();
+#ifdef PLAT_HOST
+    uint32_t sl = 0u;
+#endif
+    if (lu_on & LU_ASK) {                /* (MATCH ALL asked: begun here, where the page is the FM-1's own) */
+        lu_on &= (uint8_t)~LU_ASK;
+        if (!shown && NOVICE)            /* (18 Dec 2026: the Studio's, the FM-1 in BEGINNER: no LEVEL on its KICK
+                                          * menu, EXPERT first) */
+            easy_no("MATCH ALL");
+        else if (!shown)
+            app_say("MATCH ALL", "OPEN LEVEL ON THE FM-1");
+        else if (playing_now())
+            app_say("MATCH ALL", "STOP FIRST");
+        else if (lu_vol() <= -999)       /* (18 Dec 2026: every kick's VOLUME: none to match) */
+            app_say("MATCH ALL", "KICK VOLUME AT 0");
+        else {
+            lu_cancel();
+            lu_on &= (uint8_t)~LU_PEND;
+            lu_back = (uint8_t)(set.kslot % KICK_MEMS);
+            lu_cnt = 0u;
+            lu_all = 1u;
+            kick_mem_go(0u);
+            kick_apply();
+            app_say("MATCH ALL", "KICK 1 OF 20");
+        }
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+    }
+    if ((lu_on & LU_PEND) && !lu_all && set.kslot % KICK_MEMS != lu_back)
+        lu_on &= (uint8_t)~LU_PEND;      /* (18 Dec 2026: MATCH asked, then another kick picked: not for this one) */
+    if (lu_all) {                        /* (MATCH ALL: its kicks one after the other, the page shown, stopped) */
+        if (!shown || playing_now() || set.kslot % KICK_MEMS != lu_all - 1u) {
+            lu_all_stop();               /* (the page left, PLAY, the kick changed elsewhere: back on its kick) */
+            return;
+        }
+    } else if (!shown && !(lu_on & LU_PEND)) {   /* (MATCH asked headless, the Studio's: measured all the same) */
+        lu_cancel();
+        return;
+    }
+    h = lu_hash(&hc, &rl);
+    need = rl & KICK_HEAR_RUM ? rl & ~KICK_HEAR_RUM : 0u;
+#ifdef PLAT_HOST
+    lu_need = need;
+#endif
+    if ((lu_on & LU_ON) && jb->sig != h)
+        lu_cancel();                     /* (the kick changed meanwhile: from its start) */
+    if (!(lu_on & LU_ON)) {
+        if (h == lu_sig) {               /* (its reading this kick's) */
+            lu_on &= (uint8_t)~(LU_OLD | LU_WAIT);
+            lu_done();
+            return;
+        }
+        lu_on |= LU_OLD;
+        if (lu_pic_busy())
+            return;
+        f = lu_line(&ln, need, (park.on ? 0u : LU_BU) | (ui.kview ? LU_VR : LU_VW));
+        if (!f) {
+            lu_on |= LU_WAIT;
+            return;
+        }
+        lu_on = (uint8_t)((lu_on & ~LU_WAIT) | f);
+        kv_job = pw_job = 0u;            /* (their words its now: worked out again when shown) */
+        for (j = 0; j < ln.np; j++)
+            memset(ln.p[j], 0, (uint32_t)ln.n[j] * 2u);
+        kick_hear_start(rl);
+        memset(jb, 0, sizeof *jb);
+        jb->sig = h;
+        jb->n = lu_win();
+#ifdef PLAT_HOST
+        lu_begun++;
+#endif
+    } else
+        (void)lu_line(&ln, need, lu_on);   /* (the same pieces, in the same order) */
+#ifdef PLAT_HOST
+    lu_clash += kv_job || pw_job;        /* (a picture begun without lu_cancel: its work over the measure's) */
+#endif
+    for (;;) {
+        if (jb->i >= jb->n) {            /* (a beat whole; a RUMBLE: the second, its echoes fed by the first, as playing) */
+            if (jb->k || !kick_hear_hit())
+                break;
+            jb->k = 1u;
+            jb->i = 0u;
+            jb->e = 0.0f;
+            for (j = 0; j < 10u; j++)
+                jb->st[j] = 0.0f;
+        }
+        if (plat_ms() - t0 >= KV_BUDGET_MS)
+            return;
+#ifdef PLAT_HOST
+        if (lu_hstep && sl++ >= lu_hstep)
+            return;
+#endif
+        m = jb->n - jb->i < 128u ? jb->n - jb->i : 128u;
+        kick_hear(&hc, b, m, &ln);
+        brk_fx_kick_eq_on(b, m, jb->st);
+        jb->e += brk_fx_kweight(b, m, jb->st + 6);
+        jb->i += m;
+    }
+    {                                    /* (whole: tenths of LUFS at VOLUME 1, no TRIM; -999 silent) */
+        float e = jb->e / (float)jb->n;
+        int32_t l = -999;
+        if (e >= 1e-10f && e < 1e30f) {
+            e = (-0.691f + 3.0103f * brk_log2f_c(e)) * 10.0f;
+            l = (int32_t)(e < 0.0f ? e - 0.5f : e + 0.5f);
+        }
+        lu_l1 = (int16_t)l;
+    }
+    lu_sig = h;
+    lu_cancel();
+    lu_on &= (uint8_t)~LU_OLD;
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+    lu_done();
+}
+static void lu_poll(void)                /* (each frame, from kv_poll: the reading grey while measured, redrawn as it
+                                          * goes so) */
+{
+    uint32_t o = lu_on & (LU_OLD | LU_WAIT);
+    lu_run();
+    if ((lu_on & (LU_OLD | LU_WAIT)) != o)
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
+static void lu_reset(void)               /* (app_ui_init: none going on, no reading: measured again when shown) */
+{
+    lu_cancel();
+    memset(&lu_st, 0, sizeof lu_st);     /* (18 Dec 2026: lu_st as a whole, so the compiler keeps it one object) */
+    lu_l1 = -999;
+}
 static void kick_chip(uint32_t p, char *t)   /* (LOAF BREAKER: a part's name at the picture's foot, short) */
 {
     if (p >= KP_BASE + 11u && p <= KP_BASE + 14u) {   /* (K1 SET ..: "K1") */
@@ -2817,6 +3143,9 @@ static void kv_poll(void)                /* (each frame: the picture a slice fur
         kv_job = 0u;
         return;
     }
+#ifdef PLAT_HOST
+    lu_clash += (lu_on & LU_ON) != 0u;   /* (LEVEL's measure in brk_pic_mem meanwhile: never) */
+#endif
     while (!kick_pic_step(256u))
         if (plat_ms() - t0 >= KV_BUDGET_MS)
             return;
@@ -2848,6 +3177,8 @@ static void draw_kick(const brk_status_t *st)
         kv_job_sig = sig;
         kv_job_view = ui.kview == 0u ? 0u : 1u;
         kv_kick(&kk);
+        lu_cancel();                     /* (18 Dec 2026: LEVEL's measure out of the pictures' words, its own begun again
+                                          * when its page is back) */
         kick_pic_start(&kk, kv_job_view == 0u, kv_rgb_n, kv_px_n, kv_wave_n, KV_W, KV_MS, (uint32_t)KV_AMP);
         kv_poll();                       /* (its first slice now: a quick one shown at once) */
     }

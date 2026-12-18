@@ -2338,6 +2338,8 @@ uint8_t lb_bu_buf[sizeof(park_d_t) > 3840u ? sizeof(park_d_t) : 3840u] __attribu
 static struct {
     uint8_t on, g;
 } park;
+static void lu_free_bu(void);            /* (ui/kick.c: KICK › MORE › LEVEL's measure out of lb_bu_buf) */
+static void lu_all_stop(void);           /* (ui/kick.c: LEVEL's MATCH ALL stopped, back on the kick it began on) */
 static uint8_t grp_unsaved;              /* (the group in RAM came back from park: changed whatever its hash) */
 static int grp_changed(void) { return grp_new || grp_unsaved || grp_hash() != grp_sum; }
 static uint8_t wiped;                    /* LOAF BREAKER (0.263): SYSTEM › RESET WIPE MEMORY done: nothing saved until a
@@ -2682,6 +2684,8 @@ static int store_all(void)               /* SAVE: the settings, the patterns (th
 {
     if (wiped || bu_held)                /* (LOAF BREAKER, 0.263: WIPE MEMORY done: nothing saved until a restart) */
         return 0;
+    lu_all_stop();                       /* (18 Dec 2026: KICK › MORE › LEVEL's MATCH ALL going on: stopped, its kick
+                                          * back, the one saved) */
     dm_put(steps.dm[drop_sel()]);        /* (0.9.58: the drop selected, as set, into its memory) */
     if (set2.ltok[0] < 0x10u) {          /* (3 Dec 2026, issue #6: LOAF BREAKER's mark, made once, then the same) */
         uint32_t r = (plat_ticks24() ^ plat_ms() * 2654435761u) >> 7;
@@ -2707,6 +2711,7 @@ int app_backup_playing(void)             /* (a backup or a restore asked: playin
     if (playing_now())
         return 1;
     (void)park_save();
+    lu_free_bu();                        /* (18 Dec 2026: a restore's scratch, not LEVEL's measure's) */
     return 0;
 }
 void app_backup_flush(void) { store_all(); }   /* (stopped: everything as it is now, saved first) */
@@ -4424,6 +4429,9 @@ static int ext_active(void);
 static int track_ext_start(void);       /* (ui/track.c: a MIDI Start on SONG › TRACKS / PLAY plays the track) */
 static void transport(int on, int restart)
 {
+    if (on)
+        lu_all_stop();                   /* (18 Dec 2026: PLAY: KICK › MORE › LEVEL's MATCH ALL stopped, its kick back,
+                                          * before the first hit) */
     if (on && !restart && !ext.run && ext_active()) {   /* (2 Dec 2026, issue #6: a clock coming without its Start
                                           * (the FM-1's own PLAY while the clock runs, an app that sends none): the
                                           * start at the next tick, the loop held to the ticks from it, as a Start) */
@@ -4548,6 +4556,7 @@ void app_loop(void)
                 brk_status_t bs;
                 brk_status(&bs);
                 if (ext.pend) {          /* PLAY pressed meanwhile: it starts on this tick, its first beat */
+                    lu_all_stop();       /* (18 Dec 2026: MATCH ALL begun meanwhile: stopped, as PLAY) */
                     ext.pend = 0u;
                     ext.n = 0u;
                     ext.run = 1u;
@@ -4579,6 +4588,7 @@ void app_loop(void)
                 ext.n++;
             }
         } else if (st == 0xFAu || st == 0xFBu) {   /* start (continue starts again too: no song position yet) */
+            lu_all_stop();               /* (18 Dec 2026: KICK › MORE › LEVEL's MATCH ALL stopped, as PLAY) */
             ext.n = 0u;
             ext.run = 1u;
             ext.pend = 0u;               /* (16 Dec 2026: a PLAY waiting for a tick is answered by the Start; left set,

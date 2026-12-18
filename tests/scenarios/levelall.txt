@@ -1,0 +1,282 @@
+# LOAF BREAKER (18 Dec 2026): KICK › MORE › LEVEL's MATCH ALL ends on the kick it began on whatever stops it (the
+# page left, PLAY, SAVE, a kick picked: from the one it began on), TOOLS' A/B as it was (kabsig: what it holds and
+# which plays; SAVE takes it again, as ever); MATCH and MATCH ALL say what they did (a silent kick, VOLUME at 0, the
+# TRIM at a limit, how many on the TARGET); the TARGET's name on the screen at both ends of its scale; a press, a turn
+# or a Studio edit during it acting on the player's kick, MATCH ALL stopped first (LEVEL's own knobs wait).
+#   app/build/host/loaf-breaker_host tests/scenarios/levelall.txt app/build/scenarios
+lu_step 8
+wait 4200
+tap EDIT
+wait 300
+turn SELECT 8 10
+wait 300
+turn ALGO 6 10
+wait 300
+expect kpage 18
+turn K2 1 10
+wait 200
+expect ab 1
+expect kabsig 413621052
+turn ALGO 2 10
+wait 600
+expect kpage 35
+expect kslot 3
+# MATCH ALL, the page left (HOME): stopped, back on KICK 4, B still playing
+turn K3 5 10
+wait 600
+expect kluall >2
+tap HOME
+wait 100
+expect kluall 0
+expect kslot 3
+expect ab 1
+expect kabsig 413621052
+expect_msg MATCH ALL STOPPED
+expect_msg OF 20 KICKS DONE
+# PLAY
+tap EDIT
+wait 300
+expect kpage 35
+turn K3 5 10
+wait 600
+expect kluall >2
+tap PLAY
+wait 60
+expect kluall 0
+expect kslot 3
+expect ab 1
+expect kabsig 413621052
+expect playing 1
+expect_msg MATCH ALL STOPPED
+tap PLAY
+wait 300
+# SAVE: KICK 4 saved, not the kick MATCH ALL was on (A/B taken again by SAVE)
+turn K3 5 10
+wait 600
+expect kluall >2
+tap SAVE
+wait 300
+expect kluall 0
+expect kslot 3
+expect ab 0
+expect kabsig 413621051
+expect_msg SAVE / DONE
+# whole: back on KICK 4, A/B as it was
+turn K3 5 10
+wait 8000
+expect kluall 0
+expect kslot 3
+expect ab 0
+expect kabsig 413621051
+expect_msg MATCH ALL / 20 KICKS ON THE TARGET
+# a kick picked: from the one it began on
+turn K3 5 10
+wait 600
+expect kluall >2
+turn PRESET 1 10
+wait 100
+expect kluall 0
+expect kslot 4
+expect_msg KICK / 5
+turn PRESET -1 10
+wait 300
+expect kslot 3
+# a silent kick (KICK 1, its layers at 0): said, its TRIM left
+lu_step 0
+turn PRESET -3 10
+wait 300
+expect kslot 0
+kset sub 0
+kset punch 0
+kset grit 0
+kset click 0
+kset csub 0
+wait 300
+expect klu1 -999
+expect klutrim 7
+turn K2 1 10
+wait 100
+expect_msg MATCH / THE KICK IS SILENT
+expect klutrim 7
+# a quiet kick (KICK 5, its layers at 1 %)
+turn PRESET 4 10
+wait 300
+expect kslot 4
+kset sub 1
+kset punch 1
+kset grit 1
+kset click 1
+kset csub 0
+wait 300
+expect klu1 -175
+turn K2 1 10
+wait 100
+expect_msg MATCHED: TRIM / +10.5 DB
+expect klutrim 21
+turn PRESET -1 10
+wait 300
+expect kslot 3
+turn K3 5 10
+wait 1500
+expect kluall 0
+expect kslot 3
+expect_msg MATCH ALL: 19 ON TARGET / 1 SILENT
+# TARGET -30.0: its name at the left end; KICK 4 at VOLUME 100 % needs more than the TRIM's -24 dB
+turn K1 -60 10
+wait 300
+expect klutgt -300
+shot level_tmin.png
+turn SELECT -6 10
+wait 300
+turn ALGO 8 10
+wait 300
+expect kpage 4
+turn K1 60 5
+wait 300
+expect kick_vol 100
+turn SELECT 6 10
+wait 300
+expect kpage 35
+turn K2 1 10
+wait 100
+expect_msg TRIM AT -24 DB / STILL OVER: VOLUME DOWN
+expect klutrim -48
+# TARGET -4.0: its name at the right end; MATCH ALL: the quiet kick at the TRIM's +12 dB, still under
+turn K1 60 10
+wait 300
+expect klutgt -40
+shot level_tmax.png
+turn K3 5 10
+wait 1500
+expect kluall 0
+expect kslot 3
+expect_msg MATCH ALL: 18 ON TARGET / 1 SILENT, 1 AT LIMIT
+turn PRESET 1 10
+wait 300
+expect kslot 4
+expect klutrim 24
+turn K2 1 10
+wait 100
+expect_msg TRIM AT +12 DB / STILL UNDER: VOLUME UP
+expect klutrim 24
+# VOLUME 0 (every kick's): nothing to match, the TRIM left
+turn SELECT -6 10
+wait 300
+expect kpage 4
+turn K1 -120 5
+wait 300
+expect kick_vol 0
+turn SELECT 6 10
+wait 300
+expect kpage 35
+turn K4 -3 10
+wait 100
+expect klutrim 21
+turn K2 1 10
+wait 100
+expect_msg MATCH / KICK VOLUME AT 0
+expect klutrim 21
+turn K3 5 10
+wait 100
+expect_msg MATCH ALL / KICK VOLUME AT 0
+expect kluall 0
+expect kslot 4
+expect luclash 0
+# a press or a turn during MATCH ALL, LEVEL's own knobs apart (they wait: K4 nothing): MATCH ALL stopped first, back
+# on the player's kick (KICK 5), which the press then acts on, not the kick MATCH ALL was on: a black key (DST: KICK
+# 5's switch), a held key's knob (DST's K1: KICK 5's DISTO), a white key, the Studio's COPY (KICK 5 copied)
+lu_step 8
+turn SELECT -6 10
+wait 300
+expect kpage 4
+turn K1 120 5
+wait 300
+expect kick_vol 100
+turn SELECT 6 10
+wait 300
+expect kpage 35
+expect kslot 4
+layout_0961
+expect ter_off 0
+expect terror 25
+turn K3 5 10
+wait 100
+expect kluall 1
+turn K4 3 10
+wait 100
+expect kluall 1
+expect klutrim 7
+key b9 down
+wait 30
+key b9 up
+wait 30
+expect kluall 0
+expect kslot 4
+expect ter_off 1
+expect_msg DISTO / OFF
+key b9 down
+wait 30
+expect ter_off 0
+turn K3 5 10
+wait 100
+expect kluall 1
+turn K1 2 10
+wait 30
+key b9 up
+wait 30
+expect kluall 0
+expect kslot 4
+expect terror 29
+turn K3 5 10
+wait 100
+expect kluall 1
+tapkey w5
+wait 30
+expect kluall 0
+expect kslot 4
+turn K3 5 10
+wait 100
+expect kluall 1
+sysex F0 7D 43 48 0D 00 0A 09 01 00 00 00 F7
+wait 30
+expect kluall 0
+expect kslot 4
+expect_msg COPIED / KICK 5
+turn PRESET -4 10
+wait 300
+expect kslot 0
+expect ter_off 0
+expect terror 0
+expect klutrim 7
+expect luclash 0
+# (18 Dec 2026) the Studio's MATCH ALL (ED_KNOB: the kick, LEVEL, K3 five right) with the FM-1 in BEGINNER: no
+# LEVEL on its KICK menu, so EXPERT first, as easy_no says it; nothing begun. Back in EXPERT, the FM-1 on SYSTEM:
+# OPEN LEVEL ON THE FM-1
+tap GLO
+wait 150
+turn SELECT 1 10
+wait 300
+expect gpage 2
+turn K3 -1 10
+wait 300
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+wait 100
+expect_msg MATCH ALL / IN EXPERT: SETUP K3
+expect kluall 0
+expect kslot 0
+turn K3 1 10
+wait 300
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+wait 100
+expect_msg MATCH ALL / OPEN LEVEL ON THE FM-1
+expect kluall 0
+expect kslot 0
+expect luclash 0

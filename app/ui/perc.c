@@ -1300,6 +1300,9 @@ static void pw_poll(void)
         pw_job = 0u;
         return;
     }
+#ifdef PLAT_HOST
+    lu_clash += (lu_on & LU_ON) != 0u;   /* (kick.c: LEVEL's measure in brk_pic_mem meanwhile: never) */
+#endif
     while (!perc_pic_step(256u))
         if (plat_ms() - t0 >= KV_BUDGET_MS)
             return;
@@ -1333,6 +1336,7 @@ static void draw_perc_big(const brk_status_t *st)
         pw_job_sig = sig;
         pw_job_view = ui.kview == 0u ? 0u : 1u;
         pw_job_ms = ez_idx() ? EZ_MS[ez_idx()] : (uint32_t)brk_clampf(d, 60.0f, 900.0f);   /* (EDIT ZOOM) */
+        lu_cancel();                     /* (18 Dec 2026: KICK › MORE › LEVEL's measure out of the pictures' words) */
         perc_pic_start(ui.pvoice, v, pw_job_view == 0u, kv_rgb_n, kv_px_n, kv_wave_n, PW_W, pw_job_ms, (uint32_t)PW_AMP);
         pw_poll();                       /* (its first slice now: a quick one shown at once) */
     }

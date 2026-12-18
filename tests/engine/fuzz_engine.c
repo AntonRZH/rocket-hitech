@@ -5,7 +5,9 @@
  * MB COMP, the kick's two slots, the DJ filters, the throw, DUB, KILL BREAK's tail and echo), the break (tempo, pitch,
  * HALF / HALF FAST / DOUBLE, swing, gate, snap, vinyl, the pads and the white keys pressed while it plays, the
  * pattern's steps with their rolls, CHAOS and CHAOS+, SHRED, BRK SEQ's lanes and FX row, BREAK MIX, the split's DISPO,
- * a break swapped at the loop) and the overlays (ARP's 16 effects). Settings in the ranges the FM-1's knobs give,
+ * a break swapped at the loop), the overlays (ARP's 16 effects) and KICK › MORE › LEVEL's hearing (kick_hear_*: the
+ * kick's voice in brk_pic_mem, its RUMBLE's line in pieces; the KICK EQ on a state of its own, the K weighting; with
+ * random numbers of its own, the other parts' as before for a seed). Settings in the ranges the FM-1's knobs give,
  * changed while it plays; every block checked: a sample not finite, or past its stage's bound, is a failure (its
  * seed printed: fuzz_engine SEED 1 runs that one alone; the engines' state goes on from seed to seed, as on the FM-1
  * from setting to setting, so a failure may need the seeds before it). The KICK FX's bound is a runaway's (KFX_BOUND,
@@ -39,8 +41,9 @@ static int chance(uint32_t pct) { return rnd() % 100u < pct; }
 static int fails, cur_seed;
 static const char *cur_what;
 static float worst[8];
-enum { W_KICK, W_PERC, W_FX, W_KFX, W_BRK, W_OVL, W_N };
-static const char *const WN[W_N] = {"kick", "drums", "fx chain", "kick fx", "break", "overlays"};
+enum { W_KICK, W_PERC, W_FX, W_KFX, W_BRK, W_OVL, W_HEAR, W_HEQ, W_N };
+static const char *const WN[W_N] = {"kick", "drums", "fx chain", "kick fx", "break", "overlays", "level",
+                                    "level eq"};
 
 static int check(uint32_t w, const float *x, uint32_t n, float lim, uint32_t blk)
 {
@@ -249,6 +252,141 @@ static void fuzz_kick(void)
         if (check(W_KICK, out, BLK, 8.0f, b))
             return;
     }
+}
+
+/* ------------------------------------------------- KICK › MORE › LEVEL --- */
+/* (18 Dec 2026) the kick as LEVEL hears it (ui/kick.c lu_run): a random kick and beat (150 .. 600 ms), heard twice:
+ * its RUMBLE's line in one piece, 128 samples a slice, its kick_hc_t made once; then the line in up to KICK_LN_N
+ * pieces of any length (none too), anywhere in any order with other samples between them, slices of any length, the
+ * kick_hc_t made again at random (a frame's): the same samples bit for bit (kick.h: "the same samples as one line in
+ * one piece"), the same hash, nothing written outside the pieces, the engine's own line untouched; finite, the voice
+ * within a level's bound, the KICK EQ's within the kick FX's, the K-weighted energy finite. Sometimes the line one
+ * sample short: no RUMBLE heard, still all that */
+#define HGAP 64u
+#define HPOOL (4096u + 2047u + (KICK_LN_N + 1u) * HGAP)
+static int16_t hpool[HPOOL];
+static uint8_t hin[HPOOL];
+static uint32_t hn[4];                   /* kicks heard, with a RUMBLE, its line in 2+ pieces, a sample short */
+static float hraw[2][2u * 26460u], heq[BLK];
+static int hear_fail(const char *what)
+{
+    printf("FAIL level: seed %d: %s\n", cur_seed, what);
+    fails++;
+    return 1;
+}
+static int hear_run(int r, float spb, uint32_t win, uint32_t *len)
+{
+    kick_hc_t hc;
+    kick_line_t ln;
+    uint32_t rl, need, h, beat, i, j;
+    float st[10], e = 0.0f;
+    h = kick_hear_make(&hc, spb, &rl);
+    need = rl & KICK_HEAR_RUM ? rl & ~KICK_HEAR_RUM : 0u;
+    ln.np = 0u;
+    for (i = 0; i < HPOOL; i++) {
+        hpool[i] = 0x5A5A;
+        hin[i] = 0u;
+    }
+    if (need) {                          /* (its line: in one piece; at random in pieces; or one sample short) */
+        uint32_t tot = r == 2 ? need - 1u : need + (r ? (uint32_t)ri(0, 2047) : 0u), at = 0u, np, ord[KICK_LN_N];
+        np = r == 1 ? (uint32_t)ri(1, KICK_LN_N) : 1u;
+        for (j = 0; j < np; j++) {
+            ln.n[j] = (uint16_t)(j + 1u == np ? tot - at : (uint32_t)ri(0, (int32_t)(tot - at)));
+            at += ln.n[j];
+            ord[j] = j;
+        }
+        for (j = np; r == 1 && j > 1u; j--) {   /* (placed in any order) */
+            uint32_t q = (uint32_t)ri(0, (int32_t)j - 1), t = ord[q];
+            ord[q] = ord[j - 1u];
+            ord[j - 1u] = t;
+        }
+        at = r == 1 ? (uint32_t)ri(0, HGAP) : 0u;
+        for (j = 0; j < np; j++) {
+            uint32_t q = ord[j];
+            ln.p[q] = hpool + at;
+            for (i = 0; i < ln.n[q]; i++) {
+                hpool[at + i] = 0;
+                hin[at + i] = 1u;
+            }
+            at += ln.n[q] + (r == 1 ? (uint32_t)ri(1, HGAP) : 0u);
+        }
+        ln.np = np;
+        hn[1] += r == 0;
+        hn[2] += np > 1u;
+        hn[3] += r == 2;
+    }
+    hn[0] += r == 0;
+    kick_hear_start(rl);
+    for (beat = 0; beat < 2u; beat++) {
+        uint32_t n = 0u;
+        for (j = 0; j < 10u; j++)
+            st[j] = 0.0f;
+        while (n < win) {
+            uint32_t m = r == 1 ? (uint32_t)ri(1, BLK) : 128u;
+            float *o = hraw[r == 2 ? 1 : r] + beat * win + n;
+            m = m < win - n ? m : win - n;
+            if (r == 1 && chance(30)) {  /* (a frame's: made again, the same bytes) */
+                uint32_t r2;
+                if (kick_hear_make(&hc, spb, &r2) != h || r2 != rl)
+                    return hear_fail("kick_hear_make not the same");
+            }
+            kick_hear(&hc, o, m, &ln);
+            if (check(W_HEAR, o, m, 8.0f, beat))
+                return 1;
+            for (i = 0; i < m; i++)
+                heq[i] = o[i];
+            brk_fx_kick_eq_on(heq, m, st);
+            if (check(W_HEQ, heq, m, KFX_BOUND, beat))
+                return 1;
+            e += brk_fx_kweight(heq, m, st + 6);
+            if (!isfinite(e) || e < 0.0f)
+                return hear_fail("energy not finite");
+            n += m;
+        }
+        if (beat || !kick_hear_hit())    /* (lu_run's: a RUMBLE, the second beat, its echoes fed by the first) */
+            break;
+    }
+    for (i = 0; i < HPOOL; i++)
+        if (!hin[i] && hpool[i] != 0x5A5A)
+            return hear_fail("written outside its line's pieces");
+    *len = (beat + 1u) * win;
+    return 0;
+}
+static void fuzz_hear(void)
+{
+    static int16_t keep_rum[4096];
+    uint32_t keep = rs, la, lb, i, w;
+    kick_t k;
+    float bpm, spb, p[8];
+    rs = 0x85EBCA6Bu ^ (uint32_t)cur_seed * 0xC2B2AE35u;   /* (its own: the other parts' numbers as before) */
+    if (!rs)
+        rs = 1u;
+    rand_kick(&k);
+    kick_set(&k);
+    rand_kick_more();
+    for (i = 0; i < 8; i++)
+        p[i] = rf(0, 1);
+    brk_fx_set_kick_eq(p);
+    brk_fx_set_kick_eq_q(ri(-8, 12), ri(-8, 12));
+    bpm = rf(40, 300);
+    spb = (float)BRK_SR * 60.0f / bpm;
+    w = (uint32_t)spb;                   /* (lu_measure's beat: 150 .. 600 ms) */
+    w = w < BRK_SR * 15u / 100u ? BRK_SR * 15u / 100u : w > BRK_SR * 6u / 10u ? BRK_SR * 6u / 10u : w;
+    memcpy(keep_rum, rumble, sizeof rumble);
+    if (!hear_run(0, spb, w, &la) && !hear_run(1, spb, w, &lb)) {
+        if (la != lb || memcmp(hraw[0], hraw[1], la * sizeof(float))) {
+            char t[96];
+            for (i = 0; i < la && i < lb && hraw[0][i] == hraw[1][i]; i++)
+                ;
+            snprintf(t, sizeof t, "in pieces not the same samples (sample %u of %u / %u)", (unsigned)i,
+                     (unsigned)la, (unsigned)lb);
+            (void)hear_fail(t);
+        } else if (chance(25))
+            (void)hear_run(2, spb, w, &lb);
+    }
+    if (memcmp(keep_rum, rumble, sizeof rumble))
+        (void)hear_fail("the engine's own RUMBLE line written");
+    rs = keep;
 }
 
 /* ----------------------------------------------------------- the drums --- */
@@ -646,6 +784,7 @@ int main(int argc, char **argv)
         if (!rs)
             rs = 1u;
         cur_what = "kick"; fuzz_kick();
+        cur_what = "level"; fuzz_hear();
         cur_what = "drums"; fuzz_perc();
         cur_what = "fx"; fuzz_fx();
         cur_what = "break"; fuzz_brk();
@@ -655,6 +794,8 @@ int main(int argc, char **argv)
     }
     for (w = 0; w < W_N; w++)
         printf("%-9s max %.3f\n", WN[w], (double)worst[w]);
+    printf("level: %u kicks heard, %u with a RUMBLE (%u in 2+ pieces, %u a sample short)\n", (unsigned)hn[0],
+           (unsigned)hn[1], (unsigned)hn[2], (unsigned)hn[3]);
     printf("%d seeds from %d: %d failures\n", n, s0, fails);
     return fails != 0;
 }

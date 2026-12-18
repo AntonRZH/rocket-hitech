@@ -1699,19 +1699,45 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   pour avoir un volume similaire sur mes kicks"; his live: two FM-1s alike but their breaks, into a Teenage Engineering
   mixer at fixed levels, "il faudrait vraiment que le kick soit l'élément principal"; "Go mesure et MATCH"): MORE's
   last part (KP_LOUD, KP_PART_LOUD KP_BASE + 37, chip LEVEL; kickknobs / klab's ALGORITHM counts one more). The kick as
-  heard measured on the FM-1 itself: dsp kick.c `kick_hear_start` (kc_make on the engine's kick, VOLUME 1, in kp:
-  brk_pic_mem, no picture on that page; returns kc_t hashed) / `kick_hear` / `kick_hear_hit` (a RUMBLE: the second
-  beat measured, its line fed by the first), brk_fx.c `brk_fx_kick_eq_on` (the KICK EQ on a state of its own) and
-  `brk_fx_kweight` (BS.1770's K weighting, the breaks' -12 LUFS's); ui/kick.c `lu_measure` (one beat at the tempo,
-  150-600 ms; a 4,096-sample RUMBLE line on the stack), `lu_poll` (kv_poll: measured again when lu_hash changes, page
-  shown; MATCH ALL a kick a frame, `lu_all`), `lu_heard` (+ VOLUME + TRIM as dB). The RUMBLE's line pointer is kc_t
-  `rbuf` and its place kv_t `rpos` since (rum_pos gone: the voice's own; bit for bit). Each kick's LEVEL TRIM (app.c
-  `lu_trim`, set2.kps[].old[0..1]: LU_TAG 0xD8, half dBs -48..24) on the kick handed to the engine (kick_sw: volume x
-  it; kc_make's vol clamp 0..4 now), the TARGET set2.chn_off (`lu_target`: LU_TTAG 0x80 | (-4 - LUFS) x 2, untagged
-  LU_TDEF -9.0). K1 TARGET, K2 MATCH, K3 MATCH ALL (five right, stopped), K4 TRIM. Measured on the host: the kicks
+  heard measured on the FM-1 itself: one beat at the tempo (150-600 ms; a RUMBLE: the second beat, its line fed by the
+  first), its KICK EQ (brk_fx.c `brk_fx_kick_eq_on`, on a state of its own), K-weighted as the breaks' -12 LUFS
+  (`brk_fx_kweight`, BS.1770's). A slice a frame, playing or not, since 18 Dec 2026 (it was whole in one frame, its
+  RUMBLE's 8 KB line on the stack, MATCH ALL a kick a frame): dsp kick.c `kick_hear_make` (the engine's kick at VOLUME
+  1 into a kick_hc_t on the caller's stack, made again each slice, hashed; its RUMBLE's line in samples |
+  KICK_HEAR_RUM), `kick_hear_start` (the voice in brk_pic_mem), `kick_hear` (n samples, the line in the caller's pieces:
+  kick_line_t, up to KICK_LN_N 8), `kick_hear_hit`, `kick_hear_room` (brk_pic_mem past the voice); kc_make takes the
+  beat (the render's p_spb, LEVEL's own). ui/kick.c `lu_run` (`lu_poll`, from kv_poll each frame): 128 samples at a
+  time within KV_BUDGET_MS, its state `lu_job_t` in brk_pic_mem; the line (1,024-4,096 samples) in memory idle
+  meanwhile (`lu_line`): brk_pic_mem's rest, the pictures' kv_*_n, then lb_bu_buf unless a group is parked (seq.c
+  pat_go and a restore's scratch take it back: `lu_free_bu` drops the measure), then the view not shown's words (kv_rgb,
+  or kv_px + kv_wave; `lu_cancel` clears what it took); not enough (a group parked, a long RUMBLE): `LU_WAIT`, MEASURED
+  AT THE NEXT STOP. brk_pic_mem one user at a time: the measure waits while a picture shown is worked out
+  (`lu_pic_busy`) and drops the others' jobs as it begins; a picture begun drops the measure (`lu_cancel`: kick.c
+  draw_kick, perc.c draw_perc_big). Measured again when `lu_hash` changes (the kick, its KICK EQ, the beat: `lu_win`,
+  `lu_tx`; under ext_active() the clock's fit moving the tempo less than `LU_HYST`, a BPM, changes nothing), the page
+  shown or MATCH asked (`LU_PEND`, the Studio's headless too); until whole the reading grey, MEASURING ... (`LU_OLD`),
+  K2's card WAIT. `lu_heard` (+ VOLUME + TRIM as dB). The RUMBLE's line pointer is kc_t `rbuf` and its place kv_t
+  `rpos` (rum_pos gone: the voice's own; bit for bit). Each kick's LEVEL TRIM (app.c `lu_trim`, set2.kps[].old[0..1]:
+  LU_TAG 0xD8, half dBs -48..24) on the kick handed to the engine (kick_sw: volume x it; kc_make's vol clamp 0..4 now),
+  the TARGET set2.chn_off (`lu_target`: LU_TTAG 0x80 | (-4 - LUFS) x 2, untagged LU_TDEF -9.0; its name boxed within
+  2 .. 238 px at either end). K1 TARGET, K2 MATCH (`lu_res`: LU_OK, LU_SILENT and LU_VOL0 no TRIM touched, LU_HIGH /
+  LU_LOW the TRIM at +12 / -24 dB and the kick still under / over; `lu_say` two lines of 23 at most; a MATCH waiting,
+  LU_PEND, is its kick's alone, `lu_back`: another kick picked or K4 TRIM turned drops it), K3 MATCH ALL (five right,
+  stopped; `LU_ASK`, begun in lu_run where the page is the FM-1's own, else OPEN LEVEL ON THE FM-1, in BEGINNER (no
+  LEVEL on its KICK menu) easy_no's IN EXPERT: SETUP K3; `lu_all` the kick + 1, `lu_back` the one it began on, `lu_cnt`
+  those silent + 32 x those at a limit, told at its end; kick_mem_go takes no A/B meanwhile; `lu_all_end` /
+  `lu_all_stop` back on its kick, MATCH ALL STOPPED: the page left, PLAY, a MIDI Start, SAVE (store_all; AUTO SAVE
+  waits), a kick picked, the kick changed elsewhere; and first of all any press, any turn but LEVEL's own K1-K4 alone
+  (main.c input(): `lus`, then the press or turn acts on the player's kick, never the one measured; one that leaves
+  LEVEL says MATCH ALL STOPPED last, one that stays its own message), any Studio edit but LEVEL's own knobs
+  (app_sysex's ed_turned); LEVEL's knobs wait), K4 TRIM. Its state one object, `lu_st` (in .data: its bytes merged
+  among the others' cost 16 B of SRAM), cleared whole by `lu_reset` (app_ui_init). Measured on the host: the kicks
   matched at -12 come out within ~0.5 LU of each other (5 LU apart before), at -9 within 0.5 but the 909 (~1 LU under:
   the limiter, its peaks); breaks and kick share the scale (a kick at -12 about as loud as a break). Probes klu klu1
-  klutrim klutgt kluall; scenario kickloud. Image 569,784 B, SRAM free 3,284 B. Not in VST-X (its own engine).
+  klutrim klutgt kluall luon lubegun kabsig luclash luneed lufreed; host commands expect_msg, lu_step N, ext_tempo X10,
+  kick_part P; scenarios kickloud levelslice levelall; tests/engine/fuzz_engine.c's level part (the line in pieces
+  against one piece, bit for bit); tools/soak_wide.py's LEVEL (--no-level: the script as before). Image 572,680 B, SRAM
+  free 3,284 B (the CUSTOM BLACK SPLASH SFX VINYL 578,748 B). Not in VST-X (its own engine).
 - The rolls never cut (15 Dec 2026, FLEXOR: "des micro coupures en utilisant les touches noires de rolls", SMTHC4 and
   others): dsp brk.c voice_start_in: a start never cuts the louder voice still fading (a tapped roll's last repeat a sample
   before the step it ends on overwrote it at full: a click and 1 ms of nothing, ~2-4 % of short taps at 230 HALF);

@@ -1079,16 +1079,21 @@ four. While SEL is held, the cards at the foot show them in amber.
   on.
 - **LEVEL**: every kick at the same loudness, on every FM-1. The kick as heard (its voice, RUMBLE, KICK EQ; not FX1 /
   FX2 nor STACK), one beat at the tempo, measured as the breaks are (K-weighted LUFS: every break is at -12), in large;
-  a scale shows it against the **TARGET** and the breaks, with how far the kick is over them. Each kick has its own
-  **TRIM**, a gain after VOLUME (VOLUME stays every kick's), kept with SAVE and copied with COPY; a built-in PRESET or
-  RESET KICK clears it.
+  a scale shows it against the **TARGET** and the breaks, with how far the kick is over them. It is measured while the
+  page is shown, a little at a time, playing or stopped, and again when the kick or the tempo changes: meanwhile the
+  number is grey, **MEASURING ...** (an outside MIDI clock's small wobble measures nothing again). Each kick has its
+  own **TRIM**, a gain after VOLUME (VOLUME stays every kick's), kept with SAVE and copied with COPY; a built-in PRESET
+  or RESET KICK clears it.
 
   | Knob | Does |
   |---|---|
   | K1 TARGET | The loudness to aim at, -30 to -4 LUFS, half a step a detent; -9 to start (the kick 3 LU over the breaks). Every FM-1 its own: set the same on all |
-  | K2 MATCH | A turn right: this kick's TRIM set so it is heard on the TARGET (it shows how far it is from it) |
-  | K3 MATCH ALL | Five turns right, stopped: the twenty kicks matched one after the other, then back to yours |
+  | K2 MATCH | A turn right: this kick's TRIM set so it is heard on the TARGET (it shows how far it is from it; WAIT while it is measured: done as soon as it is). At the TRIM's ends it says so (STILL UNDER: VOLUME UP, STILL OVER: VOLUME DOWN); a silent kick or VOLUME at 0: nothing set. A MATCH still waiting is for that kick alone: picking another kick or turning K4 drops it |
+  | K3 MATCH ALL | Five turns right, stopped, the page shown on the FM-1 (from the Studio with the FM-1 elsewhere: OPEN LEVEL ON THE FM-1; in BEGINNER, which has no LEVEL: IN EXPERT: SETUP K3): the twenty kicks matched one after the other (KICK n OF 20), then back to yours, TOOLS' A/B as it was; at the end, how many are on the TARGET, silent, or at a TRIM's end. Any button, key or knob but this page's own K1-K4, a MIDI Start or an edit from the Studio stops it first (MATCH ALL STOPPED), back to yours, which the press or turn then acts on; the kicks done keep their TRIM. The page's knobs wait for its end |
   | K4 TRIM | The kick's gain by hand, half a dB a detent, -24 to +12 dB |
+
+  Playing with a group of patterns kept aside (§7), a kick with a long RUMBLE is measured at the next stop: **MEASURED
+  AT THE NEXT STOP** (K2: AT STOP).
 
   Two FM-1s alike (the same kicks, settings, TARGET, VOLUME and MASTER, the mixer's channels at the same level): their
   kicks come out alike. Very loud kicks reach the limiter, which flattens them; a TARGET around -9 or lower keeps them

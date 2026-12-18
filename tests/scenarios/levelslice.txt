@@ -1,0 +1,353 @@
+# LOAF BREAKER (18 Dec 2026): KICK › MORE › LEVEL's measure a slice a frame, playing or not (the FM-1 cuts it at
+# KV_BUDGET_MS; the host's plat_ms stands still in a frame, so lu_step N cuts it at N slices of 128 samples), MATCH
+# waiting for it (MEASURING ...), the same reading and the same TRIM as whole; its RUMBLE's line in memory idle
+# meanwhile (luon: 1 measuring, 2 lb_bu_buf, 4 / 8 the view not shown's, 16 MATCH asked, 32 the reading not this
+# kick's, 128 no room now); a picture begun drops it (the kick's, a drum's), begun again after; the Studio's MATCH
+# from another page; an outside clock's wobble measures nothing again (lubegun: the measures begun); a group parked
+# while playing (lb_bu_buf its place) drops a measure there, a short line then in a view, a long one at the stop, the
+# group's patterns intact; never a picture's work and the measure in brk_pic_mem at once (luclash 0); a MATCH waiting
+# for its kick alone (another picked: dropped), the TRIM by hand winning over it.
+#   app/build/host/loaf-breaker_host tests/scenarios/levelslice.txt app/build/scenarios
+lu_step 4
+wait 4200
+tap EDIT
+wait 300
+turn SELECT 8 10
+wait 300
+turn ALGO 8 10
+wait 30
+expect kpage 35
+expect lubegun 1
+expect luon 33
+expect klu1 -999
+shot level_measuring.png
+# MATCH while it is measured: once it is whole, the same TRIM as kickloud's whole measure (-1.5 dB)
+turn K2 1 10
+wait 20
+expect_msg MATCH / MEASURING ...
+expect klutrim 0
+expect luon 49
+wait 1500
+expect klu1 -55
+expect klutrim -3
+expect_msg MATCHED: TRIM / -1.5 DB
+expect lubegun 1
+expect luon 0
+turn K4 3 10
+wait 100
+expect klutrim 0
+# playing: the kick measured again (another and back), a slice a frame, MATCH the same
+tap PLAY
+wait 300
+expect playing 1
+turn PRESET 1 10
+wait 1500
+expect kslot 4
+expect lubegun 2
+expect luon 0
+turn PRESET -1 10
+wait 30
+expect kslot 3
+expect lubegun 3
+expect luon 33
+turn K2 1 10
+wait 20
+expect_msg MATCH / MEASURING ...
+expect luon 49
+wait 1500
+expect playing 1
+expect klu1 -55
+expect klutrim -3
+expect_msg MATCHED: TRIM / -1.5 DB
+expect lubegun 3
+tap PLAY
+wait 300
+expect playing 0
+# a RUMBLE (DOOMCORE, KICK 11): its line past brk_pic_mem's rest and the pictures' own, in lb_bu_buf (2), and at
+# 4,096 samples the view not shown's too (RGB shown: 4; WAVE shown: 8); the same readings as origin/dev's whole
+# measure (-58, -63, -70, -68), sliced or not
+turn PRESET 7 100
+wait 1500
+expect kslot 10
+expect lubegun 10
+expect klu1 -58
+expect luneed 2577
+kset tmode 0
+wait 30
+expect luneed 2048
+expect luon 35
+wait 1500
+expect klu1 -63
+kset syn.rtime 50
+wait 30
+expect luneed 4096
+expect luon 39
+wait 1500
+expect luon 0
+expect klu1 -70
+press EDIT
+wait 600
+release EDIT
+wait 100
+expect kview 1
+kset syn.rtime 49
+wait 30
+expect luneed 4039
+expect luon 43
+wait 1500
+expect luon 0
+expect klu1 -68
+lu_step 0
+kset syn.rtime 50
+wait 100
+expect luon 0
+expect klu1 -70
+press EDIT
+wait 600
+release EDIT
+wait 100
+press EDIT
+wait 600
+release EDIT
+wait 100
+expect kview 0
+expect luclash 0
+expect lubegun 14
+# the kick's picture begun (BODY's): the measure dropped there, begun again on LEVEL
+turn SELECT -6 10
+wait 300
+expect kpage 0
+expect luclash 0
+lu_step 4
+turn SELECT 6 10
+wait 300
+expect kpage 35
+expect luon 0
+kset syn.rtime 48
+wait 30
+expect luneed 3984
+expect luon 39
+expect lubegun 15
+turn SELECT -6 10
+wait 30
+expect kpage 0
+expect luon 32
+expect luclash 0
+wait 600
+turn SELECT 6 10
+wait 30
+expect kpage 35
+expect luon 39
+expect lubegun 16
+wait 1500
+expect luon 0
+expect klu1 -66
+expect luclash 0
+# the Studio's MATCH (ED_KNOB: the kick, LEVEL, K2 +1) from the snare's page: measured all the same; the snare's
+# picture begun meanwhile (its PRESET): the measure dropped, begun again once it is whole
+tap EDIT
+wait 600
+expect page 7
+expect einst 1
+kset syn.rtime 47
+wait 30
+expect luon 0
+sysex F0 7D 43 48 08 00 00 30 01 01 F7
+wait 20
+expect_msg MATCH / MEASURING ...
+expect luon 55
+expect lubegun 17
+turn K1 1 10
+wait 100
+expect luon 55
+expect lubegun 18
+wait 1500
+expect luon 0
+expect klutrim -1
+expect_msg MATCHED: TRIM / -0.5 DB
+expect luclash 0
+# its MATCH ALL (K3, five) only where the page is the FM-1's own
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+wait 100
+expect_msg MATCH ALL / OPEN LEVEL ON THE FM-1
+expect kluall 0
+expect kslot 10
+tap HOME
+wait 300
+tap EDIT
+wait 300
+expect page 4
+expect kpage 35
+expect luon 0
+expect lubegun 18
+# an outside clock followed, its fit a tenth or two each way (ext_tempo: as the ticks' fit leaves set.tempo_x10):
+# under a BPM from the tempo measured at, nothing measured again; past it, once
+expect tempo10 1700
+ext_tempo 1701
+wait 200
+ext_tempo 1699
+wait 200
+ext_tempo 1702
+wait 200
+ext_tempo 1698
+wait 200
+ext_tempo 1709
+wait 200
+ext_tempo 1691
+wait 200
+expect tempo10 1691
+expect luon 0
+expect lubegun 18
+ext_tempo 1720
+wait 30
+expect lubegun 19
+wait 1500
+expect luon 0
+expect klu1 -65
+expect lubegun 19
+ext_tempo 1719
+wait 200
+ext_tempo 1721
+wait 200
+expect lubegun 19
+# the clock gone (half a second): the tempo as it is, measured once
+wait 700
+expect tempo10 1721
+expect lubegun 20
+wait 1500
+expect luon 0
+expect klu1 -65
+# a group parked while playing (P1-16 changed, P17 picked): a measure in lb_bu_buf then dropped (lufreed), the next
+# one too long for the room left waits (128); a short line in the view not shown (RGB: 4, WAVE: 8); MATCH on a long
+# one at the next stop, measured then
+tap SEQ
+wait 300
+tapkey w0
+wait 100
+expect lane_kick 1
+expect grp_dirty 1
+tap PLAY
+wait 400
+expect parked 0
+turn PRESET 16 10
+wait 100
+tap EDIT
+wait 300
+expect page 4
+expect kpage 35
+lu_step 1
+kset syn.rtime 49
+wait 400
+kset syn.rtime 48
+wait 400
+kset syn.rtime 47
+wait 400
+kset syn.rtime 46
+wait 400
+kset syn.rtime 45
+wait 400
+kset syn.rtime 44
+wait 400
+kset syn.rtime 43
+wait 400
+kset syn.rtime 42
+wait 400
+kset syn.rtime 41
+wait 400
+expect parked 1
+expect playing 1
+expect lufreed 1
+expect luneed 3615
+expect luon 160
+lu_step 4
+kset syn.rtime -40
+wait 30
+expect luneed 1176
+expect luon 37
+wait 1500
+expect luon 0
+expect klu1 -54
+press EDIT
+wait 600
+release EDIT
+wait 100
+expect kview 1
+kset syn.rtime -39
+wait 30
+expect luneed 1192
+expect luon 41
+wait 1500
+expect luon 0
+expect klu1 -53
+kset syn.rtime 50
+wait 100
+expect luon 160
+turn K2 1 10
+wait 20
+expect_msg MATCH / AT THE NEXT STOP
+expect luon 176
+shot level_atstop.png
+wait 1000
+expect luon 176
+tap PLAY
+wait 100
+expect parked 0
+expect luon 59
+wait 1500
+expect luon 0
+expect klu1 -69
+expect klutrim 0
+expect_msg MATCHED: TRIM / +0.0 DB
+expect luclash 0
+expect lufreed 1
+# the parked group written at the stop as it was: P1's kick step there
+tap SEQ
+wait 300
+expect pattern 16
+turn PRESET -16 10
+wait 300
+expect pattern 0
+expect pgrp 0
+expect lane_kick 1
+# a MATCH waiting is its kick's alone: another kick picked meanwhile, no MATCH on it (its TRIM as it was), nor on its
+# own when back (measured again, its TRIM the hand's); the TRIM turned by hand meanwhile, no MATCH over it
+tap EDIT
+wait 300
+expect page 4
+expect kpage 35
+expect luon 0
+expect kview 1
+turn K4 4 10
+wait 100
+expect klutrim 4
+kset syn.rtime 49
+wait 30
+turn K2 1 10
+wait 20
+expect_msg MATCH / MEASURING ...
+expect luon 59
+turn PRESET 1 10
+wait 1500
+expect kslot 11
+expect luon 0
+expect klutrim 0
+turn PRESET -1 10
+wait 1500
+expect kslot 10
+expect luon 0
+expect klutrim 4
+kset syn.rtime 48
+wait 30
+turn K2 1 10
+wait 20
+expect_msg MATCH / MEASURING ...
+turn K4 2 10
+wait 1500
+expect luon 0
+expect klutrim 6
+expect_msg TRIM / +3.0 DB
+expect luclash 0
