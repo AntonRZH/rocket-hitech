@@ -2915,9 +2915,12 @@ static volatile uint16_t kick_rhy;       /* (18 Dec 2026, a TEST, issue #10, FLE
 static volatile uint8_t kick_rtri;       /* (the same, its 8th-note triplets: TRI's roll) */
 static volatile uint8_t kick_rmode;      /* (the same: 0 a held key's rhythm replaces the pattern's kicks, 1 the pattern's
                                           * kicks out while HOME › KICKS is shown (KEYS ONLY), 2 added to them) */
-static uint8_t kk_mode;                  /* (18 Dec 2026, FLEXOR: "avec K2 ... activer ou non la fonction"): HOME › KICKS's
-                                          * K2, RAM only (the TEST): 0 OFF (the keys the slices), 1 REPLACE, 2 KEYS ONLY,
-                                          * 3 ADD */
+/* (18 Dec 2026, FLEXOR: "avec K2 ... activer ou non la fonction"; then "par défaut kick keys soit sur replace, ou sur
+ * le paramètre sauvegardé"): HOME › KICKS's K2, 0 OFF (the keys the slices), 1 REPLACE, 2 KEYS ONLY, 3 ADD; saved in
+ * kx2.kkb_rsv[0] (KKM_TAG | it; untagged, a new FM-1, an older save, RESET ALL: REPLACE) */
+#define KKM_TAG 0xC0u
+static uint32_t kk_mode_of(void) { return (kx2.kkb_rsv[0] & 0xFCu) == KKM_TAG ? kx2.kkb_rsv[0] & 3u : 1u; }
+#define kk_mode kk_mode_of()
 static const char *const KK_NAME[4] = {"OFF", "REPLACE", "KEYS ONLY", "ADD"};
 static const uint8_t KK_ORD[4] = {0u, 1u, 3u, 2u};   /* (18 Dec 2026, FLEXOR: K2's order OFF, REPLACE, ADD, KEYS ONLY) */
 /* (18 Dec 2026, FLEXOR: "la touche 16 ... toujours une touche pour jouer le kick ... quand je reste appuyé dessus ...

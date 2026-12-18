@@ -44,6 +44,9 @@ shot bt_brkseq.png
 tap HOME
 wait 600
 expect hpos 9
+expect kkmode 1   # (REPLACE to start)
+turn K2 -1 10
+wait 200
 turn K2 1 10
 wait 200
 expect_msg REPLACE

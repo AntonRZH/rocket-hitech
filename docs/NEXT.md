@@ -25,6 +25,7 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   and BANK 1–4 of your own (K1, kept with SAVE; the one picked is the one HOME › KICKS plays); ALGORITHM or SELECT the
   key, the white keys its 16 steps, K2 GRID 1/16 or 1/8T, K3 SHIFT, K4 RESET (five detents: as BASE / no kick); key 16
   its TIMING, REPEAT, PITCH in each bank; SEL + ARP copies a bank, then pastes it on another.
+- HOME › KICKS: K2 KICK KEYS starts on REPLACE, and keeps the one you pick with SAVE.
 - HOME › KICKS: KIL quiets the pattern's kicks, never those the white keys play (a rhythm, its 1/8T, key 16).
 - HOME › KICKS in BEGINNER too: HOME goes PERFORM, GENERATOR, BRK SEQ, KICKS.
 - The TUTORIAL tells you how to leave: GLO asks QUIT THE TUTORIAL? (GLO again: the plain BEGINNER); off its steps, the

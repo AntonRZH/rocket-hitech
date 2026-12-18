@@ -112,14 +112,17 @@ wait 300
 release HOME
 wait 300
 expect hpos 9
-turn K2 1 10
-wait 200
+expect kkmode 1   # (REPLACE to start)
 shot kkb_kicks.png
-# SAVE, a restart: the banks kept
+turn K2 1 10   # (ADD, kept with SAVE)
+wait 200
+expect kkmode 3
+# SAVE, a restart: the banks and KICK KEYS kept
 tap SAVE
 wait 800
 reboot
 wait 4200
 expect kksel 2
 expect kkm 4375
+expect kkmode 3
 home_pages 0

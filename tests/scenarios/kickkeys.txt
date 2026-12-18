@@ -70,6 +70,10 @@ wait 300
 release HOME
 wait 300
 expect page 0
+expect kkmode 1   # (FLEXOR: REPLACE to start, or the one saved)
+turn K2 -1 10
+wait 200
+expect kkmode 0
 shot kickkeys_off.png
 turn K2 1 10
 wait 200

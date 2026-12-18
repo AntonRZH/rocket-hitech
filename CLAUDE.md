@@ -214,7 +214,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   la fonction pour remplacer le séquenceur"; first on the KICK menu (test34), then here): HOME's ninth and last tab
   KICKS (main.c HOME_N 9, home_pos 8 = PG_HOME with `ui.hkick`; BEGINNER too since 18 Dec 2026 (FLEXOR: "accessible et assez facile": HOME PERFORM GENERATOR BRK SEQ KICKS, main.c home_next, HB[4]; scenario beginnertour bt_kicks.png); HOME + SELECT one left from PERFORM; EXPERT on the FM-1 page 1 PERFORM KICKS SPLIT GEN BRK SEQ),
   screen.c `draw_kkeys` (the slices' tiles, each key's rhythm in dots, a row a beat: four 16ths, key 4's triplets three, layout_ok as draw_blocks). K2 KICK KEYS (app.c
-  `kk_mode`, RAM only: OFF the keys the slices, REPLACE, KEYS ONLY, ADD; turned in `KK_ORD`'s order OFF REPLACE ADD
+  `kk_mode`: OFF the keys the slices, REPLACE, KEYS ONLY, ADD; saved since 18 Dec 2026 (FLEXOR: "par défaut kick keys
+  soit sur replace, ou sur le paramètre sauvegardé"): kx2.kkb_rsv[0] KKM_TAG 0xC0 | it, untagged REPLACE, `kk_mode_of`,
+  probe kkmode, scenario kickbank; turned in `KK_ORD`'s order OFF REPLACE ADD
   KEYS ONLY, FLEXOR); K1 K3 K4 HOME's.
   Key 16 (18 Dec 2026, FLEXOR: "la touche 16 ... toujours une touche pour jouer le kick ... pas une séquence ... quand
   je reste appuyé dessus ... un menu contextuel ... le fameux on grid"): never a rhythm; through the render (app.c
