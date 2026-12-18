@@ -5527,13 +5527,15 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 float x = 0.5f * (l[i] + r[i]), v;
                 a1 += (x - a1) * 0.0285f;        /* (~200 Hz) */
                 a2 += (x - a2) * 0.356f;         /* (~2.5 kHz) */
-                v = brk_absf(a1);
+                v = brk_fabsf(a1);       /* (|x| by its sign bit, 18 Dec 2026: no call a sample on the FM-1, whose
+                                          * app.c is built for size; the peaks the same, from +0 up, -0 and NaN never
+                                          * above them) */
                 p0 = v > p0 ? v : p0;
-                v = brk_absf(a2 - a1);
+                v = brk_fabsf(a2 - a1);
                 p1 = v > p1 ? v : p1;
-                v = brk_absf(x - a2);
+                v = brk_fabsf(x - a2);
                 p2 = v > p2 ? v : p2;
-                v = brk_absf(l[i]) > brk_absf(r[i]) ? brk_absf(l[i]) : brk_absf(r[i]);
+                v = brk_fabsf(l[i]) > brk_fabsf(r[i]) ? brk_fabsf(l[i]) : brk_fabsf(r[i]);
                 p3 = v > p3 ? v : p3;
                 if (++s >= len) {
                     static const float G[4] = {300.0f, 380.0f, 520.0f, 255.0f};   /* (the bands as heard: the highs
