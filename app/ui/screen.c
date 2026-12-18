@@ -515,7 +515,7 @@ LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (
                 }
             }
             int_text((int32_t)k + 1, t);
-            cv_text(x + 3, 35, &FONT_T, t, on ? C_BLACK : kk_mode ? C_AMB : C_LINE);
+            text_in(x + 2, 31, 24, 16, t, on ? C_BLACK : kk_mode ? C_AMB : C_LINE, 0, 1);
         }
         cv_blit(0, 88u + row * 52u);
     }
