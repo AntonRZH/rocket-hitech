@@ -1123,7 +1123,7 @@ static uint32_t sig_of(const void *p, uint32_t n);
 static int16_t lu_l1 = -999;             /* (tenths of LUFS; -999 not measured, or silent) */
 static uint32_t lu_sig;                  /* (the kick lu_l1 is of, lu_hash; 0 none) */
 static uint8_t lu_back, lu_on;           /* (MATCH ALL's kick to come back to; LU_* below) */
-static uint16_t lu_tx;                   /* (the tempo measured at, x10) */
+static uint16_t lu_tx, lu_cnt;           /* (the tempo measured at, x10; MATCH ALL's kicks silent + 32 x at a limit) */
 #define LU_ON 1u                         /* lu_on: a measure going on (lu_run: its job and voice in brk_pic_mem) */
 #define LU_BU 2u                         /* its RUMBLE's line in lb_bu_buf too */
 #define LU_VW 4u                         /* in kv_px / kv_wave too (the RGB view shown: the WAVE view's, idle) */
@@ -1190,28 +1190,35 @@ static void lu_tenths(int32_t v, const char *unit, char *t)   /* "-9.5 LUFS", "+
     text_cat(t, u);
     text_cat(t, unit);
 }
+enum { LU_OK, LU_SILENT, LU_VOL0, LU_HIGH, LU_LOW };
 static int lu_res(void)                  /* (MATCH on the reading, whole and this kick's: the TRIM that puts it on the
-                                          * TARGET; 0: past +12 dB, the TRIM at its top) */
+                                          * TARGET, as far as the TRIM goes; how it went. 18 Dec 2026: a silent kick
+                                          * or VOLUME 0 no TRIM, the TRIM at -24 dB told too) */
 {
-    int32_t l = lu_l1, need, v;
-    if (l <= -999 || (v = lu_vol() - lu_trim() * 5) <= -999)
-        return 1;
-    need = lu_target() - l - v;          /* (tenths of dB) */
+    int32_t l = lu_l1, need, v = lu_vol();
+    if (l <= -999)
+        return LU_SILENT;
+    if (v <= -999)
+        return LU_VOL0;
+    need = lu_target() - l - (v - lu_trim() * 5);   /* (tenths of dB: VOLUME's alone in v, the TRIM out) */
     need = need < 0 ? (need - 2) / 5 : (need + 2) / 5;
     lu_trim_put(need);
     changed_kick();
-    return need <= 24;
+    return need > 24 ? LU_HIGH : need < -48 ? LU_LOW : LU_OK;
 }
-static void lu_say(int r)                /* (what MATCH did) */
+static void lu_say(int r)                /* (what MATCH did, as it is: two lines of 23 at most) */
 {
     char t[20];
     t[0] = 0;
-    if (!r)
-        app_say("MATCH", "TRIM AT +12 DB: VOLUME UP");
-    else {
+    if (r == LU_OK) {
         lu_tenths(lu_trim() * 5, "DB", t);
         app_say("MATCHED: TRIM", t);
-    }
+    } else if (r == LU_HIGH)
+        app_say("TRIM AT +12 DB", "STILL UNDER: VOLUME UP");
+    else if (r == LU_LOW)
+        app_say("TRIM AT -24 DB", "STILL OVER: VOLUME DOWN");
+    else
+        app_say("MATCH", r == LU_SILENT ? "THE KICK IS SILENT" : "KICK VOLUME AT 0");
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
 static void lu_value(int i, char *t)
@@ -1230,9 +1237,10 @@ static void lu_value(int i, char *t)
         else
             lu_tenths(h - lu_target(), "LU", t);
     } else if (i == 2) {
-        if (lu_all)
-            text_cat(t, "WAIT");
-        else if (kpx_rn && plat_ms() - kpx_rt < 2000u) {
+        if (lu_all) {                    /* (the kick it is on) */
+            int_text(lu_all, t);
+            text_cat(t, " OF 20");
+        } else if (kpx_rn && plat_ms() - kpx_rt < 2000u) {
             int_text(5 - kpx_rn, t);
             text_cat(t, " MORE >");
         } else
@@ -2312,21 +2320,58 @@ static void lu_all_stop(void)            /* (18 Dec 2026: MATCH ALL stopped befo
 }
 static void lu_done(void)                /* (the reading whole and this kick's: what it was asked for) */
 {
+    char t[24], u[8];
+    int r;
     if (lu_on & LU_PEND) {
         lu_on &= (uint8_t)~LU_PEND;
         lu_say(lu_res());
     }
     if (!lu_all)
         return;
-    (void)lu_res();                      /* (MATCH ALL: this kick on the TARGET, then the next, measured from its start) */
+    r = lu_res();                        /* (MATCH ALL: this kick on the TARGET, then the next, measured from its start) */
+    if (r == LU_VOL0) {                  /* (every kick's VOLUME: none to match) */
+        lu_all_end("MATCH ALL", "KICK VOLUME AT 0");
+        return;
+    }
+    lu_cnt = (uint16_t)(lu_cnt + (r == LU_SILENT ? 1u : r == LU_HIGH || r == LU_LOW ? 32u : 0u));
     if (lu_all < KICK_MEMS) {
         kick_mem_go(lu_all);
         kick_apply();
         lu_all++;
+        t[0] = 0;
+        text_cat(t, "KICK ");
+        int_text(lu_all, u);
+        text_cat(t, u);
+        text_cat(t, " OF 20");
+        app_say("MATCH ALL", t);
         ui.redraw |= RG_BLOCKS | RG_FOOT;
         return;
     }
-    lu_all_end("MATCH ALL", "20 KICKS ON THE TARGET");
+    if (!lu_cnt) {
+        lu_all_end("MATCH ALL", "20 KICKS ON THE TARGET");
+        return;
+    }
+    {                                    /* (18 Dec 2026: as it went: those silent, those whose TRIM is at a limit) */
+        uint32_t sn = lu_cnt & 31u, ln = lu_cnt >> 5;
+        char a[24];
+        a[0] = 0;
+        text_cat(a, "MATCH ALL: ");
+        int_text((int32_t)(KICK_MEMS - sn - ln), u);
+        text_cat(a, u);
+        text_cat(a, " ON TARGET");
+        t[0] = 0;
+        if (sn) {
+            int_text((int32_t)sn, u);
+            text_cat(t, u);
+            text_cat(t, ln ? " SILENT, " : " SILENT");
+        }
+        if (ln) {
+            int_text((int32_t)ln, u);
+            text_cat(t, u);
+            text_cat(t, sn ? " AT LIMIT" : " TRIM AT LIMIT");
+        }
+        lu_all_end(a, t);
+    }
 }
 static void lu_run(void)                 /* (each frame: the page's reading, a slice further; then what it is for) */
 {
@@ -2345,14 +2390,17 @@ static void lu_run(void)                 /* (each frame: the page's reading, a s
             app_say("MATCH ALL", "OPEN LEVEL ON THE FM-1");
         else if (playing_now())
             app_say("MATCH ALL", "STOP FIRST");
+        else if (lu_vol() <= -999)       /* (18 Dec 2026: every kick's VOLUME: none to match) */
+            app_say("MATCH ALL", "KICK VOLUME AT 0");
         else {
             lu_cancel();
             lu_on &= (uint8_t)~LU_PEND;
             lu_back = (uint8_t)(set.kslot % KICK_MEMS);
+            lu_cnt = 0u;
             lu_all = 1u;
             kick_mem_go(0u);
             kick_apply();
-            app_say("MATCH ALL", "20 KICKS ...");
+            app_say("MATCH ALL", "KICK 1 OF 20");
         }
         ui.redraw |= RG_BLOCKS | RG_FOOT;
     }
