@@ -24,7 +24,7 @@ static struct {                          /* (17 Dec 2026: KICK › MORE › LEVE
     uint16_t tx, cnt;                    /* lu_tx: the tempo measured at, x10; lu_cnt: MATCH ALL's kicks silent + 32 x
                                           * at a limit */
     uint8_t all, back, on;               /* lu_all: MATCH ALL's kick on it + 1, 0 none; lu_back: the kick to come back
-                                          * to; lu_on: LU_* */
+                                          * to (a MATCH waiting: its kick); lu_on: LU_* */
 } lu_st = { 0u, -999, 0u, 0u, 0u, 0u, 0u };
 #define lu_sig lu_st.sig
 #define lu_l1 lu_st.l1
@@ -1279,8 +1279,9 @@ static void lu_turn(int i, int32_t d)
             lu_on &= (uint8_t)~LU_PEND;
             lu_say(lu_res());
         } else {                         /* (18 Dec 2026: the reading being measured, a slice a frame: MATCH once it
-                                          * is whole, lu_done) */
+                                          * is whole, lu_done; for this kick alone, lu_back, as MATCH ALL's free) */
             lu_on |= LU_PEND;
+            lu_back = (uint8_t)(set.kslot % KICK_MEMS);
             app_say("MATCH", lu_on & LU_WAIT ? "AT THE NEXT STOP" : "MEASURING ...");
             ui.redraw |= RG_BLOCKS | RG_FOOT;
         }
@@ -1302,6 +1303,7 @@ static void lu_turn(int i, int32_t d)
             return;
         }
     } else {
+        lu_on &= (uint8_t)~LU_PEND;      /* (the TRIM by hand: a MATCH waiting no longer puts its own over it) */
         lu_trim_put(lu_trim() + (d > 0 ? 1 : -1));
         changed_kick();
     }
@@ -2423,6 +2425,8 @@ static void lu_run(void)                 /* (each frame: the page's reading, a s
         }
         ui.redraw |= RG_BLOCKS | RG_FOOT;
     }
+    if ((lu_on & LU_PEND) && !lu_all && set.kslot % KICK_MEMS != lu_back)
+        lu_on &= (uint8_t)~LU_PEND;      /* (18 Dec 2026: MATCH asked, then another kick picked: not for this one) */
     if (lu_all) {                        /* (MATCH ALL: its kicks one after the other, the page shown, stopped) */
         if (!shown || playing_now() || set.kslot % KICK_MEMS != lu_all - 1u) {
             lu_all_stop();               /* (the page left, PLAY, the kick changed elsewhere: back on its kick) */
