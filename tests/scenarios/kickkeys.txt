@@ -81,7 +81,7 @@ wait 100
 expect_msg ONE SHOT
 tap PLAY
 wait 1300
-expect khits 4
+expect khits 5   # (key 16's, stopped: at once, through the render since 18 Dec 2026; and the pattern's four)
 key w4 down
 wait 1300
 key w4 up
@@ -93,7 +93,8 @@ key w2 up
 expect khits 15
 wait 1300
 expect khits 3   # (the pattern's again: 1300 ms, a bar's 1.4 s at 170 less a hit)
-turn K2 1 10
+# (K2: OFF, REPLACE, ADD, KEYS ONLY, FLEXOR's order)
+turn K2 2 1
 wait 200
 expect_msg KEYS ONLY
 wait 1300
@@ -105,14 +106,14 @@ wait 1300
 expect kkact 6
 key w5 up
 expect khits 2
-turn K2 1 10
+turn K2 -1 10
 wait 200
 expect_msg ADDED
 key w5 down
 wait 1300
 key w5 up
 expect khits 6   # (1 5 7 9 13 and the next bar's 1)
-turn K2 -3 10
+turn K2 -2 10
 wait 200
 expect_msg OFF
 wait 1300
@@ -160,3 +161,58 @@ tap PLAY
 wait 1300
 expect khits 4   # (STOP ended it: the pattern's)
 tap PLAY
+# (18 Dec 2026, FLEXOR: "la touche 16 ... toujours une touche pour jouer le kick ... quand je reste appuyé dessus ...
+# un menu contextuel ... le fameux on grid"): key 16 held, K1 TIMING, K2 REPEAT, K4 PITCH; K3 the page's.
+tap HOME
+wait 300
+press HOME
+wait 100
+turn SELECT -1 10
+wait 300
+release HOME
+wait 300
+turn K1 -1 10
+wait 200
+expect_msg LATCH
+key w15 down
+wait 100
+expect k16dn 1
+expect fctx 11   # (K1 K2 K4 framed: the key's own, K3 the page's)
+turn K1 2 10
+wait 100
+expect_msg KEY 16 TIMING
+turn K2 3 10
+wait 100
+expect_msg KEY 16 REPEAT
+turn K4 5 10
+wait 100
+expect_msg KEY 16 PITCH
+expect k16 286   # (1/8, REPEAT 1/16, +5)
+shot kickkeys_k16.png
+key w15 up
+wait 100
+expect k16dn 0
+expect_msg KEY 16
+tap PLAY
+wait 1300
+expect khits 5   # (the pattern's four and key 16's own, pressed stopped: at once)
+key w15 down
+wait 1300
+key w15 up
+expect khits 15   # (on the next 1/8, then every 16th while held; the pattern's on the same steps)
+wait 1300
+expect khits 4
+key w15 down
+wait 30
+key w15 up
+expect_msg ONE SHOT ON 1/8
+wait 1300
+expect khits 5   # (the pattern's four and key 16's one)
+tap PLAY
+wait 300
+key w15 down
+wait 60
+key w15 up
+expect_msg ONE SHOT
+wait 100
+expect khits 1   # (stopped: at once)

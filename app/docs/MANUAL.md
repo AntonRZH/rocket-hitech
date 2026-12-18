@@ -498,11 +498,14 @@ From a player's idea: the white keys play the kicks. HOME's last tab (HOME held 
 PERFORM). Its sixteen tiles are the keys, each with its rhythm in sixteen dots.
 
 - **K2 KICK KEYS**: **OFF** (the keys play the slices, as PERFORM), **REPLACE** (a key held: its rhythm instead of the
-  pattern's kicks, from the next 16th; let go, the pattern's again), **KEYS ONLY** (on this tab the pattern's kicks are
-  out: only the keys'), **ADD** (the keys' kicks on top of the pattern's). Not kept at a restart (OFF).
+  pattern's kicks, from the next 16th; let go, the pattern's again), **ADD** (the keys' kicks on top of the pattern's),
+  **KEYS ONLY** (on this tab the pattern's kicks are out: only the keys'). Not kept at a restart (OFF).
 - **Keys 1–15**, playing: 1 4/4, 2 1/8, 3 1/16, 4 1/8T, 5 HALF, 6 1 7, 7 1 7 11, 8 1 3 7 11, 9 1 7 11 15, 10 1 11,
   11 1 4 7 10 13, 12 1 4 7 9 12 15, 13 OFFBEAT, 14 1 2 5 9 13, 15 4/4 + FILL. Several held: the last pressed.
-- **Key 16** plays one kick at once, to play by hand; stopped, every key plays one kick.
+- **Key 16** plays one kick, to play by hand; stopped, every key plays one kick. Held, its own knobs (kept with SAVE):
+  **K1 TIMING** FREE (at once) / 1/16 / 1/8 / BEAT (on the next one, playing), **K2 REPEAT** OFF / 1/4 / 1/8 / 1/16
+  (a kick at that rate while it is held, on the grid, after the first), **K4 PITCH** −12 to +12 (its kicks' note); K3
+  the page's.
 - **K1 LATCH**: **OFF** (a rhythm while its key is held), **ON** (a key pressed keeps its rhythm once let go, on every
   page; another key changes it, the same key again ends it, so do STOP, LATCH OFF and KICK KEYS OFF). Not kept at a
   restart (OFF).

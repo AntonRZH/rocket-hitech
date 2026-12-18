@@ -889,6 +889,8 @@ typedef struct {
 } kx2_t;
 #define PX_TAG 0x82u
 #define KIT_BPM0 32u                     /* (rsv[32..47]: the kits' tempo; rsv[0..31] SEL WHITE's) */
+#define K16_RSV 29u                      /* (rsv[29..31]: HOME › KICKS's key 16, 18 Dec 2026; below its comment) */
+#define K16_TAG 0xB6u
 static kx2_t kx2 PLAT_POOL;
 #if LB_BIG
 /* (the VST: kx2 over several store objects, PLAT_STORE_MAX bytes each, the last one shorter) */
@@ -1438,7 +1440,7 @@ static void selk_clear(void)             /* (0.9.49: the SEL layer, none: RESET 
 {
     memset(kx2.selk, 0, sizeof kx2.selk);
     memset(set2.oct, 0, sizeof set2.oct);   /* (2 Dec 2026: SEL / REC + OCT- / OCT+) */
-    memset(kx2.rsv, 0, KIT_BPM0);        /* (SEL WHITE's 32 bytes, unused since 0.9.71) */
+    memset(kx2.rsv, 0, K16_RSV);         /* (SEL WHITE's 32 bytes, unused since 0.9.71; 29..31 HOME › KICKS's key 16) */
     if (rl_ok())                         /* (0.9.93: the REC layer's keys and knobs too, REC MODE kept) */
         memset(&kx2.rsv[RL_RSV + 1u], 0, 15u);
 }
@@ -2899,6 +2901,16 @@ static uint8_t kk_mode;                  /* (18 Dec 2026, FLEXOR: "avec K2 ... a
                                           * K2, RAM only (the TEST): 0 OFF (the keys the slices), 1 REPLACE, 2 KEYS ONLY,
                                           * 3 ADD */
 static const char *const KK_NAME[4] = {"OFF", "REPLACE", "KEYS ONLY", "ADD"};
+static const uint8_t KK_ORD[4] = {0u, 1u, 3u, 2u};   /* (18 Dec 2026, FLEXOR: K2's order OFF, REPLACE, ADD, KEYS ONLY) */
+/* (18 Dec 2026, FLEXOR: "la touche 16 ... toujours une touche pour jouer le kick ... quand je reste appuyé dessus ...
+ * un menu contextuel ... le fameux on grid"): HOME › KICKS's key 16, the kick once; held, K1 TIMING (FREE at once, or
+ * on the next 1/16, 1/8, beat), K2 REPEAT (while held: a kick every 1/4, 1/8, 1/16, on the grid, added), K4 PITCH
+ * (-12 .. +12, its kicks' note); K3 the page's. Kept with SAVE in kx2.rsv[29..31] (SEL WHITE's old bytes, unread since
+ * 0.9.71): [29] K16_TAG, [30] TIMING bits 0-1 | REPEAT bits 2-3, [31] PITCH + 12; untagged FREE, OFF, 0. */
+static volatile uint8_t k16_n;           /* (key 16's presses: the render plays each once, on its TIMING) */
+static volatile uint8_t k16_q;           /* (its TIMING in 16ths: 0 at once, 1, 2, 4) */
+static volatile uint8_t k16_rep;         /* (its REPEAT in 16ths while held and playing: 0 none, 4, 2, 1) */
+static volatile float k16_pf = 1.0f;     /* (its PITCH, a factor) */
 static uint8_t kk_lat;                   /* (18 Dec 2026, FLEXOR: "une fonction pour latcher sur les touches blanches"):
                                           * HOME › KICKS's K1 LATCH, RAM only (the TEST): on, a key 1-15 pressed keeps its
                                           * rhythm once let go (on every page, as a latched X2), the same key again or
@@ -4920,6 +4932,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * 18 Dec 2026: the KICK menu's triplet key too) */
             const uint32_t krm = kick_rhy, kmo = kick_rmode;   /* (18 Dec 2026, issue #10: a white key's rhythm; HOME ›
                                           * KICKS's K2: replacing the pattern's kicks, alone, or added) */
+            static uint8_t k16_seen;     /* (HOME › KICKS's key 16: its presses played) */
+            const uint32_t k16q = k16_q, k16r = k16_rep;
             {                            /* LOAF BREAKER: three clicks: a build from the next bar (none: the drop
                                           * at this bar's end), or (building) the drop at the bar */
                 static uint8_t seen;
@@ -5062,6 +5076,17 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * kicks: four to the floor, eight; 0.9.55 X4: on every step, sixteen) */
                     ka[nk++] = off[k];
                 }
+                if (k16_n != k16_seen && k16q && !(s % k16q)) {   /* (HOME › KICKS's key 16 on its TIMING's grid;
+                                          * a kick there already: that one) */
+                    k16_seen = k16_n;
+                    if (nk < 8u && !(nk && ka[nk - 1u] == off[k])) {
+                        kpm[nk] = k16_pf;
+                        ka[nk++] = off[k];
+                    }
+                } else if (k16r && k16_n == k16_seen && !(s % k16r) && nk < 8u && !(nk && ka[nk - 1u] == off[k])) {
+                    kpm[nk] = k16_pf;    /* (its REPEAT, held: on the grid, after its first) */
+                    ka[nk++] = off[k];
+                }
                 if (w && np < 8u) {      /* (LOAF BREAKER: each drum's step, its CHANCE, NUDGE, HITS) */
                     uint32_t dd2, now = 0u;
                     int32_t len = (int32_t)((float)BRK_SR * 15.0f / brk_get_tempo());
@@ -5191,6 +5216,17 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             kick_speed(vs ? spd : 0);
             if (!LB_CUSTOM)
                 perc_speed(vs ? spd : 0);
+            if (k16_n != k16_seen && (!st.playing || !k16q) && nk < 8u) {   /* (key 16 FREE, or stopped: at once,
+                                          * first in the block) */
+                for (i = nk; i > 0u; i--) {
+                    ka[i] = ka[i - 1u];
+                    kpm[i] = kpm[i - 1u];
+                }
+                ka[0] = 0u;
+                kpm[0] = k16_pf;
+                nk++;
+                k16_seen = k16_n;
+            }
             kick_hit_n += nk;
             if (nte_kf != 1.0f)          /* (8 Dec 2026: an NTE key held or latched, its TARGET the kick: every hit its
                                           * note) */

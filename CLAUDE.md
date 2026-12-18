@@ -214,7 +214,16 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   la fonction pour remplacer le séquenceur"; first on the KICK menu (test34), then here): HOME's ninth and last tab
   KICKS (main.c HOME_N 9, home_pos 8 = PG_HOME with `ui.hkick`; EXPERT only; HOME + SELECT one left from PERFORM),
   screen.c `draw_kkeys` (the slices' tiles, each key's rhythm in dots, layout_ok as draw_blocks). K2 KICK KEYS (app.c
-  `kk_mode`, RAM only: OFF the keys the slices, REPLACE, KEYS ONLY, ADD); K1 K3 K4 HOME's. Playing, keys 1-15 held: the
+  `kk_mode`, RAM only: OFF the keys the slices, REPLACE, KEYS ONLY, ADD; turned in `KK_ORD`'s order OFF REPLACE ADD
+  KEYS ONLY, FLEXOR); K1 K3 K4 HOME's.
+  Key 16 (18 Dec 2026, FLEXOR: "la touche 16 ... toujours une touche pour jouer le kick ... pas une séquence ... quand
+  je reste appuyé dessus ... un menu contextuel ... le fameux on grid"): never a rhythm; through the render (app.c
+  `k16_n`, the presses; `k16_seen`, FREE or stopped first in the block, else on the step its TIMING's grid gives, a kick
+  there already that one), held (main.c `k16_down`) K1 TIMING FREE 1/16 1/8 BEAT (`k16_q`), K2 REPEAT OFF 1/4 1/8 1/16
+  (`k16_rep`, held and playing, added after its first), K4 PITCH -12..12 (`k16_pf`), K3 the page's; main.c `k16_cfg` /
+  `k16_pitch` / `k16_turn` / `k16_value` / `k16_push`; saved in kx2.rsv[29..31] (`K16_RSV`, K16_TAG 0xB6, [30] TIMING |
+  REPEAT << 2, [31] PITCH + 12; SEL WHITE's old bytes: selk_clear clears rsv[0..28] now). REC playing: midi_drum as
+  ever. Probes k16 k16dn; scenario kickkeys (kickkeys_k16.png). Playing, keys 1-15 held: the
   kicks in a rhythm (app.c `KR_MASK` / `KR_NAME`: 1 4/4, 2 1/8, 3 1/16, 4 1/8T, 5 HALF, 6 1 7, 7 1 7 11, 8 1 3 7 11,
   9 1 7 11 15, 10 1 11, 11 1 4 7 10 13, 12 1 4 7 9 12 15, 13 OFFBEAT, 14 1 2 5 9 13, 15 4/4 + FILL), from the next 16th,
   the last pressed; key 16 kick_hit at once (stopped, every key). The render: `kick_rhy` a bit a 16th, `kick_rtri`

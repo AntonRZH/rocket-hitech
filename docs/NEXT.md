@@ -6,8 +6,9 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   stopped), a TARGET, MATCH (this kick's own TRIM set to reach it) and MATCH ALL (the twenty kicks, then back to
   yours): every kick at the same loudness, on every FM-1.
 - HOME › KICKS (a TEST, from a player's idea): the white keys play the kicks. K2 KICK KEYS turns it on: REPLACE (a key
-  held plays its rhythm instead of the pattern's kicks: 4/4, 1/8, 1/16, 1/8T, HALF, 1 7, 1 7 11 ...), KEYS ONLY (the
-  pattern's kicks out on this tab), ADD (on top of them); key 16 a single kick at once. K1 LATCH ON: a key pressed keeps
+  held plays its rhythm instead of the pattern's kicks: 4/4, 1/8, 1/16, 1/8T, HALF, 1 7, 1 7 11 ...), ADD (on top of
+  them), KEYS ONLY (the pattern's kicks out on this tab); key 16 a single kick, and held its own knobs: K1 TIMING (at
+  once, or on the next 1/16, 1/8, beat), K2 REPEAT (1/4, 1/8, 1/16 while held), K4 PITCH (kept with SAVE). K1 LATCH ON: a key pressed keeps
   its rhythm once let go, on every page, until it is pressed again (or STOP). The white keys' lights: in REPLACE keys
   1, 3, 5 ... 15 fully lit and 2, 4 ... 16 off as marks, the key playing (held or latched) blinking; in KEYS ONLY
   and ADD the key playing fully lit.

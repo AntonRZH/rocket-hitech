@@ -352,7 +352,10 @@ static void knob_turn(int k, int32_t d)
                                           * function's own code (4 Dec 2026: back from OFF, its value) */
             selk_turn(SK_GATE, 0, d);
         else if (k == EN_K2 && ui.hkick) {   /* (18 Dec 2026, a TEST: KICKS, the keys' kicks on or off) */
-            kk_mode = (uint8_t)clamp((int32_t)kk_mode + (d > 0 ? 1 : -1), 0, 3);
+            int32_t p = 0;
+            while (p < 3 && KK_ORD[p] != kk_mode)   /* (FLEXOR: OFF, REPLACE, ADD, KEYS ONLY) */
+                p++;
+            kk_mode = KK_ORD[clamp(p + (d > 0 ? 1 : -1), 0, 3)];
             app_say("KICK KEYS", kk_mode == 1u ? "REPLACE WHILE HELD" : kk_mode == 2u ? "KEYS ONLY, NO SEQ" :
                     kk_mode == 3u ? "ADDED TO THE SEQ" : "OFF: THE SLICES");
             ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -820,10 +823,79 @@ static int kick_keys_page(void) { return ui.page == PG_HOME && ui.hkick && kk_mo
 static uint32_t kk_ref;                  /* (HOME › KICKS: the white keys lit as marks, bit i key i + 1; probe kkref) */
 static int8_t kk_act = -1;               /* (and the one lit as playing, 0..15, -1 none; probe kkact) */
 static uint32_t kk_off;                  /* (REPLACE: the keys between the marks, no glow either: FLEXOR "un effet 1-2") */
+static uint8_t k16_down;                 /* (HOME › KICKS's key 16 held: its knobs, K1 TIMING, K2 REPEAT, K4 PITCH) */
+static const char *const K16_KNOB[4] = {"TIMING", "REPEAT", "", "PITCH"};
+static const char *const K16_Q_NAME[4] = {"FREE", "1/16", "1/8", "BEAT"};
+static const char *const K16_R_NAME[4] = {"OFF", "1/4", "1/8", "1/16"};
+static uint32_t k16_cfg(void) { return kx2.rsv[K16_RSV] == K16_TAG ? kx2.rsv[K16_RSV + 1u] & 15u : 0u; }
+static int32_t k16_pitch(void)
+{
+    return kx2.rsv[K16_RSV] == K16_TAG && kx2.rsv[K16_RSV + 2u] <= 24u ? (int32_t)kx2.rsv[K16_RSV + 2u] - 12 : 0;
+}
+static void k16_push(void)               /* (key 16's settings to the render) */
+{
+    static const uint8_t Q[4] = {0u, 1u, 2u, 4u}, R[4] = {0u, 4u, 2u, 1u};
+    static int32_t pw = 99;
+    uint32_t c = k16_cfg();
+    k16_q = Q[c & 3u];
+    k16_rep = (uint8_t)(k16_down && playing_now() ? R[c >> 2 & 3u] : 0u);
+    if (k16_pitch() != pw) {
+        pw = k16_pitch();
+        k16_pf = pw ? brk_exp2f((float)pw * (1.0f / 12.0f)) : 1.0f;
+    }
+}
+static void k16_turn(uint32_t n, int32_t d)
+{
+    uint32_t c = k16_cfg(), q = c & 3u, r = c >> 2 & 3u;
+    int32_t p = k16_pitch();
+    if (n == 0u)
+        q = (uint32_t)clamp((int32_t)q + (d > 0 ? 1 : -1), 0, 3);
+    else if (n == 1u)
+        r = (uint32_t)clamp((int32_t)r + (d > 0 ? 1 : -1), 0, 3);
+    else
+        p = clamp(p + d, -12, 12);
+    kx2.rsv[K16_RSV] = K16_TAG;
+    kx2.rsv[K16_RSV + 1u] = (uint8_t)(q | r << 2);
+    kx2.rsv[K16_RSV + 2u] = (uint8_t)(p + 12);
+    k16_push();
+    if (n == 0u)
+        app_say("KEY 16 TIMING", q ? K16_Q_NAME[q] : "FREE: AT ONCE");
+    else if (n == 1u)
+        app_say("KEY 16 REPEAT", r ? K16_R_NAME[r] : "OFF: ONE KICK");
+    else {
+        char t[12];
+        t[0] = p > 0 ? '+' : 0;
+        int_text(p, t + (p > 0));
+        app_say("KEY 16 PITCH", t);
+    }
+    set_dirty = 1u;
+    ui.redraw |= RG_FOOT;
+}
+static void k16_value(uint32_t n, char *t)
+{
+    uint32_t c = k16_cfg();
+    if (n == 0u)
+        strcpy(t, K16_Q_NAME[c & 3u]);
+    else if (n == 1u)
+        strcpy(t, K16_R_NAME[c >> 2 & 3u]);
+    else {
+        int32_t p = k16_pitch();
+        t[0] = p > 0 ? '+' : 0;
+        int_text(p, t + (p > 0));
+    }
+}
 static void kick_keys_poll(uint32_t keys)   /* (each frame, after the white keys: the rhythm held, or none) */
 {
     uint32_t i, pl = playing_now(), on = kick_keys_page() && pl;
     int32_t r;
+    {
+        uint8_t dn = (uint8_t)(kick_keys_page() && keys >> WK[15] & 1u);
+        if (dn != k16_down) {
+            k16_down = dn;
+            ui.redraw |= RG_FOOT;
+        }
+        k16_push();
+    }
     if (kr_lat >= 0 && (!pl || !kk_mode || !kk_lat)) {   /* (LATCH: stopped, K2 OFF or LATCH OFF end it) */
         kr_lat = -1;
         ui.redraw |= RG_BLOCKS;
@@ -1494,6 +1566,8 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     } else if (ui.kil_focus && k == EN_K4) {   /* (3 Dec 2026: KIL held, K4: LINK TO OFF / FX1-FX4; K3 the page's,
                                       * FLEXOR: "garder le filtre dj de k3 sur les touches noires le plus souvent possible") */
         kil_link_turn(d);
+    } else if (k16_down && k != EN_K3) { /* (18 Dec 2026: HOME › KICKS's key 16 held: TIMING, REPEAT, PITCH) */
+        k16_turn((uint32_t)(k - EN_K1), d);
     } else if (key_tuned() >= 0 && !NOVICE) {   /* a white key held: K1-K4 tune its loop (5 Dec 2026: BEGINNER,
                                       * the page's knobs as if no key were held, never a blank) */
         key_knob_turn(key_tuned(), k - EN_K1, d);
@@ -1683,7 +1757,16 @@ static void input(void)
             continue;
         if (kick_keys_page()) {          /* (18 Dec 2026, issue #10: HOME › KICKS's keys) */
             if (kdn >> WK[i] & 1u) {
-                if (i == 15u || !playing_now()) {
+                if (i == 15u && !(ui.rec && playing_now())) {   /* (key 16: the kick once, on its TIMING, its PITCH;
+                                          * REC playing: written into the lane as ever) */
+                    k16_n++;
+                    app_say("KICK", !playing_now() || !(k16_cfg() & 3u) ? "ONE SHOT" :
+                            (k16_cfg() & 3u) == 1u ? "ONE SHOT ON 1/16" : (k16_cfg() & 3u) == 2u ? "ONE SHOT ON 1/8" :
+                            "ONE SHOT ON THE BEAT");
+                    ui.aud_t = now;
+                    ui.aud_d = 0u;
+                    ui.redraw |= RG_BLOCKS;
+                } else if (i == 15u || !playing_now()) {
                     midi_drum(DR_KICK);
                     app_say("KICK", i == 15u ? "ONE SHOT" : KR_NAME[i]);
                     ui.aud_t = now;      /* (its card lit, as the keys stopped) */
@@ -3654,6 +3737,7 @@ static void draw_foot(const brk_status_t *st)
         const char *name = knob_name((int)i);
         fc_ctx = (uint8_t)(ui.sel_foot == 2u && reck_fn(i) ? 3u : ui.sel_foot == 1u ? 2u :
                            (ui.shown >= 100 && !NOVICE) || (ui.x2_focus && i == 0u) || ui.kil_focus ||
+                           (k16_down && i != 2u) ||
                            (foot_pad() >= 0 && pad_knob_name(foot_pad(), (int)i)) ? 1u : 0u);
         if (!fc_ctx && ui.page == PG_GLOBAL && ui.gpage == 2u && i == 2u && !ui.sel_foot)
             fc_ctx = 3u;                 /* (3 Dec 2026, FLEXOR: SETUP's K3 MODE stands out, framed in the bright colour) */
@@ -3682,6 +3766,11 @@ static void draw_foot(const brk_status_t *st)
             else
                 key_knob_value(ui.shown - 100, (int)i, t);
             foot_card(i, ui.key_layer ? SLX_KNOB[i] : KEY_KNOB[i], C_HI, t, -1.0f, 0);
+            continue;
+        }
+        if (k16_down && i != 2u) {       /* (18 Dec 2026: HOME › KICKS's key 16 held: its own, K3 the page's) */
+            k16_value(i, t);
+            foot_card(i, K16_KNOB[i], C_HI, t, -1.0f, 0);
             continue;
         }
         if (ui.x2_focus && i == 0u && ui.shown < 100) {   /* (0.9.48: X2 held: K1 its LATCH) */
@@ -6433,8 +6522,8 @@ int app_expect(const char *what, int *got)
                                     "lane_hat", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
                                     "ovl_on", "ovl_last", "ovl_latch", "roll_pitch_x10", "demo", "fx_page",
                                     "mb_solo", "mb_thr_low", "mb_slot2_thr_low", "trk_on", "trk_pos", "fx_p1", "kfx_fa", "kfx", "knotes", "comp", "knfn", "half_on", "intensity", "kpage", "t_type", "t_screech", "drop_style", "selk1", "selk3_fn", "khits", "trk_cur", "trk_it", "fx_type", "mb_kick", "mb_pre", "fill", "kbass1", "accel", "trk_from", "arp_fx", "arp_amt", "arp_more", "arp_thru", "ovl_rate", "kpreset", "aud_d", "kslot", "dirty", "brk_lvl", "kick_vol", "sfx_on", "sel_lock", "kick_dj", "csub", "kmorph", "kmorph_to", "ktune", "pbig", "playing", "kbar1", "kbar2", "kbar3", "selk1_fn", "selk4_fn", "kdrop", "ter_off", "terror", "mpage", "pgrp", "grp_dirty", "piano", "pcur", "hvn1", "hvn2", "hvn3", "minst", "mel_vol", "einst", "kpre", "kl_mode", "kl_note", "kl_src", "kl_end", "ab", "kview", "ksect", "wstyle", "kfocus", "rst_cool", "tut", "ezoom", "kv_ms", "beat", "lane_mask", "swing", "drop_bars", "ppre", "pfx", "pdirt", "proom", "lane_steps", "fx_scene", "keasy", "subdrv", "seq_brk", "brkview", "bk_pre", "bk_fn", "bk_key", "frz_len", "opage", "auto_save", "bhalf", "wiped", "skin", "bstut", "bgapm", "pads", "padlat", "fthru", "key", "key_n", "klen0", "rdiv0", "n_user", "n_breaks", "brk_dj", "rthru", "drv_off", "sub_off", "tok", "gate", "arp_bits", "bk_arpfx", "kit", "psmp", "kx2on", "selk", "swcat", "swval", "swfx", "building", "wslayer", "klen15", "kdec15", "broll", "stut", "fxwet", "tempo10", "kitsel", "kit0kick", "vthru", "dafter",
-                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos", "kkoff"};
-    int v[389];
+                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos", "kkoff", "k16", "k16dn"};
+    int v[391];
     uint32_t i;
     v[0] = ui.page;
     v[1] = ui.gpage;
@@ -6914,6 +7003,8 @@ int app_expect(const char *what, int *got)
     v[387] = HOME_PG(ui.page) ? (int)home_pos() + 1 : 0;   /* (HOME's tab, 1 PERFORM .. 9 KICKS; 0 not HOME) */
     for (v[388] = 0, i = 0; i < 32u; i++)      /* (HOME › KICKS REPLACE: the white keys kept off, glow and all) */
         v[388] += (int)(kk_off >> i & 1u);
+    v[389] = (int)(k16_cfg() | (uint32_t)(k16_pitch() + 12) << 4);   /* (KICKS's key 16: TIMING | REPEAT << 2 | PITCH + 12 << 4) */
+    v[390] = k16_down;
     v[341] = (int)xb_skips;              /* (the first kicks after KIL CROSS left whole) */
     v[340] = (int)dspare();              /* (D SPARE: 0 OFF, 1 SNARE, 2 HAT, 3 SN+HAT, 4 RAISED) */
     v[329] = set2.bc[2];                 /* (5 Dec 2026: SHRED's EVERY, 7 OFF) */
