@@ -484,7 +484,7 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
 }
 
 /* (18 Dec 2026, a TEST, issue #10) HOME › KICKS: the sixteen white keys as tiles where the slices are, each its rhythm
- * in sixteen dots (the triplets twelve), the 16th playing white; the key held (LATCH: latched) framed white; 16 a kick by hand; K2 OFF:
+ * in sixteen dots (the triplets twelve, three a row), the 16th playing white; the key held (LATCH: latched) framed white; 16 a kick by hand; K2 OFF:
  * dimmed, the keys the slices */
 LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (noinline: the checker names it) */
 {
@@ -512,7 +512,11 @@ LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (
                     uint32_t s16 = k == 3u ? j * 4u / 3u : j, lit = k == 3u || (m >> j & 1u);
                     uint16_t c = !kk_mode ? (lit ? C_GRAY : C_LINE) : !lit ? C_LINE :
                                  on && (int32_t)s16 == now ? C_WHITE : on ? C_BLACK : C_HI;
-                    cv_rect(x + 3 + (int32_t)(j % 4u) * 6, 4 + (int32_t)(j / 4u) * 7, 4, 4, c);
+                    if (k == 3u)         /* (18 Dec 2026, FLEXOR: the triplets seen as such: three a beat, a row a
+                                          * beat, spread over the row's width) */
+                        cv_rect(x + 3 + (int32_t)(j % 3u) * 9, 4 + (int32_t)(j / 3u) * 7, 4, 4, c);
+                    else
+                        cv_rect(x + 3 + (int32_t)(j % 4u) * 6, 4 + (int32_t)(j / 4u) * 7, 4, 4, c);
                 }
             }
             int_text((int32_t)k + 1, t);

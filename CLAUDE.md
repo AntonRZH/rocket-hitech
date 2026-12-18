@@ -213,7 +213,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   but ... the kicks play when a key is held down"; FLEXOR: "avec K2 ... quand on est sur Kick dans Home, activer ou non
   la fonction pour remplacer le séquenceur"; first on the KICK menu (test34), then here): HOME's ninth and last tab
   KICKS (main.c HOME_N 9, home_pos 8 = PG_HOME with `ui.hkick`; EXPERT only; HOME + SELECT one left from PERFORM),
-  screen.c `draw_kkeys` (the slices' tiles, each key's rhythm in dots, layout_ok as draw_blocks). K2 KICK KEYS (app.c
+  screen.c `draw_kkeys` (the slices' tiles, each key's rhythm in dots, a row a beat: four 16ths, key 4's triplets three, layout_ok as draw_blocks). K2 KICK KEYS (app.c
   `kk_mode`, RAM only: OFF the keys the slices, REPLACE, KEYS ONLY, ADD; turned in `KK_ORD`'s order OFF REPLACE ADD
   KEYS ONLY, FLEXOR); K1 K3 K4 HOME's.
   Key 16 (18 Dec 2026, FLEXOR: "la touche 16 ... toujours une touche pour jouer le kick ... pas une séquence ... quand
