@@ -171,15 +171,15 @@ def grit(face, seed=7, cracks=True):
     out = np.dstack([L, L, L, a[..., 3]]).astype(np.uint8)
     return Image.fromarray(out, 'RGBA')
 
-def shatter(face, cx=640, cy=250, seed=5):
-    """LOAF BREAKER BREAK's LOAF LORD shattered (18 Dec 2026, FLEXOR: "un shattered loaf lord"): broken from a blow on
-    the forehead into shards (Voronoi cells round it, their borders a little jagged), each flung out from it and
+def shatter(face, cx=612, cy=455, seed=5):
+    """LOAF BREAKER BREAK's LOAF LORD shattered (18 Dec 2026, FLEXOR: "un shattered loaf lord"): broken from a blow in
+    the middle of the face into shards (Voronoi cells round it, their borders a little jagged), each flung out from it and
     turned a little, a gap between them, a lit edge and a dark one"""
     rnd = np.random.default_rng(seed)
     a = np.array(face)
     h, w = a.shape[:2]
     pts = [(cx, cy)]
-    for ring, (r, n) in enumerate([(130, 5), (300, 8), (520, 10)]):
+    for ring, (r, n) in enumerate([(45, 4), (110, 6), (210, 8), (340, 10), (500, 12)]):
         off = rnd.uniform(0, 2 * np.pi)
         for k in range(n):
             t = off + 2 * np.pi * k / n + rnd.normal(0, 0.12)
