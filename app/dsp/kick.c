@@ -1491,7 +1491,7 @@ BRK_COLD void kick_pic_start(const kick_t *k, uint32_t rgb, uint8_t (*col)[4], u
 }
 /* (17 Dec 2026, FLEXOR: "un procédé fiable pour avoir un volume similaire sur mes kicks") KICK › MORE › LEVEL: the kick
  * as the engine has it now (its switches, LAB, SYNTH, TOK, PRE EQ, WRECK ...) at VOLUME 1, one hit, in kp (the picture's
- * words: none worked out on that page); not its RUMBLE (its line is the kick's playing) nor STACK's attack voice.
+ * words); its RUMBLE too, on the caller's line (the kick playing's is the render's), not STACK's attack voice.
  * Returns what it is made of, hashed (its volume left out) */
 BRK_COLD uint32_t kick_hear_start(int16_t *line, uint32_t len)
 {

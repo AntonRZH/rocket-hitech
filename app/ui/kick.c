@@ -1104,8 +1104,8 @@ static void co_touch(int i)              /* (a stage's own page turned: on again
     }
 }
 /* (17 Dec 2026, FLEXOR: "un procédé fiable pour avoir un volume similaire sur mes kicks"; "il faudrait vraiment que le
- * kick soit l'élément principal") MORE's LEVEL: the kick as heard (its voice as the engine has it, then its KICK EQ:
- * not its FX1 / FX2, RUMBLE or STACK), one hit over one beat at the tempo, K-weighted as the breaks' -12 LUFS are
+ * kick soit l'élément principal") MORE's LEVEL: the kick as heard (its voice as the engine has it, its RUMBLE too, then
+ * its KICK EQ: not its FX1 / FX2 nor STACK), one hit over one beat at the tempo, K-weighted as the breaks' -12 LUFS are
  * (prep_breaks.py): the same firmware, the same number on every FM-1. Measured at VOLUME 1 and no TRIM (lu_l1), each
  * time the kick changes while the page is shown (lu_poll: dsp kick_hear_start's hash); VOLUME and the TRIM added to it
  * as dBs (the engine's last gain). K1 TARGET, K2 MATCH (a detent right: the TRIM that puts this kick on it), K3 MATCH
