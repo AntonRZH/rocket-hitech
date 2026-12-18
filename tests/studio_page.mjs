@@ -166,7 +166,7 @@ const tabTo = async (cat, name, file) => {          // a category (its page butt
   check(crumb.includes(name), `the FM-1 taken to ${name} (${crumb})`);
   if (file) await page.screenshot({ path: join(out, file) });
 };
-await tabTo(3, "BRK SEQ", "studio_bseq.png");     // (18 Dec 2026: BRK SEQ, CHAOS, SPLIT SEQ's second page)
+await tabTo(1, "BRK SEQ", "studio_bseq.png");     // (HOME's: CHAOS on its second page, HOME twice)
 check((await page.$$(".bqgrid .lane")).length === 5, "BRK SEQ: its five lanes");
 const on0 = await page.$$eval(".bqgrid .bs.on", (b) => b.length);
 await page.click('.bqgrid .bs[data-l="1"][data-s="2"]');
@@ -178,9 +178,9 @@ check(await page.$eval('.bqgrid .lname[data-l="2"]', (e) => e.closest(".brow").c
 const k1 = await page.$eval("#kbar .kc .kn2", (e) => e.textContent);
 check(k1 === "LENGTH", `the K1-K4 bar: the FM-1's foot (${k1})`);
 await page.screenshot({ path: join(out, "studio_bseq_row.png") });
-await tabTo(3, "CHAOS", "studio_chaos.png");
+await tabTo(1, "CHAOS", "studio_chaos.png");
 check((await page.$$("#chPlain .cs")).length === 32, "CHAOS: the loop's 32 steps");
-await tabTo(3, "SPLIT", "studio_split.png");
+await tabTo(1, "SPLIT", "studio_split.png");
 await tabTo(4, "DROP", "studio_drop.png");
 check((await page.$$(".drcols .card")).length === 3, "DROP / BUILD / BUILD BRK side by side");
 await tabTo(3, "STEP", "studio_step.png");

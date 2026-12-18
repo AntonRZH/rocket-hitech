@@ -212,7 +212,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
 - KICK KEYS, HOME › KICKS (18 Dec 2026, a TEST, issue #10, a player (slcr303): "make the kick page like the home page
   but ... the kicks play when a key is held down"; FLEXOR: "avec K2 ... quand on est sur Kick dans Home, activer ou non
   la fonction pour remplacer le séquenceur"; first on the KICK menu (test34), then here): HOME's ninth and last tab
-  KICKS (main.c HOME_N 9, home_pos 8 = PG_HOME with `ui.hkick`; BEGINNER too since 18 Dec 2026 (FLEXOR: "accessible et assez facile": HOME PERFORM GENERATOR BRK SEQ KICKS, main.c home_next, HB[4]; scenario beginnertour bt_kicks.png); HOME + SELECT one left from PERFORM),
+  KICKS (main.c HOME_N 9, home_pos 8 = PG_HOME with `ui.hkick`; BEGINNER too since 18 Dec 2026 (FLEXOR: "accessible et assez facile": HOME PERFORM GENERATOR BRK SEQ KICKS, main.c home_next, HB[4]; scenario beginnertour bt_kicks.png); HOME + SELECT one left from PERFORM; EXPERT on the FM-1 page 1 PERFORM KICKS SPLIT GEN BRK SEQ),
   screen.c `draw_kkeys` (the slices' tiles, each key's rhythm in dots, a row a beat: four 16ths, key 4's triplets three, layout_ok as draw_blocks). K2 KICK KEYS (app.c
   `kk_mode`, RAM only: OFF the keys the slices, REPLACE, KEYS ONLY, ADD; turned in `KK_ORD`'s order OFF REPLACE ADD
   KEYS ONLY, FLEXOR); K1 K3 K4 HOME's.
@@ -252,15 +252,19 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   EXPERT, SEQ / ENV / LFO / GLO / ARP pressed again on their domain open its other page, on the tab it was left on
   (main.c `pb_*`: PB_HOME .. PB_ARP, `pb_dom`, `pb_tab` (SEQ's codes: pat_tab_pos 0..4, 10 + home_pos), `pb_side`,
   `pb_list`, `pb_go`, `pb_note` each frame into `pb_last`, `pb_flip`, `pb_open` from another domain, page 1); SELECT the
-  page's own tabs (`pb_turn`; BRK SEQ the bar first, past its last bar the next tab); tabs drawn by page (`pb_tabs`,
-  `tabs_r` 222) with `pb_mark` 1/2 or 2/2 at the right. SEQ: P1+BP1 BAR LANE FULL STEP GROOVE / GEN SPLIT SPL+ CHAOS
-  CHS+ SHRED BRK SEQ (HOME's pages still, HOME_PG, but the PATTERN domain: dom_name, the SEQ light; HOME there goes to
-  PERFORM); HOME PERFORM KICKS (home_next skips 1..7; HOME twice gone); ENV DROP BUILD BUILD BRK DROP BANK / TRACKS PLAY
+  page's own tabs (`pb_turn`); tabs drawn by page (`pb_tabs`, `tabs_r` 222) with `pb_mark` 1/2 or 2/2 at the right.
+  The mark a white box, black letters, PB_MX 216 to the right (FLEXOR, the same day: "on ne voit pas bien le 1/2 ou 2/2"). HOME (the same day, FLEXOR: "dans home en mode expert, laisser le split, Gen et le BRK SEQ après perform et Kick, et
+  ensuite avec un double clic avoir derrière Split+, Chaos+, et SHRED"; GEN .. BRK SEQ were SEQ's page 2 in test88
+  only): PERFORM KICKS SPLIT GEN BRK SEQ / SPL+ CHAOS CHS+ SHRED (PB_HOME, pb_list's HO[] codes 0 8 2 1 7 / 3 4 5 6,
+  `home_pg` the second page), HOME alone or HOME held + SELECT the page's next tab (pb_turn), HOME twice within
+  `HM_DBL_MS` 350 the other page (`hm_t`, `hm_from`: the first press's next tab undone; from another page PERFORM, then
+  page 2), SELECT the tempo, BRK SEQ's the bar; the LIVE domain, the HOME light. SEQ one page (P1+BP1 BAR LANE FULL STEP
+  GROOVE), SEQ again HOME; ENV DROP BUILD BUILD BRK DROP BANK / TRACKS PLAY
   CHAIN BRK CHAIN (opens on page 1; CUSTOM's page 2 CHAIN BRK CHAIN); LFO 0-3 / 4-6; GLO MIDI SETUP LIGHTS RESET /
   DISPLAY SCREEN FX SCREEN SET (GLO still confirms RESET); ARP 0 1 2 7 8 / 3 4 5 6 (CUSTOM: ASSIGN HOME K4). FX again
   HOME, EDIT as before. `pb_split` (not BEGINNER, the TUTORIAL, the VST) draws by page; `pb_paged` (and not the host's
   `home_flat`) changes the buttons and SELECT: the scenarios keep the one round, `home_pages 1` the FM-1's way. WHAT'S
-  NEW (main.c `news_up` / `news_draw` / `news_done`): once in EXPERT after the update, set2.news (appended, NEWS_V 1; a
+  NEW (main.c `news_up` / `news_draw` / `news_done`): once in EXPERT after the update, set2.news (appended, NEWS_V 2 since HOME's two pages; a
   first start's mode question sets it, tutor.c ask_pick), any press lets it go (written at once stopped: klab_save).
   Probes pbs (domain x 10 + page), news; scenario homepages. The manual's §3 "What moved". The Studio follows the FM-1
   by its page buttons and SELECT: a tab on the other page may not be reached from it yet (to check). Image 566,712 B.

@@ -1582,13 +1582,9 @@ async function pollModel(force) {
 function viewFor(m) {
   const t = m.on >= 0 ? m.tabs[m.on] || "" : "";
   switch (m.dom) {
-    case "LIVE": return t === "PERFORM" ? "live" : /^GEN/.test(t) ? "gen" : t === "SPLIT" ? "split" : t === "BRK SEQ" || t === "BSQ" ? "bseq" : /CHAOS|SHRED/.test(t) ? "chaos" : "live";
+    case "LIVE": return t === "PERFORM" ? "live" : /^GEN/.test(t) ? "gen" : /^SPL/.test(t) ? "split" : t === "BRK SEQ" || t === "BSQ" ? "bseq" : /CHAOS|CHS|SHRED/.test(t) ? "chaos" : "live";
     case "SOUNDS": return m.label === "KICK" ? "kick" : m.label === "DRUMS" ? "drums" : "brk";
-    case "PATTERN": if (/^GEN/.test(t)) return "gen";   /* (18 Dec 2026: SEQ's second page, HOME's tabs until then) */
-      if (/^SPL/.test(t)) return "split";
-      if (t === "BRK SEQ" || t === "BSQ") return "bseq";
-      if (/CHAOS|CHS|SHRED/.test(t)) return "chaos";
-      return t === "STEP" ? "step" : t === "GROOVE" || t === "GRV" ? "groove" : /BAR|LANE|FULL/.test(t) ? "seq" : m.on === 0 ? "pat" : "seq";
+    case "PATTERN": return t === "STEP" ? "step" : t === "GROOVE" || t === "GRV" ? "groove" : /BAR|LANE|FULL/.test(t) ? "seq" : m.on === 0 ? "pat" : "seq";
     case "SONG": return t === "TRACKS" ? "trk" : /^(DROP|BUILD)/.test(t) && t !== "DROP BANK" ? "drop" : "page";
     case "MIX": return "mix";
     case "EFFECTS": return "fx";
@@ -1673,8 +1669,11 @@ function drawNavModel() {
 let shiftDn = false;
 async function goDomain(i) {
   if (!M) return;
-  await tap(DOMS[i][1]);                     /* (18 Dec 2026: on its domain already, the button again: its other page,
-                                               * as on the FM-1 (EXPERT); FX, BEGINNER: HOME) */
+  if (M.dom === DOMS[i][0] && DOMS[i][0] === "LIVE") {   /* (18 Dec 2026: HOME twice, its other page, as on the FM-1) */
+    await tap(B.HOME); await sleep(60); await tap(B.HOME);
+  } else if (M.dom !== DOMS[i][0] || !/PATTERN|SOUNDS/.test(DOMS[i][0]))
+    await tap(DOMS[i][1]);                   /* (on its domain already, the button again: its other page, as on the
+                                               * FM-1 (EXPERT); SEQ one page: nothing; FX, BEGINNER: HOME) */
 }
 async function goSource(s) {
   if (!M) return;

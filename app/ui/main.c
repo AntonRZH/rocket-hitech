@@ -1068,18 +1068,18 @@ static void news_done(void)
         set_dirty = 1u;
     lcd_fill(0, 0, 240, 240, C_BLACK);
     ui.redraw = RG_ALL;
-    app_say("PAGES", "SEQ AGAIN: PAGE 2");
+    app_say("PAGES", "HOME TWICE: PAGE 2");
 }
 static void news_draw(void)
 {
-    static const char *const B[7] = {"SEQ", "HOME", "ENV", "LFO", "GLO", "ARP", "FX EDIT"};
-    static const char *const P[7] = {"GEN SPLIT CHAOS SHRED BRK SEQ", "PERFORM KICKS (ONE PAGE)",
+    static const char *const B[7] = {"HOME", "HOME X2", "ENV", "LFO", "GLO", "ARP", "SEQ FX"};
+    static const char *const P[7] = {"PERFORM KICKS SPLIT GEN BRK SEQ", "SPL+ CHAOS CHS+ SHRED",
 #if LB_CUSTOM                            /* (no TRACKS, PLAY, MOTION, M SET there) */
                                      "CHAIN BRK CHAIN", "FILTERS BRK MIX CROSS",
-                                     "DISPLAY SCREEN FX SCREEN SET", "ASSIGN HOME K4", "AS BEFORE"};
+                                     "DISPLAY SCREEN FX SCREEN SET", "ASSIGN HOME K4", "ONE PAGE"};
 #else
                                      "TRACKS PLAY CHAIN BRK CHAIN", "FILTERS BRK MIX CROSS",
-                                     "DISPLAY SCREEN FX SCREEN SET", "ASSIGN MOTION M SET HOME K4", "AS BEFORE"};
+                                     "DISPLAY SCREEN FX SCREEN SET", "ASSIGN MOTION M SET HOME K4", "ONE PAGE"};
 #endif
     uint32_t band, i;
     for (band = 0; band < 4u; band++) {
@@ -1095,13 +1095,14 @@ static void news_draw(void)
             int32_t y = 72 + 15 * (int32_t)i;
             cv_rect(8, y - 2, 44, 13, i < 6u ? C_BLOCK : C_BLACK);
             text_in(8, y - 2, 44, 13, B[i], i < 6u ? C_HI : C_GRAY, 0, 0);
-            cv_text(58, y, &FONT_XS, P[i], i == 1u || i == 6u ? C_GRAY : C_WHITE);
+            cv_text(58, y, &FONT_XS, P[i], i == 6u ? C_GRAY : C_WHITE);
         }
-        cv_text((240 - text_w(&FONT_XS, "SELECT: THE PAGE'S OWN TABS")) / 2, 182, &FONT_XS,
+        cv_text((240 - text_w(&FONT_XS, "SELECT: THE PAGE'S OWN TABS")) / 2, 178, &FONT_XS,
                 "SELECT: THE PAGE'S OWN TABS", C_AMB);
-        cv_text((240 - text_w(&FONT_XS, "1/2 2/2 AT THE TABS' RIGHT: THE PAGE")) / 2, 194, &FONT_XS,
+        cv_text((240 - text_w(&FONT_XS, "ON HOME: HOME + SELECT")) / 2, 189, &FONT_XS, "ON HOME: HOME + SELECT", C_AMB);
+        cv_text((240 - text_w(&FONT_XS, "1/2 2/2 AT THE TABS' RIGHT: THE PAGE")) / 2, 200, &FONT_XS,
                 "1/2 2/2 AT THE TABS' RIGHT: THE PAGE", C_AMB);
-        cv_text((240 - text_w(&FONT_XS, "THE MANUAL: WHAT MOVED")) / 2, 206, &FONT_XS, "THE MANUAL: WHAT MOVED", C_AMB);
+        cv_text((240 - text_w(&FONT_XS, "THE MANUAL: WHAT MOVED")) / 2, 211, &FONT_XS, "THE MANUAL: WHAT MOVED", C_AMB);
         cv_text((240 - text_w(&FONT_XS, "PRESS ANY BUTTON")) / 2, 225, &FONT_XS, "PRESS ANY BUTTON", C_DIM);
         cv_oy = 0;
         cv_blit(0, (uint32_t)top);
@@ -1142,7 +1143,11 @@ static uint8_t lb_hw_sel;               /* (0.9.79: the VST's core: SELECT turne
 #define HM_BIG 0u
 #endif
 static uint8_t home_flat;
-static uint32_t home_pg(uint32_t p) { return p >= 1u && p <= 7u; }
+#define HM_DBL_MS 350u                   /* (HOME twice: the other page) */
+static uint32_t hm_t;
+static uint8_t hm_from;
+static uint32_t home_pg(uint32_t p) { return p >= 3u && p <= 6u; }   /* (HOME's second page: SPLIT+ CHAOS CHAOS+
+                                          * SHRED) */
 static uint32_t home_paged(void) { return !HM_BIG && !NOVICE && !tut_on() && !home_flat; }
 static uint32_t home_pos(void)
 {
@@ -1158,12 +1163,9 @@ static void home_go(uint32_t p)
 }
 static uint32_t home_next(uint32_t p, int32_t d)
 {
-    uint32_t k, pg = home_paged();
+    uint32_t k;
     for (k = 0; k < HOME_N; k++) {
         p = (p + (d > 0 ? 1u : HOME_N - 1u)) % HOME_N;
-        if (pg && home_pg(p))            /* (EXPERT: PERFORM and KICKS; GENERATOR .. BRK SEQ SEQ's second page, 18 Dec
-                                          * 2026) */
-            continue;
         if (!(NOVICE && p >= 2u && p <= 6u) && !(tut_on() && ((p >= 2u && p <= 6u) || p == 8u)))   /* (18 Dec 2026,
                                           * FLEXOR: "le truc pour les kicks ... dans le mode débutant": KICKS too) */   /* (the TUTORIAL: PERFORM,
                                           * GENERATOR, BRK SEQ) */   /* (5 Dec 2026, FLEXOR: BEGINNER PERFORM,
@@ -1176,15 +1178,18 @@ static uint32_t home_next(uint32_t p, int32_t d)
  * m'envoyer sur le deuxième onglet ... Et quand je réappuierai, ça me renverrait sur le premier ... la deuxième page du
  * séquenceur, ce sera la page avec split plus, chaos"): EXPERT, a page's button pressed again on it opens its other
  * page, on the tab it was left on (pb_last); SELECT goes round the page's own tabs; the tabs drawn by page with 1/2 or
- * 2/2 at the right. SEQ: P1+BP1 BAR LANE FULL STEP GROOVE / GEN SPLIT SPL+ CHAOS CHS+ SHRED BRK SEQ (HOME's until then,
- * home_pos 1..7: the PATTERN domain now, its SEQ light); HOME: PERFORM KICKS alone (HOME twice gone); ENV: DROP BUILD
+ * 2/2 at the right. HOME (18 Dec 2026, FLEXOR: "dans home en mode expert, laisser le split, Gen et le BRK SEQ après
+ * perform et Kick, et ensuite avec un double clic avoir derrière Split+, Chaos+, et SHRED"; GEN .. BRK SEQ were SEQ's
+ * second page for a TEST): PERFORM KICKS SPLIT GEN BRK SEQ / SPL+ CHAOS CHS+ SHRED, HOME twice within HM_DBL_MS the
+ * other page (a press alone the page's next tab, at its release); SEQ one page again (P1+BP1 BAR LANE FULL STEP
+ * GROOVE, SEQ again HOME); ENV: DROP BUILD
  * BUILD BRK DROP BANK / TRACKS PLAY CHAIN BRK CHAIN; LFO: LEVELS ROUTING MASTER DYNAMICS / FILTERS BRK MIX CROSS; GLO:
  * MIDI SETUP LIGHTS RESET / DISPLAY SCREEN FX SCREEN SET; ARP: ARP BLACK SEL BLK REC BLK REC K / ASSIGN HOME K4 MOTION
  * M SET. FX and EDIT as before (FX again HOME). BEGINNER, the TUTORIAL, the VST one page as before; the host simulator
  * too (home_flat: its scenarios; home_pages 1 the FM-1's way), its tabs drawn by page all the same. */
 static const char *dom_name(void);
 enum { PB_NONE, PB_HOME, PB_SEQ, PB_ENV, PB_LFO, PB_GLO, PB_ARP, PB_N };
-static uint8_t pb_last[PB_N][2] = {{0u, 0u}, {0u, 0u}, {0u, 17u}, {2u, 0u}, {0u, 4u}, {0u, GLO_HSET}, {0u, 3u}};
+static uint8_t pb_last[PB_N][2] = {{0u, 0u}, {0u, 3u}, {0u, 0u}, {2u, 0u}, {0u, 4u}, {0u, GLO_HSET}, {0u, 3u}};
 static uint32_t pb_split(void) { return !HM_BIG && !NOVICE && !tut_on(); }   /* (the tabs drawn by page) */
 static uint32_t pb_paged(void) { return pb_split() && !home_flat; }   /* (a button again: its other page) */
 static uint32_t pb_dom(void)
@@ -1192,7 +1197,7 @@ static uint32_t pb_dom(void)
     if (ui.page == PG_SEQ || (ui.page == PG_GLOBAL && ui.gpage == GP_FILL))
         return PB_SEQ;
     if (HOME_PG(ui.page))
-        return pb_split() && home_pg(home_pos()) ? PB_SEQ : PB_HOME;
+        return PB_HOME;
     if (ui.page == PG_TRACK)
         return PB_ENV;
     if (ui.page == PG_MIX)
@@ -1206,7 +1211,8 @@ static uint32_t pb_dom(void)
 static uint32_t pb_tab(uint32_t dm)      /* (the tab shown, as pb_list's codes) */
 {
     switch (dm) {
-    case PB_SEQ: return ui.page == PG_SEQ || ui.page == PG_GLOBAL ? pat_tab_pos() : 10u + home_pos();
+    case PB_HOME: return home_pos();
+    case PB_SEQ: return pat_tab_pos();
     case PB_ENV: return ui.tpage;
     case PB_LFO: return ui.mpage;
     case PB_GLO: return ui.page == PG_HSET ? GLO_HSET : ui.gpage;
@@ -1217,7 +1223,7 @@ static uint32_t pb_tab(uint32_t dm)      /* (the tab shown, as pb_list's codes) 
 static uint32_t pb_side(uint32_t dm, uint32_t t)   /* (0 the first page, 1 the second) */
 {
     switch (dm) {
-    case PB_SEQ: return t >= 10u;
+    case PB_HOME: return home_pg(t);
     case PB_ENV: return t <= 1u || t >= 8u;
     case PB_LFO: return t >= 4u;
     case PB_GLO: return t == GLO_HSET || t == 3u || t == 4u;
@@ -1229,11 +1235,16 @@ static uint32_t pb_list(uint32_t dm, uint8_t *o)   /* (the domain's tabs in orde
 {
     uint32_t n = 0u, i;
     switch (dm) {
+    case PB_HOME: {
+        static const uint8_t HO[9] = {0u, 8u, 2u, 1u, 7u, 3u, 4u, 5u, 6u};   /* (PERFORM KICKS SPLIT GEN BRK SEQ / SPL+
+                                          * CHAOS CHS+ SHRED) */
+        for (i = 0; i < 9u; i++)
+            o[n++] = HO[i];
+        break;
+    }
     case PB_SEQ:
         for (i = 0; i < PAT_TABS; i++)
             o[n++] = (uint8_t)i;
-        for (i = 1; i <= 7u; i++)
-            o[n++] = (uint8_t)(10u + i);
         break;
     case PB_ENV:
         for (i = 0; i < NTORD; i++)
@@ -1257,12 +1268,8 @@ static uint32_t pb_list(uint32_t dm, uint8_t *o)   /* (the domain's tabs in orde
 static void pb_go(uint32_t dm, uint32_t t)
 {
     switch (dm) {
-    case PB_SEQ:
-        if (t >= 10u)
-            home_go(t - 10u);
-        else
-            pat_tab_go(t);
-        break;
+    case PB_HOME: home_go(t); break;
+    case PB_SEQ: pat_tab_go(t); break;
     case PB_ENV: ui.page = PG_TRACK; ui.tpage = (uint8_t)t; break;
     case PB_LFO: ui.page = PG_MIX; ui.mpage = (uint8_t)t; break;
     case PB_GLO: global_part(t); break;
@@ -1274,7 +1281,7 @@ static void pb_go(uint32_t dm, uint32_t t)
 static void pb_note(void)                /* (each frame: the tab shown, its page's place to come back to) */
 {
     uint32_t dm = pb_dom(), t;
-    if (dm > PB_HOME && pb_split()) {
+    if (dm >= PB_HOME && pb_split()) {
         t = pb_tab(dm);
         pb_last[dm][pb_side(dm, t)] = (uint8_t)t;
     }
@@ -1376,10 +1383,13 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         tempo_turn(d);
         return;
     }
-    if (k == EN_SELECT && btn & 1u << B_HOME && HOME_PG(ui.page) && !(home_paged() && pb_dom() == PB_SEQ)) {   /* (4 Dec 2026, FLEXOR: "home + select pour
+    if (k == EN_SELECT && btn & 1u << B_HOME && HOME_PG(ui.page)) {   /* (4 Dec 2026, FLEXOR: "home + select pour
                                       * naviguer dans les onglets de home"): HOME held, SELECT HOME's tabs both ways
                                       * (SELECT alone the tempo there); its release then no next tab, no SLICES view */
-        home_go(home_next(home_pos(), d));
+        if (home_paged())
+            pb_turn(d);                  /* (18 Dec 2026: the page's own tabs) */
+        else
+            home_go(home_next(home_pos(), d));
         ui.home_combo = 1u;
         ui.cdj_skip = 1u;
         ui.redraw |= RG_HEAD | RG_FOOT | RG_BLOCKS;
@@ -1511,19 +1521,8 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         ui.redraw |= RG_BLOCKS | RG_FOOT;
         return;
     }
-    if (k == EN_SELECT && home_paged() && pb_dom() > PB_HOME) {   /* (18 Dec 2026: the page's own tabs, round; BRK SEQ
-                                      * the bar, as before, and past the last bar (before the first) the next tab) */
-        if (PL_PAGE) {
-            uint32_t r = pl_row(), nb = 1u, l, c, n;
-            for (l = 0; l < 5u; l++)
-                nb = pl_bars(l) > nb ? pl_bars(l) : nb;
-            c = r >= PL_MIX ? pl_dbar % nb : r % 4u;
-            n = r >= PL_MIX ? nb : pl_bars(r / 4u);
-            if (d > 0 ? c + 1u < n : c > 0u) {
-                poly_bar_turn(d);
-                return;
-            }
-        }
+    if (k == EN_SELECT && home_paged() && pb_dom() > PB_HOME) {   /* (18 Dec 2026: the page's own tabs, round; HOME's
+                                      * SELECT the tempo, BRK SEQ's the bar, as ever) */
         pb_turn(d);
         return;
     }
@@ -2565,11 +2564,25 @@ static void input(void)
     if (bdn & 1u << B_HOME) {            /* HOME: PERFORM; again (let go alone), its next tab (18 Dec 2026: HOME twice,
                                           * the other page, gone with it: GENERATOR .. BRK SEQ SEQ's second page) */
         tut_home++;                      /* (the TUTORIAL's count; its HOME step on PERFORM: it stays) */
-        if (HOME_PG(ui.page) && !(home_paged() && pb_dom() == PB_SEQ)) {   /* (TEST: HOME is PERFORM and GENERATOR; SETTINGS 0.9.2-0.9.55,
+        if (home_paged() && hm_t && now - hm_t < HM_DBL_MS && HOME_PG(ui.page)) {   /* (18 Dec 2026, FLEXOR: "avec un
+                                          * double clic avoir derrière Split+, Chaos+, et SHRED"): HOME twice, the other
+                                          * page, on its tab of before; the first press's next tab undone */
+            if (hm_from != 0xFFu)
+                home_go(hm_from);
+            pb_flip();
+            hm_t = 0u;
+            ui.home_hold = 1u;
+            ui.home_combo = 1u;          /* (its release: nothing more) */
+            ui.redraw |= RG_FOOT | RG_BLOCKS;
+        } else if (HOME_PG(ui.page)) {
+            hm_t = now | 1u;
+            hm_from = (uint8_t)home_pos();   /* (TEST: HOME is PERFORM and GENERATOR; SETTINGS 0.9.2-0.9.55,
                                           * SYSTEM's since; SPLIT, EXPERT, 0.9.71) */
             ui.home_hold = 1u;
             ui.home_combo = (uint8_t)(ui.page == PG_HOME && tut_home_stay());
         } else {
+            hm_t = now | 1u;
+            hm_from = 0xFFu;             /* (from another page: PERFORM; again at once, the second page) */
             ui.page = PG_HOME;
             ui.hkick = 0u;
             ui.redraw |= RG_FOOT | RG_BLOCKS;
@@ -2579,8 +2592,12 @@ static void input(void)
     if (ui.home_hold && !(btn & 1u << B_HOME)) {
         ui.home_hold = 0u;
         if (!ui.home_combo && HOME_PG(ui.page)) {   /* (the next tab, home_next: PERFORM, GENERATOR, SPLIT (EXPERT), BRK
-                                          * SEQ, CHAOS, CHAOS+, SHRED, round; the TUTORIAL the first three) */
-            home_go(home_next(home_pos(), 1));
+                                          * SEQ, CHAOS, CHAOS+, SHRED, round; the TUTORIAL the first three; EXPERT on
+                                          * the FM-1 the page's own, pb_turn) */
+            if (home_paged())
+                pb_turn(1);
+            else
+                home_go(home_next(home_pos(), 1));
             ui.redraw |= RG_FOOT | RG_BLOCKS;
             page_say();
         }
@@ -2755,8 +2772,7 @@ static void input(void)
     }
     else if (bdn & 1u << B_SEQ) {        /* SEQ: the pattern's steps and lanes; again, the next lane (LOAF BREAKER:
                                           * at its release; held 0.7 s, anywhere: the whole pattern cleared) */
-        uint32_t on = ui.page == PG_SEQ || (home_paged() && pb_dom() == PB_SEQ);   /* (18 Dec 2026: either page of
-                                          * SEQ's: the other at its release) */
+        uint32_t on = pb_dom() == PB_SEQ;   /* (SEQ or GROOVE: HOME at its release) */
         seq_t = now;
         seq_wait = (uint8_t)(on ? 3u : 1u);
         if (!on && home_paged()) {
@@ -2775,9 +2791,7 @@ static void input(void)
     }
     if (seq_wait) {
         if (!(btn & 1u << B_SEQ)) {      /* let go: on SEQ already, HOME (0.9.2, FLEXOR: SELECT the lanes) */
-            if (seq_wait & 2u && home_paged())
-                pb_flip();               /* (18 Dec 2026: SEQ's other page) */
-            else if (seq_wait & 2u)
+            if (seq_wait & 2u)
                 home_back();
             seq_wait = 0u;
         } else if (now - seq_t >= 700u) {   /* held: the pattern playing, all of it, once SEQ is pressed again */
@@ -3048,8 +3062,7 @@ static void leds(void)
     static const uint8_t PAGE_BTN[NPAGES] = {B_HOME, B_HOME, B_FX, B_GLO, B_EDIT, B_LFO, B_SEQ, B_EDIT, B_ENV, B_ARP,
                                              B_EDIT, B_GLO, B_HOME, B_HOME};   /* (TEST: KICK EQ under EDIT; 0.9.56 SETTINGS under GLO) */
     b |= 1u << (IS_KFX() || (ui.page == PG_GLOBAL && ui.gpage == GP_BREAK) ? B_EDIT : ui.page == PG_GLOBAL &&
-                ui.gpage == GP_FILL ? B_SEQ : pb_dom() == PB_SEQ ? B_SEQ : PAGE_BTN[ui.page]);   /* (18 Dec 2026: GENERATOR ..
-                                          * BRK SEQ, SEQ's second page) */   /* (LOAF BREAKER: SOUNDS' BREAK, PATTERN's GROOVE) */
+                ui.gpage == GP_FILL ? B_SEQ : PAGE_BTN[ui.page]);   /* (LOAF BREAKER: SOUNDS' BREAK, PATTERN's GROOVE) */
     if (rec_bk() ? (rm_lock ? (plat_ms() / 250u) & 1u : rm_hold) != 0u   /* (0.9.93: REC as SEL: lit held, blinking
                                           * locked) */
         : ui.rec != 0u)
@@ -3401,10 +3414,13 @@ static void tabs_row(int32_t x, const char *const *nm, const char *const *lng, u
         x += w + gap;
     }
 }
+#define PB_MX 216                        /* (the mark's box, to the screen's right) */
 static void pb_mark(uint32_t s)          /* (18 Dec 2026: the page shown, 1/2 or 2/2, at the tabs' right) */
 {
-    cv_rect(225, 0, 15, 13, C_BLACK);
-    text_in(225, 0, 15, 13, s ? "2/2" : "1/2", C_WHITE, 0, 0);
+    cv_rect(PB_MX - 2, 0, 240 - PB_MX + 2, 13, C_BLACK);   /* (18 Dec 2026, FLEXOR: "on ne voit pas bien le 1/2 ou
+                                          * 2/2": a white box, black letters, wider) */
+    cv_rect(PB_MX, 0, 240 - PB_MX, 13, C_WHITE);
+    text_in(PB_MX, 0, 240 - PB_MX, 13, s ? "2/2" : "1/2", C_BLACK, 0, 0);
 }
 static void pb_tabs(int32_t x, uint32_t dm, const uint8_t *code, const char *const *nm, const char *const *lg,
                     uint32_t n, int32_t on)   /* (a domain's tabs: those of the page shown, its mark) */
@@ -3424,7 +3440,7 @@ static void pb_tabs(int32_t x, uint32_t dm, const uint8_t *code, const char *con
             a[m] = nm[i];
             b[m++] = lg ? lg[i] : 0;
         }
-    tabs_r = 222;
+    tabs_r = PB_MX - 3;
     tabs_row(x, a, lg ? b : 0, m, o);
     tabs_r = 238;
     pb_mark(s);
@@ -3472,8 +3488,7 @@ static const char *dom_name(void)
 {
     if (IS_KFX() || (ui.page == PG_GLOBAL && ui.gpage == GP_BREAK))
         return "SOUNDS";
-    if ((ui.page == PG_GLOBAL && ui.gpage == GP_FILL) || pb_dom() == PB_SEQ)   /* (18 Dec 2026: SEQ's second page,
-                                          * GENERATOR .. BRK SEQ, PATTERN's) */
+    if (ui.page == PG_GLOBAL && ui.gpage == GP_FILL)
         return "PATTERN";
     return DOM[ui.page % NPAGES];
 }
@@ -3510,19 +3525,22 @@ static void draw_tabs(void)
         static const char *const HS[9] = {"PERFORM", "GEN", "SPLIT", "SPL+", "CHAOS", "CHS+", "SHRED", "BRK SEQ", "KICKS"};   /* (the room) */
         static const char *const HB[4] = {"PERFORM", "GENERATOR", "BRK SEQ", "KICKS"};   /* (5 Dec 2026, FLEXOR: BEGINNER, BRK SEQ
                                           * its presets; no SPLIT, CHAOS, CHAOS+, SHRED) */
-        static const char *const H1[2] = {"PERFORM", "KICKS"};   /* (18 Dec 2026: page 1; page 2 GENERATOR .. BRK SEQ) */
+        static const uint8_t HO[9] = {0u, 8u, 2u, 1u, 7u, 3u, 4u, 5u, 6u};   /* (18 Dec 2026: EXPERT's two pages, pb_list's) */
         int32_t at = (int32_t)home_pos();
         if (NOVICE)
             tabs_row(x, HB, 0, 4u, at == 8 ? 3 : at >= 2 ? 2 : at);   /* (BRK SEQ: home_pos 7; KICKS 8, 18 Dec
                                           * 2026) */
-        else if (!HM_BIG && !tut_on() && home_pg((uint32_t)at)) {   /* (18 Dec 2026: SEQ's second page) */
-            tabs_r = 222;
-            tabs_row(x, HS + 1, HE + 1, 7u, at - 1);
-            tabs_r = 238;
-            pb_mark(1u);
+        else if (pb_split()) {           /* (PERFORM KICKS SPLIT GEN BRK SEQ / SPL+ CHAOS CHS+ SHRED) */
+            const char *nm[9], *lg[9];
+            int32_t on = 0;
+            for (i = 0; i < 9u; i++) {
+                nm[i] = HS[HO[i]];
+                lg[i] = HE[HO[i]];
+                if (HO[i] == (uint32_t)at)
+                    on = (int32_t)i;
+            }
+            pb_tabs(x, PB_HOME, HO, nm, lg, 9u, on);
         }
-        else if (!HM_BIG && !tut_on())
-            tabs_row(x, H1, H1, 2u, at == 8);
         else
             tabs_row(x, HS, HE, HOME_N, at);
     }
@@ -3606,14 +3624,8 @@ static void draw_tabs(void)
                         nm[0] = pn;
                 }
             }
-            if (pb_split())          /* (18 Dec 2026: SEQ's first page, its mark) */
-                tabs_r = 222;
-            tabs_row(x, nm, lg, 6u, (int32_t)pat_tab_pos() + 1);
-            if (pb_split()) {
-                tabs_r = 238;
-                pb_mark(0u);
-            }   /* (P1+BP1 BAR LANE FULL STEP GROOVE; BEGINNER
-                                          * P1 alone first) */
+            tabs_row(x, nm, lg, 6u, (int32_t)pat_tab_pos() + 1);   /* (P1+BP1 BAR LANE FULL STEP GROOVE; BEGINNER
+                                          * P1 alone first; one page) */
         }
     } else if (ui.page == PG_FX && !IS_KFX()) {
         for (i = 0; i < fx_nslots(); i++)   /* (LOAF BREAKER: BEGINNER's two) */
@@ -7307,7 +7319,7 @@ int app_expect(const char *what, int *got)
         v[388] += (int)(kk_off >> i & 1u);
     v[389] = (int)(k16_cfg() | (uint32_t)(k16_pitch() + 12) << 4);   /* (KICKS's key 16: TIMING | REPEAT << 2 | PITCH + 12 << 4) */
     v[390] = k16_down;
-    v[391] = (int)(pb_dom() * 10u + (pb_dom() > PB_HOME ? pb_side(pb_dom(), pb_tab(pb_dom())) + 1u : 0u));   /* (18 Dec
+    v[391] = (int)(pb_dom() * 10u + (pb_dom() >= PB_HOME ? pb_side(pb_dom(), pb_tab(pb_dom())) + 1u : 0u));   /* (18 Dec
                                           * 2026: the page buttons' domain x 10 + its page, 1 or 2) */
     v[392] = (int)news_up();             /* (18 Dec 2026: WHAT'S NEW shown) */
     v[341] = (int)xb_skips;              /* (the first kicks after KIL CROSS left whole) */

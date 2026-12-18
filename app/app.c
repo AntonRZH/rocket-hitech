@@ -605,7 +605,8 @@ typedef struct {
                                           * set2: shown once in EXPERT, unless the first start's question set it).
                                           * set2's last field: a new one appended after it */
 } set2_t;
-#define NEWS_V 1u                        /* (the page buttons' second pages, 18 Dec 2026; a later news: 2 ..) */
+#define NEWS_V 2u                        /* (the page buttons' second pages, 18 Dec 2026; 2 the same day: HOME's two
+                                          * pages, SEQ one again) */
 #define UN_TAG 0xD5u
 _Static_assert(sizeof(((set2_t *)0)->kwr) / sizeof(kick_wr_t) == KICK_MEMS, "a WRECK a kick memory");
 _Static_assert(sizeof(((set2_t *)0)->kps) / sizeof(kick_ps_t) == KICK_MEMS, "a POST stage a kick memory");
