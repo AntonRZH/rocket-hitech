@@ -52,7 +52,11 @@ _Static_assert(CH_BANK_HUF_W == ADPCM_HUF_W && sizeof CH_BANK_HUF == 1u << ADPCM
 #else
 #define CH_HUF ((const uint8_t *)0)
 #endif
-#if CH_LOGO
+#if CH_LOGO && LB_KICKER
+#include "splash_kicker.h"          /* LOAF KICKER: its own splash, LOAF KICKER under the face (tools/make_edition_splash.py) */
+#elif CH_LOGO && LB_BREAK
+#include "splash_break.h"           /* LOAF BREAKER BREAK: its own, LOAF BREAKER and BREAK under the face */
+#elif CH_LOGO
 #include "splash_data.h"            /* LOAF BREAKER: the splash and the title (tools/make_egg.py) */
 #endif
 #include "face_data.h"              /* LOAF BREAKER (0.9.30): the face on VINYL BREAK's record (tools/make_face.py) */

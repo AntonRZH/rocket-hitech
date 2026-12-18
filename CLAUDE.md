@@ -150,7 +150,12 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   bank_data.h, the synthesised break the clock, never heard) and BREAK SPLASH SFX VINYL (CUSTOM.txt's breaks, the
   BLACK's); branches perso/kicker, perso/break (force-pushed, the draft "LOAF BREAKER PERSO kicker / break", the splash
   "A.B.C KICKER / BREAK", the atelier's cards from custom-build-kicker / -break; loaf.yml SHOW, CB), their CI
-  tests/scenarios/kicker.txt / break.txt and LC_SC=kicker / break tools/layout_check.sh. KICKER's CI skips custom_break, break_order, lib_same, live_page (no bank: the
+  tests/scenarios/kicker.txt / break.txt and LC_SC=kicker / break tools/layout_check.sh. Their own start-up pictures (18 Dec 2026,
+  FLEXOR: "refais l'image ... un LOAF KICKER pour l'image d'accueil, le press play"): art/loaf_kicker.webp (LOAF KICKER:
+  the I K's stem, the C E without its arm) and art/loaf_breaker_break.webp (LOAF BREAKER, BREAK under it) made by
+  tools/make_edition_splash.py from art/loaf_breaker.webp's letters, app/splash_kicker.h / splash_break.h by make_egg.py
+  as the splash (app.c picks by LB_KICKER / LB_BREAK; screen.c SPLASH_LOGO_ROW 154 on BREAK, its 74 rows); the start
+  screen names KICKER's kick, not its unheard break. The public splash_data.h untouched. KICKER's CI skips custom_break, break_order, lib_same, live_page (no bank: the
   synthesised clock is break 1, their counts don't hold); page_parity runs. Rebuilt with each TEST when
   it adds something to them (FLEXOR). LOAF KICKER v1: the break muted after brk_render (app_render), HOME is KICKS
   (and DISPLAY; pb_note forces ui.hkick), opens there, its white keys the kicks wherever they'd be the slices

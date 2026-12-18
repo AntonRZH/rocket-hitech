@@ -80,7 +80,11 @@ static int32_t gl_shift(int32_t row)     /* a band of rows: shifted, or not (a t
     return (int32_t)((h >> 8) % (uint32_t)(2 * gl_amt + 1)) - gl_amt;
 }
 #if CH_LOGO
+#if LB_BREAK
+#define SPLASH_LOGO_ROW 154           /* (BREAK's: LOAF BREAKER and BREAK, 74 rows: the start screen's 116..189) */
+#else
 #define SPLASH_LOGO_ROW 164           /* (the splash's first row of its lettering, LOAF BREAKER, under the face) */
+#endif
 static void grey_draw(const uint16_t *pal, int32_t w, int32_t h, int32_t x0,
                       int32_t y0, int32_t r0)   /* (rows r0.. at y0: 29 Nov 2026, the start screen's lettering the
                                           * splash's own, its last rows: title_data.h's 6.2 KB gone; 5 Dec 2026 each
@@ -238,7 +242,7 @@ static void intro_draw(uint32_t now)
 #endif
         cv_begin(240, 50, C_BLACK);
         t[0] = 0;
-        text_cat(t, b ? b->name : "");
+        text_cat(t, LB_NOBRK ? hdr_brk_name() : b ? b->name : "");   /* (LOAF KICKER: the kick, its break unheard) */
         cv_text((240 - text_w(&FONT_XS, t)) / 2, 2, &FONT_XS, t, C_GRAY);
         cv_text((240 - text_w(&FONT_T, "PRESS PLAY")) / 2, 20, &FONT_T, "PRESS PLAY", C_AMB);
         cv_text((240 - text_w(&FONT_T, "BY FLEXOR - BASED ON CHOPPAH")) / 2, 36, &FONT_T,   /* (0.268, FLEXOR: his
