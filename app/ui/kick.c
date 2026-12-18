@@ -2325,19 +2325,28 @@ static void lu_all_end(const char *a, const char *b)   /* (MATCH ALL over: back 
     kick_mem_go(lu_back);
     kick_apply();
     lu_all = 0u;
-    app_say(a, b);
+    if (a)
+        app_say(a, b);
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
-static void lu_all_stop(void)            /* (18 Dec 2026: MATCH ALL stopped before its end: the page left, PLAY, SAVE, a
-                                          * kick picked; the kicks done keep their TRIM) */
+static void lu_stop_say(uint32_t n)      /* (MATCH ALL stopped, n kicks done; main.c's input() says it again after a
+                                          * press or a turn that left the page, as when it is left otherwise) */
 {
     char t[24];
-    if (!lu_all)
-        return;
     t[0] = 0;
-    int_text((int32_t)lu_all - 1, t);
+    int_text((int32_t)n, t);
     text_cat(t, " OF 20 KICKS DONE");
-    lu_all_end("MATCH ALL STOPPED", t);
+    app_say("MATCH ALL STOPPED", t);
+}
+static void lu_all_stop(void)            /* (18 Dec 2026: MATCH ALL stopped before its end: the page left, PLAY, SAVE, a
+                                          * kick picked, any press or turn but LEVEL's own knobs, a Studio edit; the
+                                          * kicks done keep their TRIM) */
+{
+    uint32_t n = lu_all;
+    if (!n)
+        return;
+    lu_all_end(0, 0);
+    lu_stop_say(n - 1u);
 }
 static void lu_done(void)                /* (the reading whole and this kick's: what it was asked for) */
 {

@@ -1,7 +1,8 @@
 # LOAF BREAKER (18 Dec 2026): KICK › MORE › LEVEL's MATCH ALL ends on the kick it began on whatever stops it (the
 # page left, PLAY, SAVE, a kick picked: from the one it began on), TOOLS' A/B as it was (kabsig: what it holds and
 # which plays; SAVE takes it again, as ever); MATCH and MATCH ALL say what they did (a silent kick, VOLUME at 0, the
-# TRIM at a limit, how many on the TARGET); the TARGET's name on the screen at both ends of its scale.
+# TRIM at a limit, how many on the TARGET); the TARGET's name on the screen at both ends of its scale; a press, a turn
+# or a Studio edit during it acting on the player's kick, MATCH ALL stopped first (LEVEL's own knobs wait).
 #   app/build/host/loaf-breaker_host tests/scenarios/levelall.txt app/build/scenarios
 lu_step 8
 wait 4200
@@ -180,4 +181,71 @@ wait 100
 expect_msg MATCH ALL / KICK VOLUME AT 0
 expect kluall 0
 expect kslot 4
+expect luclash 0
+# a press or a turn during MATCH ALL, LEVEL's own knobs apart (they wait: K4 nothing): MATCH ALL stopped first, back
+# on the player's kick (KICK 5), which the press then acts on, not the kick MATCH ALL was on: a black key (DST: KICK
+# 5's switch), a held key's knob (DST's K1: KICK 5's DISTO), a white key, the Studio's COPY (KICK 5 copied)
+lu_step 8
+turn SELECT -6 10
+wait 300
+expect kpage 4
+turn K1 120 5
+wait 300
+expect kick_vol 100
+turn SELECT 6 10
+wait 300
+expect kpage 35
+expect kslot 4
+layout_0961
+expect ter_off 0
+expect terror 25
+turn K3 5 10
+wait 100
+expect kluall 1
+turn K4 3 10
+wait 100
+expect kluall 1
+expect klutrim 7
+key b9 down
+wait 30
+key b9 up
+wait 30
+expect kluall 0
+expect kslot 4
+expect ter_off 1
+expect_msg DISTO / OFF
+key b9 down
+wait 30
+expect ter_off 0
+turn K3 5 10
+wait 100
+expect kluall 1
+turn K1 2 10
+wait 30
+key b9 up
+wait 30
+expect kluall 0
+expect kslot 4
+expect terror 29
+turn K3 5 10
+wait 100
+expect kluall 1
+tapkey w5
+wait 30
+expect kluall 0
+expect kslot 4
+turn K3 5 10
+wait 100
+expect kluall 1
+sysex F0 7D 43 48 0D 00 0A 09 01 00 00 00 F7
+wait 30
+expect kluall 0
+expect kslot 4
+expect_msg COPIED / KICK 5
+turn PRESET -4 10
+wait 300
+expect kslot 0
+expect ter_off 0
+expect terror 0
+expect klutrim 7
 expect luclash 0

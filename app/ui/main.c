@@ -1448,7 +1448,7 @@ static void input(void)
 {
     uint32_t keys = plat_keys(), btn = plat_buttons(), now = plat_ms(), i, sel_now = btn >> B_SEL & 1u;
     uint32_t raw;                        /* (0.9.50: the keys as pressed; keys without SEL WHITE's held) */
-    uint32_t kdn, kup, bdn;
+    uint32_t kdn, kup, bdn, lus = 0u;    /* (lus: KICK › MORE › LEVEL's MATCH ALL stopped by this pass, its kick + 1) */
     bkm_seq++;                           /* (9 Dec 2026: the keys' functions afresh this frame: bkf_mask) */
     if (ctl_on) {                        /* (0.9.79: CONTROLLER: the keys go to the VST) */
         ctl_input();
@@ -1567,6 +1567,11 @@ static void input(void)
     kdn = keys & ~ui.keys;
     kup = ui.keys & ~keys;
     bdn = btn & ~ui.btn;
+    if (lu_all && (kdn || bdn)) {        /* (18 Dec 2026: KICK › MORE › LEVEL's MATCH ALL on a kick of its own: a press
+                                          * stops it first, back on the player's kick, which the press then acts on) */
+        lus = lu_all;
+        lu_all_stop();
+    }
     for (i = 0; i < 16u; i++)            /* (LOAF BREAKER: the TUTORIAL's counts: white keys, black keys) */
         tut_wk += kdn >> WK[i] & 1u;
     for (i = 0; i < 11u; i++)
@@ -2565,6 +2570,11 @@ static void input(void)
         int32_t d = plat_enc(k);
         if (!d)
             continue;
+        if (lu_all && !(k >= EN_K1 && k <= EN_K4 && !btn && !keys && !rec_mod() && ui.page == PG_KICK && lu_page())) {
+            lus = lu_all;                /* (18 Dec 2026: MATCH ALL: LEVEL's own K1-K4 alone wait for its end, lu_turn;
+                                          * any other turn stops it first, as a press) */
+            lu_all_stop();
+        }
         {                                /* (0.9.83, FLEXOR: "tous les inputs des potards ne sont pas pris": the tabs,
                                           * parts and every list moved by the turn's sign alone, so the detents come in
                                           * while a page drew were one; now each detent its own step (the FM-1's counts
@@ -2578,6 +2588,9 @@ static void input(void)
             lb_hw_sel = 0;               /* (the FM-1's SELECT: every detent the tempo, then the VST's own again) */
 #endif
     }
+    if (lus && !(ui.page == PG_KICK && lu_page()))
+        lu_stop_say(lus - 1u);           /* (MATCH ALL stopped by a press or a turn that left LEVEL: said last, over the
+                                          * page's name, as when the page is left otherwise: lu_run) */
     ui.keys = raw;                       /* (0.9.50: as pressed: SEL WHITE's keys not pressed again next pass) */
     ui.btn = btn;
     apply_flush();                       /* (TEST: the pass's changes, applied once) */
@@ -5724,6 +5737,9 @@ int app_sysex(const uint8_t *p, uint32_t n)
         ed_turned = (uint8_t)(cmd == 9u || cmd == 12u || (cmd == 8u && len >= 4u && e[3]) ||
                               (cmd == 13u && len >= 2u && (e[0] == 4u || e[0] == 5u || (e[0] == 8u && e[1] != 4u) ||
                                                           (e[0] == 2u && len >= 6u && e[5]) || (e[0] == 10u && len >= 3u && e[2]))));
+        if (ed_turned && lu_all && !(cmd == 8u && !(e[0] & 3u) && e[1] == KP_PART_LOUD))
+            lu_all_stop();               /* (18 Dec 2026: MATCH ALL: an edit stops it first, as a press on the FM-1, back
+                                          * on the player's kick; LEVEL's own knobs wait for its end) */
         if (cmd <= 10u)
             return ed_sysex(cmd, e, len) || 1;
         if (cmd == 13u)                  /* (the rest: pages, tracks, the patterns, RGB, transport) */
