@@ -781,7 +781,6 @@ static brk_fxslot_t *fslot(uint32_t k) { return k < BRK_FX_SLOTS ? &fx.slot[k] :
 static int rv_taken;                     /* a slot has the reverb this block (the first REVERB in the chain) */
 static int dl_taken;                     /* and the delay (the first DELAY, when the line is there) */
 static dl_c_t dl_slot_c;                 /* the DELAY slot's settings this block */
-static float cur_throw, cur_verb;        /* this sample's throws into the delay and the reverb */
 
 
 /* a slot's modulator, once a block: its phase on the tempo, S&H's new value each cycle, ENV the slot's input followed
@@ -1003,13 +1002,13 @@ BRK_COLD static void slot_block(uint32_t k, const float *x)
  * sums, the same sound, half the work) */
 #define FX_STEREO (1u << FXT_FILTER | 1u << FXT_FLANGER | 1u << FXT_RING | 1u << FXT_TREMOLO | 1u << FXT_REVERB | \
                    1u << FXT_DELAY | 1u << FXT_TAPE)
-BRK_INL void slot_run(uint32_t k, float *xl, float *xr, uint32_t mono)
+BRK_INL void slot_run(uint32_t k, uint32_t type, float *xl, float *xr, uint32_t mono, float throw_, float verb_)
 {
     slot_st_t *s = &st[k];
     const slot_c_t *c = &sc[k];
     float yl = *xl, yr = *xr, lp;
     uint32_t i;
-    switch (c->type) {
+    switch (type) {
     case FXT_FILTER: {                   /* (the drive into it; 24 dB: the same again) */
         uint32_t j, n2 = c->qi ? 2u : 1u;
         if (c->q[0] > 1.001f) {
@@ -1211,7 +1210,7 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr, uint32_t mono)
     case FXT_DELAY: {                    /* in: what reaches it at the send, and the throws; out: the dry and the
                                           * echoes at full */
         float el, er, in = 0.5f * (yl + yr), m;
-        dl_run(&dl_slot_c, in * c->mix + cur_throw, &el, &er);
+        dl_run(&dl_slot_c, in * c->mix + throw_, &el, &er);
         m = 0.5f * (el + er);            /* width: the ping-pong narrowed to the middle */
         el = m + (el - m) * dl_slot_c.width;
         er = m + (er - m) * dl_slot_c.width;
@@ -1228,7 +1227,7 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr, uint32_t mono)
     }
     case FXT_REVERB: {                   /* the plate at a quarter of the rate (rv_step) */
         float ol, or_;
-        rv_step(0.5f * (yl + yr) + cur_verb, c->a, c->b, (uint32_t)c->g, &ol, &or_);
+        rv_step(0.5f * (yl + yr) + verb_, c->a, c->b, (uint32_t)c->g, &ol, &or_);
         if (rvp.width < 0.995f) {        /* width: the plate's sides toward the middle */
             float m = 0.5f * (ol + or_);
             ol = m + (ol - m) * rvp.width;
@@ -1270,116 +1269,143 @@ BRK_COLD void brk_fx_mb_meter(uint32_t slot, float *gr, float *lvl)
     }
 }
 
-/* the block's samples, all four slots: from RAM on the FM-1 (BRK_RAM, one call a block: nothing in it calls out) */
+/* the block's samples, all four slots: from RAM on the FM-1 (BRK_RAM, one call a block: nothing in it calls out).
+ * (18 Dec 2026, a slot at a time: FX_CH samples' inputs first (the DJ filters, the throws), then each slot over them
+ * in the chain's order, its meters in passes of their own, then the mix, the delay after the chain, the tail and the
+ * limiter. Each slot's state goes through the same samples in the same order, and nothing a slot reads is written by
+ * another slot or by the chain's end: one REVERB and one DELAY at most (rv_taken, dl_taken), the tail only without
+ * the REVERB, the delay after the chain only without the DELAY, the KICK FX neither; a meter's peak is the most of
+ * the same samples. So the same sums, bit for bit; the slot's switch, its checks and its settings once a slot, not
+ * once a sample) */
 typedef struct { svf_c djc; dl_c_t dub_c; float wet, g1; int dj_hp, dub_on, soft; uint32_t k0, k1, kick, fmode, late, tail; } fx_q_t;
 #if LB_BIG
 static float *volatile brk_tap;          /* (3 Dec 2026) the VST's BREAK output, the break after HOME's DJ filter, or 0 */
 void brk_fx_tap(float *b) { brk_tap = b; }
 #endif
+#define FX_CH 32u                        /* (the samples a pass, 768 B of stack; a multiple of 4: the meters' every 4th
+                                          * sample) */
+typedef struct { float l, r, x, d, t, v; } fx_smp_t;   /* (a sample's sides, its dry, the drums, the throws) */
 BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *thru, const float *echo, const float *verb,
                                const float *post, float *l, float *r, uint32_t n)
 {
-    uint32_t i, k, mono;
-    for (i = 0; i < n; i++) {
-        float x = in[i], xl, xr, lp, ec = echo ? echo[i] : 0.0f, vb = verb ? verb[i] : 0.0f;
-        float dv = thru ? thru[i] : post ? post[i] : 0.0f;   /* (the drums, into the chain or around it) */
-        int djon = !q->kick && (dj_s < -0.01f || dj_s > 0.01f);
-        if (djon && q->soft) {           /* (0.9.97: MIX › FILTERS' SOFT: one pole, 6 dB) */
-            if (q->fmode) {
-                dj_d1 += q->g1 * (dv - dj_d1);
-                dv = q->dj_hp ? dv - dj_d1 : dj_d1;
+    fx_smp_t b[FX_CH];
+    uint32_t i0, i, j, k, m, mono;
+    for (i0 = 0; i0 < n; i0 += m) {
+        m = n - i0 < FX_CH ? n - i0 : FX_CH;
+        for (j = 0; j < m; j++) {        /* the inputs */
+            float x, lp, ec, vb, dv;
+            int djon;
+            i = i0 + j;
+            x = in[i];
+            ec = echo ? echo[i] : 0.0f;
+            vb = verb ? verb[i] : 0.0f;
+            dv = thru ? thru[i] : post ? post[i] : 0.0f;   /* (the drums, into the chain or around it) */
+            djon = !q->kick && (dj_s < -0.01f || dj_s > 0.01f);
+            if (djon && q->soft) {       /* (0.9.97: MIX › FILTERS' SOFT: one pole, 6 dB) */
+                if (q->fmode) {
+                    dj_d1 += q->g1 * (dv - dj_d1);
+                    dv = q->dj_hp ? dv - dj_d1 : dj_d1;
+                }
+                if (q->fmode != 1u) {
+                    dj_b1 += q->g1 * (x - dj_b1);
+                    x = q->dj_hp ? x - dj_b1 : dj_b1;
+                    dj_e1 += q->g1 * (ec - dj_e1);
+                    ec = q->dj_hp ? ec - dj_e1 : dj_e1;
+                    dj_v1 += q->g1 * (vb - dj_v1);
+                    vb = q->dj_hp ? vb - dj_v1 : dj_v1;
+                }
+                djon = 0;
             }
-            if (q->fmode != 1u) {
-                dj_b1 += q->g1 * (x - dj_b1);
-                x = q->dj_hp ? x - dj_b1 : dj_b1;
-                dj_e1 += q->g1 * (ec - dj_e1);
-                ec = q->dj_hp ? ec - dj_e1 : dj_e1;
-                dj_v1 += q->g1 * (vb - dj_v1);
-                vb = q->dj_hp ? vb - dj_v1 : dj_v1;
+            if (djon && q->fmode) {      /* (0.9.26: the FILTER pad thrown, its THRU DRUMS or BOTH: the drums too) */
+                float h = svf_run(&dj_d, &q->djc, dv, &lp);
+                dv = q->dj_hp ? h : lp;
             }
-            djon = 0;
-        }
-        if (djon && q->fmode) {          /* (0.9.26: the FILTER pad thrown, its THRU DRUMS or BOTH: the drums too) */
-            float h = svf_run(&dj_d, &q->djc, dv, &lp);
-            dv = q->dj_hp ? h : lp;
-        }
-        if (djon && q->fmode != 1u) {    /* the DJ filter: the break's alone (and its throws; THRU DRUMS: not) */
-            float h = svf_run(&dj_b, &q->djc, x, &lp);
-            x = q->dj_hp ? h : lp;
-            h = svf_run(&dj_e, &q->djc, ec, &lp);
-            ec = q->dj_hp ? h : lp;
-            h = svf_run(&dj_v, &q->djc, vb, &lp);
-            vb = q->dj_hp ? h : lp;
-        }
+            if (djon && q->fmode != 1u) {   /* the DJ filter: the break's alone (and its throws; THRU DRUMS: not) */
+                float h = svf_run(&dj_b, &q->djc, x, &lp);
+                x = q->dj_hp ? h : lp;
+                h = svf_run(&dj_e, &q->djc, ec, &lp);
+                ec = q->dj_hp ? h : lp;
+                h = svf_run(&dj_v, &q->djc, vb, &lp);
+                vb = q->dj_hp ? h : lp;
+            }
 #if LB_BIG
-        if (brk_tap)                     /* (3 Dec 2026, the VST's BREAK output: the break as HOME's filter left it) */
-            brk_tap[i] = x;
+            if (brk_tap)                 /* (3 Dec 2026, the VST's BREAK output: the break as HOME's filter left it) */
+                brk_tap[i] = x;
 #endif
-        if (thru)
-            x += dv;
-        xl = xr = x;
-        mono = 1u;
-        if (!q->kick) {
-            dub_send += ((q->dub_on ? 1.0f : 0.0f) - dub_send) * 0.002f;
-            if (!q->dub_on && dub_send < 1e-4f)
-                dub_send = 0.0f;         /* (LOAF BREAKER: let go: nothing sent, the delay may rest) */
-            cur_throw = x * dub_send + ec;
-            cur_verb = vb;
+            if (thru)
+                x += dv;
+            b[j].l = b[j].r = b[j].x = x;
+            b[j].d = dv;
+            if (!q->kick) {
+                dub_send += ((q->dub_on ? 1.0f : 0.0f) - dub_send) * 0.002f;
+                if (!q->dub_on && dub_send < 1e-4f)
+                    dub_send = 0.0f;     /* (LOAF BREAKER: let go: nothing sent, the delay may rest) */
+                b[j].t = x * dub_send + ec;   /* this sample's throws into the delay and the reverb */
+                b[j].v = vb;
+            } else {
+                b[j].t = b[j].v = 0.0f;  /* (the kick's: no reverb, no delay) */
+            }
         }
+        mono = 1u;
         for (k = q->k0; k < q->k1; k++)  /* the chain, slot by slot (LOAF BREAKER: or the kick's) */
             if (sc[k].on) {
-                uint32_t tr = !(i & 3u) && md[k].track;   /* (its peaks: the screen's slot, every 4th sample: the
-                                          * sample asked first, 17 Dec 2026) */
-                float a;
-                if (tr) {
-                    a = brk_fabsf(xl) > brk_fabsf(xr) ? brk_fabsf(xl) : brk_fabsf(xr);
-                    if (a > md[k].pk_in)
-                        md[k].pk_in = a;
-                }
-                slot_run(k, &xl, &xr, mono);
-                mono &= ~(FX_STEREO >> sc[k].type) & 1u;   /* (from a stereo effect on, both sides) */
-                if (tr) {
-                    a = brk_fabsf(xl) > brk_fabsf(xr) ? brk_fabsf(xl) : brk_fabsf(xr);
-                    if (a > md[k].pk_out)
-                        md[k].pk_out = a;
-                }
+                uint32_t t = sc[k].type, trk = md[k].track;
+                if (trk)                 /* (its peaks: the screen's slot, every 4th sample: i0 a multiple of 4) */
+                    for (j = 0; j < m; j += 4u) {
+                        float a = brk_fabsf(b[j].l) > brk_fabsf(b[j].r) ? brk_fabsf(b[j].l) : brk_fabsf(b[j].r);
+                        if (a > md[k].pk_in)
+                            md[k].pk_in = a;
+                    }
+                for (j = 0; j < m; j++)
+                    slot_run(k, t, &b[j].l, &b[j].r, mono, b[j].t, b[j].v);
+                if (trk)
+                    for (j = 0; j < m; j += 4u) {
+                        float a = brk_fabsf(b[j].l) > brk_fabsf(b[j].r) ? brk_fabsf(b[j].l) : brk_fabsf(b[j].r);
+                        if (a > md[k].pk_out)
+                            md[k].pk_out = a;
+                    }
+                mono &= ~(FX_STEREO >> t) & 1u;   /* (from a stereo effect on, both sides) */
             }
-        if (q->kick) {                   /* (the kick's: back to one side) */
-            l[i] = 0.5f * (xl + xr);
-            continue;
-        }
-        if (q->wet < 0.999f) {              /* the MIXER's FX: the chain against the dry sound */
-            xl = x + (xl - x) * q->wet;
-            xr = x + (xr - x) * q->wet;
-        }
-        if (post) {                      /* the drums around the chain join here, clean */
-            xl += dv;
-            xr += dv;
-        }
-        if (dub_n && !dl_taken && (cur_throw != 0.0f || dub_idle < 4u * dub_n)) {   /* the delay after the chain: the
+        for (j = 0; j < m; j++) {        /* the chain's end */
+            float xl = b[j].l, xr = b[j].r, x = b[j].x, dv = b[j].d, thr = b[j].t;
+            i = i0 + j;
+            if (q->kick) {               /* (the kick's: back to one side) */
+                l[i] = 0.5f * (xl + xr);
+                continue;
+            }
+            if (q->wet < 0.999f) {          /* the MIXER's FX: the chain against the dry sound */
+                xl = x + (xl - x) * q->wet;
+                xr = x + (xr - x) * q->wet;
+            }
+            if (post) {                  /* the drums around the chain join here, clean */
+                xl += dv;
+                xr += dv;
+            }
+            if (dub_n && !dl_taken && (thr != 0.0f || dub_idle < 4u * dub_n)) {   /* the delay after the chain: the
                                           * throws in, the echoes at the pad's mix (LOAF BREAKER, 0.226: at rest once
                                           * nothing has gone in or come out for twice its line) */
-            float el, er;
-            dl_run(&q->dub_c, cur_throw, &el, &er);
-            dub_idle = cur_throw != 0.0f || brk_fabsf(el) + brk_fabsf(er) > 1e-5f ? 0u : dub_idle + 1u;
-            xl += el * q->dub_c.ret;
-            xr += er * q->dub_c.ret;
-        }
-        if (q->tail) {                   /* (0.9.58: KILL BREAK's tail, the plate alone, as REVERB's) */
-            float ol, or_;
-            rv_step(cur_verb, 0.84f, 0.3f, 0u, &ol, &or_);
-            xl += ol;
-            xr += or_;
-        }
-        if (q->late) {                   /* (0.9.31: limited later, the kick in: brk_fx_add_dry) */
-            l[i] = xl;
-            r[i] = xr;
-        } else {   /* the limiter: a fast attack, a slow release, then a soft clip for what gets past */
-            float pk = brk_fabsf(xl) > brk_fabsf(xr) ? brk_fabsf(xl) : brk_fabsf(xr);
-            float want = pk * lim_gain > 0.95f ? 0.95f / pk : 1.0f;
-            lim_gain += (want - lim_gain) * (want < lim_gain ? 0.5f : 0.0002f);
-            l[i] = knee(xl * lim_gain);
-            r[i] = knee(xr * lim_gain);
+                float el, er;
+                dl_run(&q->dub_c, thr, &el, &er);
+                dub_idle = thr != 0.0f || brk_fabsf(el) + brk_fabsf(er) > 1e-5f ? 0u : dub_idle + 1u;
+                xl += el * q->dub_c.ret;
+                xr += er * q->dub_c.ret;
+            }
+            if (q->tail) {               /* (0.9.58: KILL BREAK's tail, the plate alone, as REVERB's) */
+                float ol, or_;
+                rv_step(b[j].v, 0.84f, 0.3f, 0u, &ol, &or_);
+                xl += ol;
+                xr += or_;
+            }
+            if (q->late) {               /* (0.9.31: limited later, the kick in: brk_fx_add_dry) */
+                l[i] = xl;
+                r[i] = xr;
+            } else {   /* the limiter: a fast attack, a slow release, then a soft clip for what gets past */
+                float pk = brk_fabsf(xl) > brk_fabsf(xr) ? brk_fabsf(xl) : brk_fabsf(xr);
+                float want = pk * lim_gain > 0.95f ? 0.95f / pk : 1.0f;
+                lim_gain += (want - lim_gain) * (want < lim_gain ? 0.5f : 0.0002f);
+                l[i] = knee(xl * lim_gain);
+                r[i] = knee(xr * lim_gain);
+            }
         }
     }
 }
