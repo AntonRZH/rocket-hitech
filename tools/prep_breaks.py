@@ -445,6 +445,7 @@ def build_bank(slots, pcm16=False):
 # adpcm_read). A slot that wouldn't gain stays plain; a coded one's rsv has BANK_HUF (brk_bank.h). The bits go into each
 # byte from its lowest, each code's first bit first; the decoder looks the next HUF_W bits up in a table of 2^HUF_W
 # bytes (nibble | its length << 4). Every other bank (-o's, the site's, the player's, the VST's) stays plain: build_bank's
+# own, as it always was.
 HUF_W = 6                        # the longest code and the table's width: app/dsp/adpcm.h ADPCM_HUF_W (app.c checks)
 
 
