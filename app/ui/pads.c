@@ -231,45 +231,73 @@ static uint8_t half_lat;                 /* LOAF BREAKER: HALF SPEED latched on 
 static uint16_t pad_latched;             /* (0.9.26: REVERSE, FREEZE, GATE, RANDOM latched on, bit by pad) */
 static const char *const FTHRU_NAME[3] = {"BREAK", "DRUMS", "BOTH"};
 /* what K1-K4 tune while a pad is held, by pad (brk.h PAD_*); 0: that knob does nothing for it */
-static const char *const PAD_KNOB[BKF_N][4] = {   /* (LOAF BREAKER: by function, app.c BKF_*) */
-    {"RATE", "START", "DRUM FLT", "DECAY"}, {"RATE", "START", "DRUM FLT", "DECAY"}, {"RATE", "START", "DRUM FLT", "DECAY"},
-    {"SPEED", 0, 0, "LATCH"}, {"LENGTH", "PITCH", 0, "LATCH"}, {"SPEED", "M. TEMPO", 0, "LATCH"},
-    {"THRU", "LATCH", "STOP", "SPIN UP"}, {"RATE", "LENGTH", 0, "LATCH"}, {"AMOUNT", "PITCH", 0, "LATCH"},
-    {"TARGET", "RESO", "SPEED", "THRU"},   /* (0.9.26, FLEXOR: K4 LATCH on the keys with a knob free; FILTER's K4
-                                          * THRU: BREAK, DRUMS, BOTH) */
-    {"TIME", "FEEDBACK", "TONE", "MIX"},   /* (DUB: CHOPPAH's; a DELAY in the chain: its own, fx_param_name) */
-    {"EFFECT", "AMOUNT", "TIME", "LATCH"},   /* (the ARP key's; FX while held: MORE, pad_knob_name; K2 what goes
-                                          * through the ARP effects: the kick, the break, or both) */
-    {"LATCH", "MUTES", "LINK FX", "LINK TO"},            /* (KIL: K2 MUTES KICKS / DRUMS / ALL, 0.9.85; 0.9.80, FLEXOR: "le kill n'a pas de latch": its K1 LATCH named, shown
-                                          * and turned as the other keys', main.c's kil_focus the same) */
-    {"DISTO", 0, 0, 0}, {0, 0, 0, 0}, {"DRIVE", 0, 0, 0},   /* (DST, SUB, DRV: a press each; 3 Dec 2026, FLEXOR: held,
-                                          * the setting they switch on K1: DISTO, DRIVE; bk_more_*, main.c) */
-    {"LATCH", 0, 0, 0}, {"LATCH", 0, 0, 0}, {"LATCH", 0, 0, 0},   /* (X2, X4, TRI: their K1 LATCH, as KIL's) */
-    {"SUB DRIVE", 0, 0, 0},              /* (SDR: a press each; held, K1 SUB DRIVE) */
-    {"MODE", "TIME", "REVERB", "LATCH"},   /* (0.9.58: KILL BREAK) */
-    {"LATCH", "SEED", "CHAOS", "ROLLS"},   /* (0.9.76: CHS, a press each; 0.9.95, FLEXOR: K1 LATCH (OFF: CHAOS while held),
-                                          * K2 SEED, another variation; 3 Dec 2026, K3 CHAOS's AMOUNT, K4 ROLLS) */
-    {"BREAK B", "BAR OF A", 0, "BAR OF B"},   /* (0.9.78: SPL, a press each; 3 Dec 2026, held: HOME › SPLIT's B and bars) */
-    {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0},   /* (0.9.81: KCK SNR HAT CLP, a hit each press) */
-    {"X FREQ", 0, 0, 0},                 /* (0.9.86: XSB, a press each; held, K1 its X FREQ, 40-300 Hz) */
-    {0, 0, 0, 0},                        /* (0.9.86: MOT, a press each) */
-    {"PRE LOW", "PRE MID", 0, "PRE HIGH"},   /* (0.9.93: PEQ, a press each; held, the three bands' DB) */
-    {"LATCH", 0, 0, 0}, {"LATCH", 0, 0, 0}, {"LATCH", 0, 0, 0}, {"LATCH", 0, 0, 0},
-    {"MOVE", "EVERY", 0, "WHERE"},             /* (3 Dec 2026, FLEXOR: "quand je maintiens la touche noire de move de shred ...
-                                          * changer les moves de shred"): SHR held, HOME › SHRED's MOVE and EVERY */
-    {"PATTERN", "PICK", "VARY", "GAPS"}, {"PATTERN", "PICK", "VARY", "GAPS"},
-    {"BREAK TIME", 0, 0, 0},
-    {"2ND", "3RD", "4TH", "5TH"},        /* (4 Dec 2026: HRM held, the four HARMONICS; SCR SCREAM's AMOUNT; SCK SCREECH; D+
-                                          * D+ DRIVE, D+ TYPE, D+ TAIL (K3 the page's); WRK TYPE, AMOUNT, MIX; MBD LOW, MID,
-                                          * HIGH; DEN MODE, DEPTH, TIME; PNC GRT CLK the layer's LEVEL) */
-    {"SCREAM", 0, 0, 0}, {"SCREECH", 0, 0, 0}, {"D+ DRIVE", "D+ TYPE", 0, "D+ TAIL"},
-    {"TYPE", "AMOUNT", 0, "MIX"}, {0, 0, 0, 0}, {"MODE", "DEPTH", 0, "TIME"},
-    {"LEVEL", 0, 0, 0}, {"LEVEL", 0, 0, 0}, {"LEVEL", 0, 0, 0},
-    {"KICK", "SNARE", "HAT", "ACTIVE"},
-    {"NOTE", "TARGET", 0, "LATCH"}};   /* (8 Dec 2026, FLEXOR: NTE held, its own NOTE, TARGET, LATCH; K3 the page's) */   /* (5 Dec 2026, FLEXOR: BMX held, MIX › BRK MIX's four) */            /* (4 Dec 2026: BTM held, K1 NORMAL / HALF / HALF FAST) */   /* (SCH, BSQ held: BRK SEQ's pattern
-                                          * (BP1-BP16, its presets, round) and its MIX) */   /* (0.9.96: KDR KSN KHH KCP, a press
-                                          * each; 1 Dec 2026, FLEXOR: K1 LATCH, OFF: off while held) */   /* (KIL, X2: their LATCH, main.c; DST,
-                                          * SUB, DRV: a press each) */
+/* (18 Dec 2026, for room: each name once in PK_NAME, PAD_KNOB's cells a byte each, PK_*) */
+enum { PK__, PK_RATE, PK_START, PK_DRUM_FLT, PK_DECAY, PK_SPEED, PK_LATCH, PK_LENGTH, PK_PITCH, PK_M_TEMPO, PK_THRU,
+       PK_STOP, PK_SPIN_UP, PK_AMOUNT, PK_TARGET, PK_RESO, PK_TIME, PK_FEEDBACK, PK_TONE, PK_MIX, PK_EFFECT, PK_MUTES,
+       PK_LINK_FX, PK_LINK_TO, PK_DISTO, PK_DRIVE, PK_SUB_DRIVE, PK_MODE, PK_REVERB, PK_SEED, PK_CHAOS, PK_ROLLS,
+       PK_BREAK_B, PK_BAR_OF_A, PK_BAR_OF_B, PK_X_FREQ, PK_PRE_LOW, PK_PRE_MID, PK_PRE_HIGH, PK_MOVE, PK_EVERY,
+       PK_WHERE, PK_PATTERN, PK_PICK, PK_VARY, PK_GAPS, PK_BREAK_TIME, PK_2ND, PK_3RD, PK_4TH, PK_5TH, PK_SCREAM,
+       PK_SCREECH, PK_D_DRIVE, PK_D_TYPE, PK_D_TAIL, PK_TYPE, PK_DEPTH, PK_LEVEL, PK_KICK, PK_SNARE, PK_HAT,
+       PK_ACTIVE, PK_NOTE, PK_N };
+static const char *const PK_NAME[PK_N] = {0, "RATE", "START", "DRUM FLT", "DECAY", "SPEED", "LATCH", "LENGTH",
+                                          "PITCH", "M. TEMPO", "THRU", "STOP", "SPIN UP", "AMOUNT", "TARGET", "RESO",
+                                          "TIME", "FEEDBACK", "TONE", "MIX", "EFFECT", "MUTES", "LINK FX", "LINK TO",
+                                          "DISTO", "DRIVE", "SUB DRIVE", "MODE", "REVERB", "SEED", "CHAOS", "ROLLS",
+                                          "BREAK B", "BAR OF A", "BAR OF B", "X FREQ", "PRE LOW", "PRE MID",
+                                          "PRE HIGH", "MOVE", "EVERY", "WHERE", "PATTERN", "PICK", "VARY", "GAPS",
+                                          "BREAK TIME", "2ND", "3RD", "4TH", "5TH", "SCREAM", "SCREECH", "D+ DRIVE",
+                                          "D+ TYPE", "D+ TAIL", "TYPE", "DEPTH", "LEVEL", "KICK", "SNARE", "HAT",
+                                          "ACTIVE", "NOTE"};
+static const uint8_t PAD_KNOB[BKF_N][4] = {   /* (LOAF BREAKER: by function, app.c BKF_*) */
+    {PK_RATE, PK_START, PK_DRUM_FLT, PK_DECAY}, {PK_RATE, PK_START, PK_DRUM_FLT, PK_DECAY},
+    {PK_RATE, PK_START, PK_DRUM_FLT, PK_DECAY},
+    {PK_SPEED, PK__, PK__, PK_LATCH}, {PK_LENGTH, PK_PITCH, PK__, PK_LATCH}, {PK_SPEED, PK_M_TEMPO, PK__, PK_LATCH},
+    {PK_THRU, PK_LATCH, PK_STOP, PK_SPIN_UP}, {PK_RATE, PK_LENGTH, PK__, PK_LATCH},
+    {PK_AMOUNT, PK_PITCH, PK__, PK_LATCH},
+    {PK_TARGET, PK_RESO, PK_SPEED, PK_THRU},   /* (0.9.26, FLEXOR: K4 LATCH on the keys with a knob free; FILTER's K4
+                                              * THRU: BREAK, DRUMS, BOTH) */
+    {PK_TIME, PK_FEEDBACK, PK_TONE, PK_MIX},   /* (DUB: CHOPPAH's; a DELAY in the chain: its own, fx_param_name) */
+    {PK_EFFECT, PK_AMOUNT, PK_TIME, PK_LATCH},   /* (the ARP key's; FX while held: MORE, pad_knob_name; K2 what goes
+                                                * through the ARP effects: the kick, the break, or both) */
+    /* (KIL: K2 MUTES KICKS / DRUMS / ALL, 0.9.85; 0.9.80, FLEXOR: "le kill n'a pas de latch": its K1 LATCH named, shown
+     * and turned as the other keys', main.c's kil_focus the same) */
+    {PK_LATCH, PK_MUTES, PK_LINK_FX, PK_LINK_TO},
+    /* (DST, SUB, DRV: a press each; 3 Dec 2026, FLEXOR: held, the setting they switch on K1: DISTO, DRIVE; bk_more_*,
+     * main.c) */
+    {PK_DISTO, PK__, PK__, PK__}, {PK__, PK__, PK__, PK__}, {PK_DRIVE, PK__, PK__, PK__},
+    {PK_LATCH, PK__, PK__, PK__}, {PK_LATCH, PK__, PK__, PK__},
+    {PK_LATCH, PK__, PK__, PK__},              /* (X2, X4, TRI: their K1 LATCH, as KIL's) */
+    {PK_SUB_DRIVE, PK__, PK__, PK__},          /* (SDR: a press each; held, K1 SUB DRIVE) */
+    {PK_MODE, PK_TIME, PK_REVERB, PK_LATCH},   /* (0.9.58: KILL BREAK) */
+    /* (0.9.76: CHS, a press each; 0.9.95, FLEXOR: K1 LATCH (OFF: CHAOS while held), K2 SEED, another variation; 3 Dec
+     * 2026, K3 CHAOS's AMOUNT, K4 ROLLS) */
+    {PK_LATCH, PK_SEED, PK_CHAOS, PK_ROLLS},
+    /* (0.9.78: SPL, a press each; 3 Dec 2026, held: HOME › SPLIT's B and bars) */
+    {PK_BREAK_B, PK_BAR_OF_A, PK__, PK_BAR_OF_B},
+    /* (0.9.81: KCK SNR HAT CLP, a hit each press) */
+    {PK__, PK__, PK__, PK__}, {PK__, PK__, PK__, PK__}, {PK__, PK__, PK__, PK__}, {PK__, PK__, PK__, PK__},
+    {PK_X_FREQ, PK__, PK__, PK__},             /* (0.9.86: XSB, a press each; held, K1 its X FREQ, 40-300 Hz) */
+    {PK__, PK__, PK__, PK__},                  /* (0.9.86: MOT, a press each) */
+    {PK_PRE_LOW, PK_PRE_MID, PK__, PK_PRE_HIGH},   /* (0.9.93: PEQ, a press each; held, the three bands' DB) */
+    {PK_LATCH, PK__, PK__, PK__}, {PK_LATCH, PK__, PK__, PK__}, {PK_LATCH, PK__, PK__, PK__},
+    {PK_LATCH, PK__, PK__, PK__},
+    /* (3 Dec 2026, FLEXOR: "quand je maintiens la touche noire de move de shred ... changer les moves de shred"): SHR
+     * held, HOME › SHRED's MOVE and EVERY */
+    {PK_MOVE, PK_EVERY, PK__, PK_WHERE},
+    {PK_PATTERN, PK_PICK, PK_VARY, PK_GAPS}, {PK_PATTERN, PK_PICK, PK_VARY, PK_GAPS},
+    {PK_BREAK_TIME, PK__, PK__, PK__},
+    /* (4 Dec 2026: HRM held, the four HARMONICS; SCR SCREAM's AMOUNT; SCK SCREECH; D+ D+ DRIVE, D+ TYPE, D+ TAIL (K3
+     * the page's); WRK TYPE, AMOUNT, MIX; MBD LOW, MID, HIGH; DEN MODE, DEPTH, TIME; PNC GRT CLK the layer's LEVEL) */
+    {PK_2ND, PK_3RD, PK_4TH, PK_5TH},
+    {PK_SCREAM, PK__, PK__, PK__}, {PK_SCREECH, PK__, PK__, PK__}, {PK_D_DRIVE, PK_D_TYPE, PK__, PK_D_TAIL},
+    {PK_TYPE, PK_AMOUNT, PK__, PK_MIX}, {PK__, PK__, PK__, PK__}, {PK_MODE, PK_DEPTH, PK__, PK_TIME},
+    {PK_LEVEL, PK__, PK__, PK__}, {PK_LEVEL, PK__, PK__, PK__}, {PK_LEVEL, PK__, PK__, PK__},
+    {PK_KICK, PK_SNARE, PK_HAT, PK_ACTIVE},
+    {PK_NOTE, PK_TARGET, PK__, PK_LATCH}};   /* (8 Dec 2026, FLEXOR: NTE held, its own NOTE, TARGET, LATCH; K3 the
+                                            * page's) */
+/* (5 Dec 2026, FLEXOR: BMX held, MIX › BRK MIX's four) (4 Dec 2026: BTM held, K1 NORMAL / HALF / HALF FAST) (SCH, BSQ
+ * held: BRK SEQ's pattern (BP1-BP16, its presets, round) and its MIX) (0.9.96: KDR KSN KHH KCP, a press each; 1 Dec
+ * 2026, FLEXOR: K1 LATCH, OFF: off while held) (KIL, X2: their LATCH, main.c; DST, SUB, DRV: a press each) */
 static const char *const PAD_TITLE[BKF_N] = {"ROLL", "ROLL", "ROLL", "REVERSE", "FREEZE", "HALF SPEED",
                                               "VINYL BREAK", "GATE", "RANDOM", "FILTER", "DUB", "OVERLAY", "KICKS OFF",
                                               "DISTO", "SUB FX", "DRIVE", "KICKS X2", "KICKS X4", "KICK TRIPLETS",
@@ -335,7 +363,7 @@ static const char *pad_knob_name(int pad, int k)
     }
     if (pad == BKF_KBR && k == 1 && kb_mode() == KB_BAR)
         return "ECHO";                   /* (0.9.60: BAR END's K2, its echo) */
-    return PAD_KNOB[pad][k & 3];
+    return PK_NAME[PAD_KNOB[pad][k & 3]];
 }
 /* -1..1 as the DJ filter's frequency: "LP 340HZ" / "HP 1.2K" */
 static void dj_text_k(float dj, char *t, uint32_t kind)

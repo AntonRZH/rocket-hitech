@@ -2,17 +2,24 @@
 /* CHOPPAH: the SNARE / HAT page (ENV). (Part of app.c's unity: included there in order.) */
 
 /* ---- the SNARE / HAT page (ENV): ALGORITHM the voice, ENV again SOUND or SHAPE, PRESETS its presets */
-static const char *const PERC_KNOB[PERC_VOICES][4][4] = {
-    {{"LEVEL", "TUNE", "DECAY", "TONE"}, {"SNAP", "DRIVE", "PRESET", "DIRT"}, {"DROP", "TIME", "LIFT", "ROOM"},
-     {"PRESET", "FX", "LEVEL", "DECAY"}},
-    {{"LEVEL", "TUNE", "DECAY", "METAL/NZ"}, {"CUT", "DRIVE", "PRESET", "DIRT"}, {"OH DECAY", "OH LEVEL", "LIFT", "ROOM"},
-     {"PRESET", "FX", "LEVEL", "DECAY"}},
-    {{"LEVEL", "TUNE", "DECAY", "TONE"}, {"SPREAD", "DRIVE", "PRESET", "DIRT"}, {"", "", "LIFT", "ROOM"},
-     {"PRESET", "FX", "LEVEL", "DECAY"}},
-    {{"", "", "", ""}, {"", "", "", ""}, {"", "", "", ""}, {"", "", "", ""}}};   /* (LOAF BREAKER: the clap's; SHAPE's
-                                          * K3 PRESET, the memory back to a built-in sound; the fourth, the MELODY's,
-                                          * gone in 0.209; 0.225: SHAPE's K4 DIRT, MORE (DROP, TIME, LIFT, ROOM), and
-                                          * BEGINNER's one page: PRESET, FX, LEVEL, TUNE; 0.229 DECAY for TUNE) */
+/* (18 Dec 2026, for room: each name once in PKC_NAME, PERC_KNOB's cells a byte each, PKC_*) */
+enum { PKC_LEVEL, PKC_TUNE, PKC_DECAY, PKC_TONE, PKC_SNAP, PKC_DRIVE, PKC_PRESET, PKC_DIRT, PKC_DROP, PKC_TIME,
+       PKC_LIFT, PKC_ROOM, PKC_FX, PKC_METAL_NZ, PKC_CUT, PKC_OH_DECAY, PKC_OH_LEVEL, PKC_SPREAD, PKC_EMPTY, PKC_N };
+static const char *const PKC_NAME[PKC_N] = {"LEVEL", "TUNE", "DECAY", "TONE", "SNAP", "DRIVE", "PRESET", "DIRT",
+                                            "DROP", "TIME", "LIFT", "ROOM", "FX", "METAL/NZ", "CUT", "OH DECAY",
+                                            "OH LEVEL", "SPREAD", ""};
+/* (LOAF BREAKER: the clap's; SHAPE's K3 PRESET, the memory back to a built-in sound; the fourth, the MELODY's, gone in
+ * 0.209; 0.225: SHAPE's K4 DIRT, MORE (DROP, TIME, LIFT, ROOM), and BEGINNER's one page: PRESET, FX, LEVEL, TUNE; 0.229
+ * DECAY for TUNE) */
+static const uint8_t PERC_KNOB[PERC_VOICES][4][4] = {
+    {{PKC_LEVEL, PKC_TUNE, PKC_DECAY, PKC_TONE}, {PKC_SNAP, PKC_DRIVE, PKC_PRESET, PKC_DIRT},
+     {PKC_DROP, PKC_TIME, PKC_LIFT, PKC_ROOM}, {PKC_PRESET, PKC_FX, PKC_LEVEL, PKC_DECAY}},
+    {{PKC_LEVEL, PKC_TUNE, PKC_DECAY, PKC_METAL_NZ}, {PKC_CUT, PKC_DRIVE, PKC_PRESET, PKC_DIRT},
+     {PKC_OH_DECAY, PKC_OH_LEVEL, PKC_LIFT, PKC_ROOM}, {PKC_PRESET, PKC_FX, PKC_LEVEL, PKC_DECAY}},
+    {{PKC_LEVEL, PKC_TUNE, PKC_DECAY, PKC_TONE}, {PKC_SPREAD, PKC_DRIVE, PKC_PRESET, PKC_DIRT},
+     {PKC_EMPTY, PKC_EMPTY, PKC_LIFT, PKC_ROOM}, {PKC_PRESET, PKC_FX, PKC_LEVEL, PKC_DECAY}},
+    {{PKC_EMPTY, PKC_EMPTY, PKC_EMPTY, PKC_EMPTY}, {PKC_EMPTY, PKC_EMPTY, PKC_EMPTY, PKC_EMPTY},
+     {PKC_EMPTY, PKC_EMPTY, PKC_EMPTY, PKC_EMPTY}, {PKC_EMPTY, PKC_EMPTY, PKC_EMPTY, PKC_EMPTY}}};
 /* the SNARE LAB (28 Nov 2026, FLEXOR: "crée un SNARE LAB avec la possibilité de layer le snare avec un clap ... le but
  * va être d'essayer de créer un système de fabrication de snares"): the snare's parts after SPACE, EXPERT's (ui.ppage
  * 3.. : perc_pg 4 + n): CRACK, BODY, NOISE, CLAP, CLAP +, GATE, each a few of the engine's blocks (dsp/perc.h SNL_*,
@@ -128,7 +135,7 @@ static const char *perc_kname(uint32_t v, uint32_t pg, int i)
     if (pg >= 4u)
         return v % PERC_VOICES == PV_SNARE ? SNL_KNOB[(pg - 4u) % SNL_PAGES][i & 3]
                                            : XL_KNOB[xl_of(v)][(pg - 4u) % XL_PAGES][i & 3];
-    return PERC_KNOB[v % PERC_VOICES][pg & 3u][i & 3];
+    return PKC_NAME[PERC_KNOB[v % PERC_VOICES][pg & 3u][i & 3]];
 }
 
 /* LOAF BREAKER (11 Nov 2026): the drums' presets: the four built-in sounds of each, then FLEXOR's picks (the industrial

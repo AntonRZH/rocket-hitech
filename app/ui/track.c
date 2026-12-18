@@ -865,19 +865,49 @@ static const char *const SK_SHORT[SK_N] = {"DUCK", "SCREAM", "COMP", "DISTO", "D
                                            "RUMBLE", "PUNCH", "D FLT", "HOLD", "K FX", "SUB DRV", "P LOW",
                                            "P MID", "P HIGH", "P LO F", "P MID F", "P HI F", "B FLT", "X FREQ", "GATE",
                                            "P LO Q", "P MID Q", "P HI Q"};
-static const char *const SK_KNOB[SK_N][4] = {{"AMOUNT", "ATTACK", "RELEASE", "DUCKS"}, {"AMOUNT", "SUB", "SCREAM", "PUSH"},
-                                             {"AMOUNT", "RATIO", "ATTACK", "RELEASE"}, {"AMOUNT", "SUB", "FIZZ", "SUSTAIN"},
-                                             {"DRIVE", "TYPE", "SCREECH", "TAIL"}, {"AMOUNT", "", "", ""},
-                                             {"TYPE", "", "", ""}, {"SCREECH", "", "", ""}, {"TAIL", "", "", ""},
-                                             {"SEMITONES", "", "", ""}, {"SUB DECAY", "", "", ""},
-                                             {"AMOUNT", "START", "CURVE", ""}, {"TIME", "", "", ""}, {"AMOUNT", "", "", ""},
-                                             {"AMOUNT", "TO KICK", "", ""}, {"AMOUNT", "TIME", "", ""},
-                                             {"AMOUNT", "TIME", "", ""}, {"AMOUNT", "", "", ""}, {"FILTER", "", "", ""},
-                                             {"HOLD", "", "", ""}, {"FX 1 MIX", "FX 2 MIX", "", ""}, {"GAIN", "", "", ""},
-                                             {"GAIN", "", "", ""}, {"GAIN", "", "", ""}, {"GAIN", "", "", ""},
-                                             {"FREQ", "", "", ""}, {"FREQ", "", "", ""}, {"FREQ", "", "", ""},
-                                             {"FILTER", "", "", ""}, {"FREQ", "", "", ""}, {"GATE", "", "", ""},
-                                             {"Q", "", "", ""}, {"Q", "", "", ""}, {"Q", "", "", ""}};
+/* (18 Dec 2026, for room: each name once in SKN_NAME, SK_KNOB's cells a byte each, SKN_*) */
+enum { SKN_AMOUNT, SKN_ATTACK, SKN_RELEASE, SKN_DUCKS, SKN_SUB, SKN_SCREAM, SKN_PUSH, SKN_RATIO, SKN_FIZZ,
+       SKN_SUSTAIN, SKN_DRIVE, SKN_TYPE, SKN_SCREECH, SKN_TAIL, SKN_EMPTY, SKN_SEMITONES, SKN_SUB_DECAY, SKN_START,
+       SKN_CURVE, SKN_TIME, SKN_TO_KICK, SKN_FILTER, SKN_HOLD, SKN_FX_1_MIX, SKN_FX_2_MIX, SKN_GAIN, SKN_FREQ,
+       SKN_GATE, SKN_Q, SKN_N };
+static const char *const SKN_NAME[SKN_N] = {"AMOUNT", "ATTACK", "RELEASE", "DUCKS", "SUB", "SCREAM", "PUSH", "RATIO",
+                                            "FIZZ", "SUSTAIN", "DRIVE", "TYPE", "SCREECH", "TAIL", "", "SEMITONES",
+                                            "SUB DECAY", "START", "CURVE", "TIME", "TO KICK", "FILTER", "HOLD",
+                                            "FX 1 MIX", "FX 2 MIX", "GAIN", "FREQ", "GATE", "Q"};
+static const uint8_t SK_KNOB[SK_N][4] = {{SKN_AMOUNT, SKN_ATTACK, SKN_RELEASE, SKN_DUCKS},
+                                         {SKN_AMOUNT, SKN_SUB, SKN_SCREAM, SKN_PUSH},
+                                         {SKN_AMOUNT, SKN_RATIO, SKN_ATTACK, SKN_RELEASE},
+                                         {SKN_AMOUNT, SKN_SUB, SKN_FIZZ, SKN_SUSTAIN},
+                                         {SKN_DRIVE, SKN_TYPE, SKN_SCREECH, SKN_TAIL},
+                                         {SKN_AMOUNT, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_TYPE, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_SCREECH, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_TAIL, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_SEMITONES, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_SUB_DECAY, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_AMOUNT, SKN_START, SKN_CURVE, SKN_EMPTY},
+                                         {SKN_TIME, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_AMOUNT, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_AMOUNT, SKN_TO_KICK, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_AMOUNT, SKN_TIME, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_AMOUNT, SKN_TIME, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_AMOUNT, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_FILTER, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_HOLD, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_FX_1_MIX, SKN_FX_2_MIX, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_GAIN, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_GAIN, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_GAIN, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_GAIN, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_FREQ, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_FREQ, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_FREQ, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_FILTER, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_FREQ, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_GATE, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_Q, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_Q, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY},
+                                         {SKN_Q, SKN_EMPTY, SKN_EMPTY, SKN_EMPTY}};
 /* what a SEL + knob can be given (KNOB, PRESETS), in that order: its code 1..15 is its place + 1 (0: the knob's own) */
 #define SK_CODES 31u                     /* (codes past 15: selk_hi's fifth bit; 0.9.62 SUB DRIVE, 22; 0.9.85 the PRE EQ's
                                           * six and BRK FLT, 23-29: the fifth bit holds them, 31 at most) */
@@ -908,7 +938,7 @@ static void home_k4_set(uint32_t f)
     set2.hk4 = (uint8_t)(f + 1u);
     set_dirty = 1u;
 }   /* (EDIT KICK's KNOBS) */
-static const char *sk_kname(uint32_t f, int i) { return SK_KNOB[f % SK_N][i & 3]; }
+static const char *sk_kname(uint32_t f, int i) { return SKN_NAME[SK_KNOB[f % SK_N][i & 3]]; }
 /* LOAF BREAKER: KNOBS' STYLE: the four functions a style gives SEL + K1..K4 (SK_* indexes) */
 #define KSTYLES 9u
 static const char *const KSTYLE_NAME[KSTYLES] = {"TERROR", "EARLY NEXT GEN", "HARDCORE", "NEW SCHOOL", "RAWSTYLE",
@@ -1276,7 +1306,7 @@ static void selk_turn(uint32_t f, int i, int32_t d)
         text_cat(n, SK_NAME[f % SK_N]);
         if (i || f == 4u) {
             text_cat(n, " ");
-            text_cat(n, SK_KNOB[f % SK_N][i & 3]);
+            text_cat(n, SKN_NAME[SK_KNOB[f % SK_N][i & 3]]);
         }
         app_say(n, t);
     }
