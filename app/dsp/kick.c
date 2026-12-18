@@ -178,20 +178,30 @@ BRK_INL float wt_cls(uint32_t c, float h)
 /* the table from base at a position (0..8): two curves, between them (one place each works out a curve: the RAM's room) */
 BRK_INL float wt_at(uint32_t base, float pos, float h)
 {
-    int32_t fi, j, n;
+    int32_t fi, n;
     float ff, z[2];
     pos = brk_clampf(pos, 0.0f, 8.0f);
     fi = (int32_t)pos;
     ff = pos - (float)fi;
     n = fi < 8 && ff > 0.0f ? 2 : 1;
-    if (base == 0u) {                    /* (CLASSIC: D+'s formulas; the others the table) */
-        for (j = 0; j < n; j++)
-            z[j] = wt_cls((uint32_t)(fi + j), h);
+#if !LB_CUSTOM
+    if (base == 0u)
+#else
+    (void)base;                          /* (the CUSTOM: CLASSIC alone, base always 0) */
+#endif
+    {                                    /* (CLASSIC: D+'s formulas; the others the table. 18 Dec 2026: the one or two
+                                          * curves one after the other, not in a loop: there, the FM-1's compiler took
+                                          * every curve's sums out of the loop, all nine worked out each sample, five
+                                          * divisions among them; the same values) */
+        z[0] = wt_cls((uint32_t)fi, h);
+        if (n == 2)
+            z[1] = wt_cls((uint32_t)fi + 1u, h);
     }
-#if !LB_CUSTOM                           /* (the CUSTOM: CLASSIC alone, base always 0) */
+#if !LB_CUSTOM
     else {                               /* (10 Dec 2026: where the input reads, worked out once for both curves: the
                                           * saturation's division one a sample, not two; the same values) */
         float xp = h * 0.25f + 0.25f, xs = 0.0f;
+        int32_t j;
         xp -= (float)(int32_t)xp;
         if (xp < 0.0f)
             xp += 1.0f;
