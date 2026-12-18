@@ -1321,7 +1321,8 @@ static void lu_picture(void)
     text_in(x - 30, y - 17, 60, 11, "BREAKS", C_GRAY, 0, 0);
     x = LU_X(tg);
     cv_rect(x - 1, y - 6, 3, 20, C_WHITE);
-    text_in(x - 30, y + 14, 60, 11, "TARGET", C_WHITE, 0, 0);
+    x = x - 30 < 2 ? 2 : x - 30 > 178 ? 178 : x - 30;   /* (18 Dec 2026: its name's box on the screen at either end) */
+    text_in(x, y + 14, 60, 11, "TARGET", C_WHITE, 0, 0);
 #undef LU_X
     t[0] = 0;
     if (h > -999) {
