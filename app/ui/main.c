@@ -874,10 +874,9 @@ static void k16_turn(uint32_t n, int32_t d)
 static void k16_value(uint32_t n, char *t)
 {
     uint32_t c = k16_cfg();
-    if (n == 0u)
-        strcpy(t, K16_Q_NAME[c & 3u]);
-    else if (n == 1u)
-        strcpy(t, K16_R_NAME[c >> 2 & 3u]);
+    t[0] = 0;
+    if (n < 2u)
+        text_cat(t, n ? K16_R_NAME[c >> 2 & 3u] : K16_Q_NAME[c & 3u]);   /* (no strcpy on the FM-1) */
     else {
         int32_t p = k16_pitch();
         t[0] = p > 0 ? '+' : 0;
