@@ -1325,11 +1325,11 @@ static void lu_picture(void)
     text_in(x, y + 14, 60, 11, "TARGET", C_WHITE, 0, 0);
 #undef LU_X
     t[0] = 0;
-    if (h > -999) {
+    if (h > -999) {                      /* (none: no line, not an empty one in its box) */
         text_cat(t, "OVER THE BREAKS ");
         lu_tenths(h + 120, "LU", t);
+        text_in(0, 101, 240, 11, t, old ? C_GRAY : C_WHITE, 1, 0);
     }
-    text_in(0, 101, 240, 11, t, old ? C_GRAY : C_WHITE, 1, 0);
     t[0] = 0;
     text_cat(t, "VOLUME + TRIM ");
     lu_tenths(lu_vol(), "DB", t);
