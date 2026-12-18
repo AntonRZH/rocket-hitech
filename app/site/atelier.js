@@ -79,11 +79,12 @@ const AT_RAW = "https://raw.githubusercontent.com/FLEXOR-R/loaf-breaker/";
 /* (16 Dec 2026, FLEXOR: "sur l'atelier ... que ça me mette tous les breaks que j'ai choisis en firmware et en mémoire et
    qu'il n'y ait aucun problème et que ce soit fluide"): a CUSTOM installed from its card, the installer's after hook
    (APP: install_app's confetti, then this) opens its breaks page, ../breaks/#custom-K-auto, which finds the restarted FM-1
-   and sends the memory breaks by itself. Another file dropped: nothing more. */
+   and sends the memory breaks by itself, only with its card's box ticked (18 Dec 2026). Another file dropped: nothing more. */
 let atCuK = null;
 const atAfter = async (midi, ui) => {
   if (!atCuK) return;
   const k = atCuK;
+  if (!$("atcauto-" + k).checked) { ui.say(`CUSTOM ${k.toUpperCase()} installée.`); return; }
   ui.say(`CUSTOM ${k.toUpperCase()} installée. Étape 2 : ses breaks en mémoire, la page BREAKS s'ouvre et les envoie…`);
   setTimeout(() => { location.href = "../breaks/#custom-" + k + "-auto"; }, 3500);
 };
@@ -126,7 +127,7 @@ for (const k of Object.keys(AT_CU)) {
   $("atcload-" + k).addEventListener("click", async () => {
     try {
       const c = await atCustomFile(k); await atTake(new File([c.raw], c.name));
-      if (image) { atCuK = k; atSay(`CUSTOM ${k.toUpperCase()} prête (${c.name}). Appuie sur Install : le firmware, puis ses breaks en mémoire, tout seuls.`); }
+      if (image) { atCuK = k; atSay(`CUSTOM ${k.toUpperCase()} prête (${c.name}). Appuie sur Install` + ($("atcauto-" + k).checked ? " : le firmware, puis ses breaks en mémoire, tout seuls." : ".")); }
     }
     catch (e) { atSay(`${nm} : ${e && e.message || e}`, true); }
   });
@@ -139,5 +140,9 @@ for (const k of Object.keys(AT_CU)) {
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     } catch (e) { atSay(`${nm} : ${e && e.message || e}`, true); }
   });
+  const ck = $("atcauto-" + k);           /* (18 Dec 2026, FLEXOR: "un truc à cocher ... si j'ai pas coché ce truc ... ça ne me
+                                           redirige pas vers la page des breaks"): off to start, kept in this browser */
+  try { ck.checked = localStorage.getItem("lb.at.auto." + k) === "1"; } catch (_) {}
+  ck.addEventListener("change", () => { try { localStorage.setItem("lb.at.auto." + k, ck.checked ? "1" : "0"); } catch (_) {} });
   atCustomInfo(k);
 }
