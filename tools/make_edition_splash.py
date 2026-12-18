@@ -13,7 +13,7 @@ The script prints where the lettering begins in the 240 x 228 picture: screen.c'
 draws those rows at y 116, 74 at most). Needs Pillow and numpy.
 """
 import os
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
 from scipy import ndimage
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -101,6 +101,76 @@ I, _ = piece(['K'], [(800, LT), (896, LT), (896, 962), (887, 975), (887, 1140), 
 C, _ = piece(['E2'], outline=[ZONE_KE], erase=[[(962, 1012), (1010, 1012), (1010, 1046), (976, 1046), (964, 1057),
                             (962, 1057)]])
 
+EYES = [(473, 377), (727, 390)]
+
+def grit(face, seed=7):
+    """the editions' LOAF LORD (18 Dec 2026, FLEXOR: "un air un peu agressif, sombre, gritty"): face RGBA (W x 887),
+    darker and harder, frowning (a shadow slanting down to the nose over each eye), its stare harder, two cracks in
+    the crust, grain and specks, a vignette"""
+    rnd = np.random.default_rng(seed)
+    a = np.array(face).astype(np.float32)
+    al = a[..., 3] / 255.0
+    L = a[..., 0] * .3 + a[..., 1] * .59 + a[..., 2] * .11
+    h, w = L.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    # light from below: the forehead into the dark, the cheeks and the grin lit
+    lift = np.clip((yy - 110) / 300, 0, 1)
+    L = L * (0.55 + 0.45 * lift)
+    # angry brows: a shadow slanting down to the nose over each eye
+    br = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(br)
+    for (ex, ey), s in zip(EYES, (1, -1)):
+        d.polygon([(ex - s * 95, ey - 95), (ex + s * 80, ey - 30), (ex + s * 85, ey - 5),
+                   (ex - s * 10, ey - 38), (ex - s * 100, ey - 55)], fill=255)
+    br = np.array(br.filter(ImageFilter.GaussianBlur(10))) / 255.0
+    L = L * (1 - 0.85 * br)
+    # the eyes: whites harder, pupils black, a pinpoint glint
+    for ex, ey in EYES:
+        r = np.hypot(xx - ex, (yy - ey) * 1.25)
+        m = np.clip(1 - r / 70, 0, 1)
+        L = L + m * np.clip(L - 110, 0, 255) * 0.9
+    # hard contrast
+    L = np.clip((L - 6) * 1.35, 0, 255)
+    L = 255 * (L / 255) ** 0.85
+    # cracks in the crust: jagged dark lines with a lit lip
+    cr = Image.new('L', (w, h), 0)
+    cl = Image.new('L', (w, h), 0)
+    dc, dl = ImageDraw.Draw(cr), ImageDraw.Draw(cl)
+    starts = [(372, 210, 0.9), (880, 230, 2.3)]
+    for sx, sy, ang in starts:
+        x, y, A = sx, sy, ang
+        n = int(rnd.integers(14, 24))
+        for i in range(n):
+            A += rnd.normal(0, 0.45)
+            ln = rnd.uniform(6, 16)
+            nx, ny = x + np.cos(A) * ln, y + np.sin(A) * ln
+            wd = max(1, int(6 * (1 - i / n)) + 1)
+            dc.line([(x, y), (nx, ny)], fill=255, width=wd)
+            dl.line([(x + 2, y + 2), (nx + 2, ny + 2)], fill=255, width=1)
+            if rnd.random() < 0.18:
+                bx, by, B = x, y, A + rnd.choice([-1, 1]) * rnd.uniform(0.6, 1.1)
+                for j in range(int(rnd.integers(3, 7))):
+                    B += rnd.normal(0, 0.4)
+                    q = (bx + np.cos(B) * 9, by + np.sin(B) * 9)
+                    dc.line([(bx, by), q], fill=255, width=1)
+                    bx, by = q
+            x, y = nx, ny
+    crk = np.array(cr.filter(ImageFilter.GaussianBlur(0.6))) / 255.0
+    lip = np.array(cl.filter(ImageFilter.GaussianBlur(0.8))) / 255.0
+    inside = (al > 0.9)
+    L = np.where(inside, L * (1 - 0.95 * crk) + 60 * lip * (1 - crk), L)
+    # grit: grain, speckle, scratches
+    L = L + rnd.normal(0, 14, L.shape) * inside
+    sp = rnd.random(L.shape) < 0.004
+    L = np.where(sp & inside, L * 0.2, L)
+    L = np.clip(L, 0, 255)
+    # a vignette
+    vg = np.clip(1.35 - np.hypot((xx - 615) / 430, (yy - 420) / 520), 0, 1)
+    L = L * (0.6 + 0.4 * vg)
+    out = np.dstack([L, L, L, a[..., 3]]).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
+
+
 def line(parts, gaps):
     w = sum(p.width for p in parts) + sum(gaps)
     im = Image.new('RGBA', (w, parts[0].height), (0, 0, 0, 0))
@@ -111,7 +181,7 @@ def line(parts, gaps):
     return im
 
 def full(lines, gaps, out):
-    face = SRC.crop((0, 0, W, 887))
+    face = grit(SRC.crop((0, 0, W, 887)))
     h = 887 + sum(gaps) + sum(l.height for l in lines)
     im = Image.new('RGBA', (W, h), (0, 0, 0, 0))
     im.alpha_composite(face, (0, 0))
