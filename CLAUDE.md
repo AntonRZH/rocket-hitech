@@ -121,6 +121,12 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   An FM-1 whose firmware breaks are the other CUSTOM's: nothing kept or sent (the wrong link), said on the page. The breaks page tags a break "déjà sur BLACK / ORANGE" (the other machine's choice, unsaved
   too). On "custom" (or "custom black" / "custom orange"): read both docs, rebuild the one(s) asked, or both when he
   says custom alone and both lists changed; ask which when unclear. perso/custom no longer built.
+  Every TEST goes out on both CUSTOMs too (18 Dec 2026, FLEXOR: "quand tu fais une modification en test ... tu la
+  poussais en même temps ... le test, tu le sors en même temps que les customs qui serviront en fait de test pour moi"):
+  each firmware change pushed to dev, perso/custom-black and perso/custom-orange rebuilt on dev's commit at once
+  (both store docs read, custom_commit.py BLACK / ORANGE SPLASH SFX VINYL, force-pushed), without waiting to be asked;
+  the reply gives the two CUSTOM links (he tests on them) and the TEST's. A dev push of notes or site files alone: no
+  CUSTOM rebuild.
   One page for both (17 Dec 2026, FLEXOR: "tout sélectionner sur une seule page ... cliquer sur orange ou black. On va
   d'abord faire les breaks du firmware ... la mémoire, je la gérerai sur la page break"): the artifact
   WPKGthZ9Kxb3MYwaNqCvc4 is the firmware's breaks alone, BLACK and ORANGE side by side (each its strip and gauge, core
