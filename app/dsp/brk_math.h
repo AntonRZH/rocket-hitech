@@ -37,6 +37,16 @@ extern float brk_pic_mem[BRK_PIC_WORDS];
 
 BRK_INL float brk_clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 BRK_INL float brk_absf(float v) { return v < 0.0f ? -v : v; }
+/* (18 Dec 2026) |v| by its sign bit, one AND where brk_absf compares and picks: the same value, but +0 for -0 (and a NaN
+ * its sign cleared); for where a -0 can't tell (a sum with 1, a level followed from 0 up, a peak above 0): the FX chain's
+ * and the kick's per-sample code */
+BRK_INL float brk_fabsf(float v)
+{
+    union { float f; uint32_t u; } a;
+    a.f = v;
+    a.u &= 0x7FFFFFFFu;
+    return a.f;
+}
 BRK_INL float brk_soft(float x) { return x / (1.0f + brk_absf(x)); }   /* a soft clip, never past 1 */
 
 /* sin(2*pi*t) for t in turns (any value): a 5th-order odd polynomial on a quarter wave, error < 2e-4 */

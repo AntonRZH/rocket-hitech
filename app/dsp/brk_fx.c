@@ -17,7 +17,8 @@
 #define BRK_COLD __attribute__((noinline, cold))
 #endif                      /* a flanger's line: 5.8 ms (it reaches 230 samples back) */
 
-BRK_INL float soft(float x) { return x / (1.0f + brk_absf(x)); }
+/* (18 Dec 2026: |x| by its sign bit, brk_fabsf: 1 + |-0| is 1 all the same) */
+BRK_INL float soft(float x) { return x / (1.0f + brk_fabsf(x)); }
 static volatile float p_bpm = 170.0f;
 typedef struct { float ic1, ic2; } svf_t;  /* a TPT state-variable filter (Simper) */
 typedef struct { float a1, a2, a3, k; } svf_c;
@@ -431,7 +432,7 @@ BRK_INL float fl_read(const float *buf, uint32_t w, float d)   /* d samples back
 /* clean below 0.8, then a soft knee that never passes 1 */
 BRK_INL float knee(float x)
 {
-    float a = brk_absf(x);
+    float a = brk_fabsf(x);              /* (18 Dec 2026: by its sign bit; a 0 given back as it came) */
     if (a <= 0.8f)
         return x;
     a = 0.8f + 0.2f * soft((a - 0.8f) * 5.0f);
@@ -507,7 +508,7 @@ BRK_COLD void brk_fx_add_dry(float *l, float *r, const float *xl, const float *x
     uint32_t i;
     for (i = 0; i < n; i++) {            /* (0.9.31, FLEXOR: then the chain's limiter on it all, as the kick always had:
                                           * added after it, only the soft clip, it came out louder and fatter) */
-        float a = l[i] + xl[i], b = r[i] + xr[i], pk = brk_absf(a) > brk_absf(b) ? brk_absf(a) : brk_absf(b);
+        float a = l[i] + xl[i], b = r[i] + xr[i], fa = brk_fabsf(a), fb = brk_fabsf(b), pk = fa > fb ? fa : fb;
         float want = pk * lim_gain > 0.95f ? 0.95f / pk : 1.0f;
         lim_gain += (want - lim_gain) * (want < lim_gain ? 0.5f : 0.0002f);
         l[i] = knee(a * lim_gain);
@@ -1057,7 +1058,7 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr, uint32_t mono)
             s->hp[0] += (0.5f * (yl + yr) - s->hp[0]) * c->q[2];
             dl_ = dr = 0.5f * (yl + yr) - s->hp[0];
         }
-        pk = brk_absf(dl_) > brk_absf(dr) ? brk_absf(dl_) : brk_absf(dr);
+        pk = brk_fabsf(dl_) > brk_fabsf(dr) ? brk_fabsf(dl_) : brk_fabsf(dr);
         s->env += (pk - s->env) * (pk > s->env ? c->b : c->g);
         want = s->env > c->a ? (c->a + (s->env - c->a) * c->q[0]) / s->env : 1.0f;
         s->gr += (want - s->gr) * 0.02f;
@@ -1157,7 +1158,7 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr, uint32_t mono)
         br[1] = yr - br[0] - br[2];
         yl = yr = 0.0f;
         for (b = 0; b < 3u; b++) {
-            float pk = brk_absf(bl[b]) > brk_absf(br[b]) ? brk_absf(bl[b]) : brk_absf(br[b]);
+            float pk = brk_fabsf(bl[b]) > brk_fabsf(br[b]) ? brk_fabsf(bl[b]) : brk_fabsf(br[b]);
             s->mb_env[b] += (pk - s->mb_env[b]) * (pk > s->mb_env[b] ? c->mb_att[b] : c->mb_rel[b]);
             if (!(s->mb_n & 15u)) {      /* the gain: the reduction over the threshold through the knee, in octaves;
                                           * reached over the next 16 samples (0.36 ms) */
@@ -1200,7 +1201,7 @@ BRK_INL void slot_run(uint32_t k, float *xl, float *xr, uint32_t mono)
         el = m + (el - m) * dl_slot_c.width;
         er = m + (er - m) * dl_slot_c.width;
         if (dl_slot_c.duck > 0.0f) {     /* the echoes duck under what plays */
-            float a = brk_absf(in), g;
+            float a = brk_fabsf(in), g;
             dl.duck += (a - dl.duck) * (a > dl.duck ? 0.01f : 0.0003f);
             g = 1.0f - dl_slot_c.duck * brk_clampf(dl.duck * 4.0f, 0.0f, 1.0f);
             el *= g;
@@ -1316,14 +1317,14 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
                                           * sample asked first, 17 Dec 2026) */
                 float a;
                 if (tr) {
-                    a = brk_absf(xl) > brk_absf(xr) ? brk_absf(xl) : brk_absf(xr);
+                    a = brk_fabsf(xl) > brk_fabsf(xr) ? brk_fabsf(xl) : brk_fabsf(xr);
                     if (a > md[k].pk_in)
                         md[k].pk_in = a;
                 }
                 slot_run(k, &xl, &xr, mono);
                 mono &= ~(FX_STEREO >> sc[k].type) & 1u;   /* (from a stereo effect on, both sides) */
                 if (tr) {
-                    a = brk_absf(xl) > brk_absf(xr) ? brk_absf(xl) : brk_absf(xr);
+                    a = brk_fabsf(xl) > brk_fabsf(xr) ? brk_fabsf(xl) : brk_fabsf(xr);
                     if (a > md[k].pk_out)
                         md[k].pk_out = a;
                 }
@@ -1345,7 +1346,7 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
                                           * nothing has gone in or come out for twice its line) */
             float el, er;
             dl_run(&q->dub_c, cur_throw, &el, &er);
-            dub_idle = cur_throw != 0.0f || brk_absf(el) + brk_absf(er) > 1e-5f ? 0u : dub_idle + 1u;
+            dub_idle = cur_throw != 0.0f || brk_fabsf(el) + brk_fabsf(er) > 1e-5f ? 0u : dub_idle + 1u;
             xl += el * q->dub_c.ret;
             xr += er * q->dub_c.ret;
         }
@@ -1359,7 +1360,7 @@ BRK_RAM static void fx_samples(const fx_q_t *q, const float *in, const float *th
             l[i] = xl;
             r[i] = xr;
         } else {   /* the limiter: a fast attack, a slow release, then a soft clip for what gets past */
-            float pk = brk_absf(xl) > brk_absf(xr) ? brk_absf(xl) : brk_absf(xr);
+            float pk = brk_fabsf(xl) > brk_fabsf(xr) ? brk_fabsf(xl) : brk_fabsf(xr);
             float want = pk * lim_gain > 0.95f ? 0.95f / pk : 1.0f;
             lim_gain += (want - lim_gain) * (want < lim_gain ? 0.5f : 0.0002f);
             l[i] = knee(xl * lim_gain);
