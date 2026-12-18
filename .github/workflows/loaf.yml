@@ -208,8 +208,10 @@ jobs:
 
       - name: Your break (the custom break over SysEx; the site's page makes it as prep_breaks.py)   # (0.9.32, CHOPPAH 1.4's)
         run: |
-          sh tests/custom_break.sh
-          sh tests/break_order.sh    # (1 Dec 2026: the breaks' order, SysEx 0E / 0F, ALGORITHM following it)
+          if ! grep -q '^#define LB_KICKER 1' app/lb_custom.h; then   # (LOAF KICKER: no bank, the synthesised clock counts as a break)
+            sh tests/custom_break.sh
+            sh tests/break_order.sh    # (1 Dec 2026: the breaks' order, SysEx 0E / 0F, ALGORITHM following it)
+          fi
           sh tests/page_parity.sh
           if grep -q '^#define LB_KICKER 1' app/lb_custom.h; then   # (LOAF KICKER: no break built in, none heard)
             exit 0

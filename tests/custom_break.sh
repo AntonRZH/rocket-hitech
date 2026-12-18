@@ -181,7 +181,7 @@ print("wait 100")
 print("expect_sysex F0 7D 43 48 45 02 F7")
 P
 } > "$O/custom.txt"
-B=$(grep -c '^\*' breaks/breaks.txt)  # (the firmware's own breaks: 5 on dev, the CUSTOM's its own; the script's numbers are for 5)
+B=$(grep -c '^\*' breaks/breaks.txt || true)  # (the firmware's own breaks: 5 on dev, the CUSTOM's its own; the script's numbers are for 5)
 python3 - "$O/custom.txt" "$B" <<'P2'
 import re, sys
 p, b = sys.argv[1], int(sys.argv[2])

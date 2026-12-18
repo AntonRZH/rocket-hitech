@@ -150,7 +150,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   bank_data.h, the synthesised break the clock, never heard) and BREAK SPLASH SFX VINYL (CUSTOM.txt's breaks, the
   BLACK's); branches perso/kicker, perso/break (force-pushed, the draft "LOAF BREAKER PERSO kicker / break", the splash
   "A.B.C KICKER / BREAK", the atelier's cards from custom-build-kicker / -break; loaf.yml SHOW, CB), their CI
-  tests/scenarios/kicker.txt / break.txt and LC_SC=kicker / break tools/layout_check.sh. Rebuilt with each TEST when
+  tests/scenarios/kicker.txt / break.txt and LC_SC=kicker / break tools/layout_check.sh. KICKER's CI skips custom_break, break_order, lib_same, live_page (no bank: the
+  synthesised clock is break 1, their counts don't hold); page_parity runs. Rebuilt with each TEST when
   it adds something to them (FLEXOR). LOAF KICKER v1: the break muted after brk_render (app_render), HOME is KICKS
   (and DISPLAY; pb_note forces ui.hkick), opens there, its white keys the kicks wherever they'd be the slices
   (main.c kick_keys_page; the KICK menu and drums stopped hear the drums first), KICK KEYS never OFF, ALGORITHM the

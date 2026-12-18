@@ -10,7 +10,7 @@ set -e
 cd "$(dirname "$0")/.."
 O=app/build/border
 mkdir -p "$O"
-B=$(grep -c '^\*' breaks/breaks.txt)  # (the firmware's own breaks: 5 on dev, the CUSTOM's its own)
+B=$(grep -c '^\*' breaks/breaks.txt || true)  # (the firmware's own breaks: 5 on dev, the CUSTOM's its own)
 REV=$(python3 -c "print(','.join(str(i) for i in range($B - 1, -1, -1)))")   # (every break, last first)
 DUP=$(python3 -c "print(','.join(str(i) for i in list(range($B - 1, 0, -1)) + [1]))")
 fr() { python3 -c "import sys; sys.path.insert(0,'tools'); import cu_frames as c; print(c.hexs(c.frame($1, bytes([$2]))))"; }

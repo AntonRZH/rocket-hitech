@@ -12,7 +12,7 @@ O=app/build/glide
 rm -rf "$O"
 mkdir -p "$O"
 H="${HOST:-$(ls app/build/host/*_host | head -1)}"   # (HOST: another simulator)
-B=$(grep -c '^\*' breaks/breaks.txt)
+B=$(grep -c '^\*' breaks/breaks.txt || true)
 python3 - "$H" "$O" "$B" "${1:-120}" "${MINMS:-5}" <<'PY'
 import array, os, random, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
