@@ -571,8 +571,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
 - The bank Huffman-coded (17 Dec 2026, room for functions, nothing heard or seen changed: the long-term goal below):
   the bank built into the image (bank_data.h CH_BANK, `--header`) keeps each slot's IMA ADPCM nibbles in one canonical
   Huffman code made from the whole bank's own nibble counts (tools/prep_breaks.py `huf_bank`: codes of 3 to 6 bits,
-  ~3.66 bits a sample for 4, each break -7.7 to -9.4 %; a slot that wouldn't gain stays plain), its bits from each
-  byte's lowest, a byte more after the last code (the reader looks one ahead: data_len the coded bytes and that one);
+  ~3.66 bits a sample for 4; a break -7.7 to -10.2 % in the banks built: the public five -8.3 to -9.4, CUSTOM BLACK's
+  eight -7.7 to -8.9, ORANGE's -7.9 to -10.2, a library break made a sixth -5.2 to -10.2; a slot that wouldn't gain
+  stays plain), its bits from each byte's lowest, a byte more after the last code (the reader looks one ahead:
+  data_len the coded bytes and that one);
   a coded slot's rsv has BANK_HUF (brk_bank.h, bit 1; bit 0 PCM16); the decoder's table CH_BANK_HUF (64 B of flash,
   CH_BANK_HUF_W 6 = adpcm.h ADPCM_HUF_W, asserted in app.c: the next 6 bits, the first lowest -> nibble | its
   length << 4); CH_BANK_MID's fourth column the bit bar 2 begins at. Every read of a slot is a reader, dsp adpcm.c
@@ -589,8 +591,12 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   and glide_need's lead stay; on the host a glide frame 786k -> 685k instructions, break_load 12.8 M -> 13.1 M (its
   decode +7 %: the main loop's; the VST reads its own PCM16 bank). Image 569,784 -> 556,344 B (CH_BANK 163,376 ->
   149,493 B): ~25.2 KB left; CUSTOM BLACK 575,932 -> 555,832 B (~25.7 KB left); SRAM free (3,284 B; the CUSTOM 21,424)
-  and RAM code (35,968 B; 27,952) as before. A sixth break: two bars at ~200 BPM coded ~24.4 KB with its slot (fits),
-  at 175 ~27.9 KB (~2.7 KB more room needed).
+  and RAM code (35,968 B; 27,952) as before. A sixth break (18 Dec 2026, every library line built into the device
+  image beside the five, one at a time): two bars at 205-220 BPM leave 1.3-3.2 KB, at 195-200 0.2-0.9 KB (under the
+  1 KB to spare), at 190 and slower none fits (175: 2.5-3.4 KB over); the one-bar DISTORT 173, ONBREAK 172, LO-FI 165
+  and BUCK 120 (the slowest: a new FM-1 would start on it) leave 5-11 KB; NEWDAY 95's line is refused as it stands (2
+  bars are 111,634 samples, over CH_PCM_MAX; at the library's 21,035 Hz, 23.9 KB over). The image is the bank's growth
+  + 16 B a CH_BANK_MID row + -14 .. +12 B (the alignment after CH_BANK, the LZMA-packed RAM code): build to know.
 - A slice of the new break's second bar during the glide (16 Dec 2026: 28-57 ms of silence ~16 ms into the new loop in
   ~1-3 % of the gapless changes, no key pressed: FILL, CHAOS, SHRED, BRK SEQ's PICK, SEQ's break lane, a key or a roll
   called a slice of bar 2 on the loop's first steps while glide_poll still wrote it, brk_guard silent there; it can't be
@@ -640,7 +646,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   probablement de rajouter au moins un break pour revenir jusqu'à 6"): keep looking for flash to free, simplifications
   and roll-backs included (proposed to him first, what each frees), so new functions fit; and get back to six built-in
   breaks (five since DETEST went), maybe faster ones (FLEXOR to pick, from 9 Dec 2026; 17 Dec 2026, the bank
-  Huffman-coded: ~25.2 KB left, a sixth break of ~200 BPM fits, one of 175 needs ~2.7 KB more). Not to propose
+  Huffman-coded: ~25.2 KB left, a sixth break of 205-220 BPM fits with more than 1 KB to spare, 195-200 with less,
+  one of 175 needs 2.5-3.4 KB more). Not to propose
   again (FLEXOR, 9 Dec 2026: "non pour tes pistes"): the Studio's SysEx, the splash, FONT_B, MOTION.
 - Room, FLEXOR's standing go (9 Dec 2026: "ok pour que tu me demande pour des trucs similaires, pourquoi pas retourner
   en arrière sur certaines choses si ça nous fait gagner de la place"): when room runs short, propose (and ask before
