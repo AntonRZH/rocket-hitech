@@ -171,9 +171,9 @@ def grit(face, seed=7, cracks=True):
     out = np.dstack([L, L, L, a[..., 3]]).astype(np.uint8)
     return Image.fromarray(out, 'RGBA')
 
-MARGIN = 60
+MARGIN = 110
 
-def shatter(face, cx=612, cy=455, seed=5, spread=0.085, tilt=4.0):
+def shatter(face, cx=612, cy=455, seed=5, spread=0.17, tilt=5.0):
     """LOAF BREAKER BREAK's LOAF LORD shattered (18 Dec 2026, FLEXOR: "un shattered loaf lord", "plus un éclat au
     centre", "que l'image s'écarte là où il y a une fissure, que si je reconstituais les morceaux je reconstitue
     l'image"): broken from a blow in the middle of the face into shards (Voronoi cells round it, their borders a little

@@ -81,7 +81,7 @@ static int32_t gl_shift(int32_t row)     /* a band of rows: shifted, or not (a t
 }
 #if CH_LOGO
 #if LB_BREAK
-#define SPLASH_LOGO_ROW 159           /* (BREAK's: LOAF BREAKER and BREAK, 69 rows: the start screen's 116..189) */
+#define SPLASH_LOGO_ROW 162           /* (BREAK's: LOAF BREAKER and BREAK, 66 rows: the start screen's 116..189) */
 #else
 #define SPLASH_LOGO_ROW 164           /* (the splash's first row of its lettering, LOAF BREAKER, under the face) */
 #endif
