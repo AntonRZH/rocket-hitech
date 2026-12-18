@@ -155,13 +155,17 @@ void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t
                 ak[na++] = (uint8_t)k;
         }
     jet = line && (act >> OV_JET & 1u);   /* (JET heard: it reads the line as it is written, sample by sample) */
-    if (line && !jet)                    /* the line: what comes in (JET off: a clean start for it; read by none here) */
-        for (i = 0; i < n; i++) {
+    if (line && !jet) {                  /* the line: what comes in (JET off: a clean start for it; read by none here) */
+        i = n > OVL_LINE ? n - OVL_LINE : 0u;   /* (18 Dec 2026: the block's last OVL_LINE alone: those before would be
+                                          * written over within it; the line and wpos end the same) */
+        wpos = (wpos + i) % OVL_LINE;
+        for (; i < n; i++) {
             line[wpos] = (int16_t)(brk_clampf(l[i], -1.99f, 1.99f) * 16384.0f);
             line[OVL_LINE + wpos] = (int16_t)(brk_clampf(r[i], -1.99f, 1.99f) * 16384.0f);
             if (++wpos >= OVL_LINE)      /* (round the line: a compare, not a division a sample) */
                 wpos = 0u;
         }
+    }
     if (!na)                             /* nothing heard on */
         return;
     {                                    /* the filters' coefficients, for this block */
