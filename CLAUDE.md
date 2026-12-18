@@ -664,7 +664,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   and roll-backs included (proposed to him first, what each frees), so new functions fit; and get back to six built-in
   breaks (five since DETEST went), maybe faster ones (FLEXOR to pick, from 9 Dec 2026; 17 Dec 2026, the bank
   Huffman-coded: ~25.2 KB left, a sixth break of 205-220 BPM fits with more than 1 KB to spare, 195-200 with less,
-  one of 175 needs 2.5-3.4 KB more; 18 Dec 2026, the LEVEL fix (+2.9 KB): ~22.3 KB left, the one-bar ones with 1 KB
+  one of 175 needs 2.5-3.4 KB more; 18 Dec 2026, the LEVEL fix (+2.9 KB): ~22.3 KB left (~19.6 KB with KICK KEYS' TEST), the one-bar ones with 1 KB
   to spare, the 220s with 60-332 B, the 175s 4.9-6.3 KB over; his choosing page, 18 Dec 2026:
   https://claude.ai/artifact/RxwMjUNN5LpJy95Ji7ERc6,
   store `choix/sixieme`: pick, name, keep, keepNames, room, at; its data.json from the measured choice.json, `room`
@@ -1949,7 +1949,8 @@ files before it define. `app/dsp/*.c` are separate `o2` units (brk, brk_fx, kick
   RAM .data+.bss 93,292 of 98,304 B at 0.225 (the drums' room, 5.8 KB of 16-bit lines, is in RAM): ~5 KB left; the
   pool has ~10.8 KB (it could take the room's lines). The break bank (`CH_BANK`) is most of it (Huffman-coded since
   17 Dec 2026: 149,493 B for the five; image 556,344 B, ~25.2 KB left; 559,240 B with the LEVEL fix of 18 Dec 2026,
-  ~22.3 KB left; SRAM free 3,284 B of the 3,072 kept spare).
+  ~22.3 KB left; 561,924 B on dev dc5200f, 18 Dec 2026, with HOME › KICKS' TEST and the optimisations merged: ~19.6
+  KB left; SRAM free 4,356 B of the 3,072 kept spare).
   New features are welcome before 1.0 (FLEXOR, 11 Nov 2026: "not that close to 1.0, I want to perfect the firmware");
   anything big needs something taken out first (ask FLEXOR what).
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,

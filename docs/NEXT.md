@@ -8,3 +8,5 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
 - HOME › KICKS (a TEST, from a player's idea): the white keys play the kicks. K2 KICK KEYS turns it on: REPLACE (a key
   held plays its rhythm instead of the pattern's kicks: 4/4, 1/8, 1/16, 1/8T, HALF, 1 7, 1 7 11 ...), KEYS ONLY (the
   pattern's kicks out on this tab), ADD (on top of them); key 16 a single kick at once.
+- Lighter on the CPU, nothing heard or seen changed: the effects, the kick and the ARP cost less (a heavy live set about
+  10 % of the audio's time less), so FX BYPASSED comes later; the screen's frames about half the work.
