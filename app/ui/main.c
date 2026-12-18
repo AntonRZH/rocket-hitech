@@ -1068,12 +1068,12 @@ static void news_done(void)
         set_dirty = 1u;
     lcd_fill(0, 0, 240, 240, C_BLACK);
     ui.redraw = RG_ALL;
-    app_say("PAGES", "HOME TWICE: PAGE 2");
+    app_say("PAGES", "HOME HELD: PAGE 2");
 }
 static void news_draw(void)
 {
-    static const char *const B[7] = {"HOME", "HOME X2", "ENV", "LFO", "GLO", "ARP", "SEQ FX"};
-    static const char *const P[7] = {"PERFORM KICKS SPLIT GEN BRK SEQ", "SPL+ CHAOS CHS+ SHRED",
+    static const char *const B[7] = {"HOME", "HELD", "ENV", "LFO", "GLO", "ARP", "SEQ FX"};
+    static const char *const P[7] = {"PERFORM KICKS SPLIT GEN BSQ DISP", "SPL+ CHAOS CHS+ SHRED",
 #if LB_CUSTOM                            /* (no TRACKS, PLAY, MOTION, M SET there) */
                                      "CHAIN BRK CHAIN", "FILTERS BRK MIX CROSS",
                                      "DISPLAY SCREEN FX SCREEN SET", "ASSIGN HOME K4", "ONE PAGE"};
@@ -1143,20 +1143,23 @@ static uint8_t lb_hw_sel;               /* (0.9.79: the VST's core: SELECT turne
 #define HM_BIG 0u
 #endif
 static uint8_t home_flat;
-#define HM_DBL_MS 350u                   /* (HOME twice: the other page) */
-static uint32_t hm_t;
-static uint8_t hm_from;
+#define HM_HOLD_MS 400u                  /* (HOME held: the other page, EXPERT on the FM-1) */
 static uint32_t home_pg(uint32_t p) { return p >= 3u && p <= 6u; }   /* (HOME's second page: SPLIT+ CHAOS CHAOS+
                                           * SHRED) */
 static uint32_t home_paged(void) { return !HM_BIG && !NOVICE && !tut_on() && !home_flat; }
+static uint32_t home_here(void)          /* (HOME's tabs: its pages, and DISPLAY reached from HOME) */
+{
+    return HOME_PG(ui.page) || (ui.page == PG_HSET && ui.hdisp);
+}
 static uint32_t home_pos(void)
 {
-    return ui.page == PG_HOME ? (ui.hkick ? 8u : 0u) : ui.page == PG_GEN ? 1u : ui.page == PG_SPLIT ? 2u + (ui.sppg & 1u) :
+    return ui.page == PG_HSET ? 9u : ui.page == PG_HOME ? (ui.hkick ? 8u : 0u) : ui.page == PG_GEN ? 1u : ui.page == PG_SPLIT ? 2u + (ui.sppg & 1u) :
            ui.chpg == 3u ? 7u : 4u + ui.chpg % 3u;
 }
 static void home_go(uint32_t p)
 {
-    ui.page = (uint8_t)(p == 0u || p == 8u ? PG_HOME : p == 1u ? PG_GEN : p <= 3u ? PG_SPLIT : PG_CHAOS);
+    ui.page = (uint8_t)(p == 9u ? PG_HSET : p == 0u || p == 8u ? PG_HOME : p == 1u ? PG_GEN : p <= 3u ? PG_SPLIT : PG_CHAOS);
+    ui.hdisp = (uint8_t)(p == 9u);       /* (9, DISPLAY: SYSTEM's page, HOME's last tab of page 1; EXPERT paged only) */
     ui.hkick = (uint8_t)(p == 8u);
     ui.sppg = (uint8_t)(p == 3u);
     ui.chpg = (uint8_t)(p == 7u ? 3u : p >= 4u && p <= 6u ? p - 4u : 0u);   /* (8, KICKS: PG_HOME) */
@@ -1180,8 +1183,10 @@ static uint32_t home_next(uint32_t p, int32_t d)
  * page, on the tab it was left on (pb_last); SELECT goes round the page's own tabs; the tabs drawn by page with 1/2 or
  * 2/2 at the right. HOME (18 Dec 2026, FLEXOR: "dans home en mode expert, laisser le split, Gen et le BRK SEQ après
  * perform et Kick, et ensuite avec un double clic avoir derrière Split+, Chaos+, et SHRED"; GEN .. BRK SEQ were SEQ's
- * second page for a TEST): PERFORM KICKS SPLIT GEN BRK SEQ / SPL+ CHAOS CHS+ SHRED, HOME twice within HM_DBL_MS the
- * other page (a press alone the page's next tab, at its release); SEQ one page again (P1+BP1 BAR LANE FULL STEP
+ * second page for a TEST): PERFORM KICKS SPLIT GEN BRK SEQ DISPLAY / SPL+ CHAOS CHS+ SHRED, HOME held HM_HOLD_MS the
+ * other page (FLEXOR, the same day: "double-cliquer et aller sur la page d'après sans faire exprès, ça se fait très
+ * facilement ... rester appuyé sur Home pour aller sur la deuxième page"; a press alone the page's next tab, at its
+ * release; DISPLAY, SYSTEM's, "des paramètres pour les waveforms et l'affichage", the view HOME held flipped before); SEQ one page again (P1+BP1 BAR LANE FULL STEP
  * GROOVE, SEQ again HOME); ENV: DROP BUILD
  * BUILD BRK DROP BANK / TRACKS PLAY CHAIN BRK CHAIN; LFO: LEVELS ROUTING MASTER DYNAMICS / FILTERS BRK MIX CROSS; GLO:
  * MIDI SETUP LIGHTS RESET / DISPLAY SCREEN FX SCREEN SET; ARP: ARP BLACK SEL BLK REC BLK REC K / ASSIGN HOME K4 MOTION
@@ -1196,7 +1201,7 @@ static uint32_t pb_dom(void)
 {
     if (ui.page == PG_SEQ || (ui.page == PG_GLOBAL && ui.gpage == GP_FILL))
         return PB_SEQ;
-    if (HOME_PG(ui.page))
+    if (HOME_PG(ui.page) || (ui.page == PG_HSET && ui.hdisp))
         return PB_HOME;
     if (ui.page == PG_TRACK)
         return PB_ENV;
@@ -1236,9 +1241,9 @@ static uint32_t pb_list(uint32_t dm, uint8_t *o)   /* (the domain's tabs in orde
     uint32_t n = 0u, i;
     switch (dm) {
     case PB_HOME: {
-        static const uint8_t HO[9] = {0u, 8u, 2u, 1u, 7u, 3u, 4u, 5u, 6u};   /* (PERFORM KICKS SPLIT GEN BRK SEQ / SPL+
-                                          * CHAOS CHS+ SHRED) */
-        for (i = 0; i < 9u; i++)
+        static const uint8_t HO[10] = {0u, 8u, 2u, 1u, 7u, 9u, 3u, 4u, 5u, 6u};   /* (PERFORM KICKS SPLIT GEN BRK SEQ
+                                          * DISPLAY / SPL+ CHAOS CHS+ SHRED) */
+        for (i = 0; i < 10u; i++)
             o[n++] = HO[i];
         break;
     }
@@ -1383,7 +1388,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         tempo_turn(d);
         return;
     }
-    if (k == EN_SELECT && btn & 1u << B_HOME && HOME_PG(ui.page)) {   /* (4 Dec 2026, FLEXOR: "home + select pour
+    if (k == EN_SELECT && btn & 1u << B_HOME && home_here()) {   /* (4 Dec 2026, FLEXOR: "home + select pour
                                       * naviguer dans les onglets de home"): HOME held, SELECT HOME's tabs both ways
                                       * (SELECT alone the tempo there); its release then no next tab, no SLICES view */
         if (home_paged())
@@ -1557,7 +1562,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         return;
     }
     if (k == EN_SELECT && ((ui.page == PG_GLOBAL && ui.gpage != GP_FILL && ui.gpage != GP_BREAK) ||
-                           ui.page == PG_HSET)) {   /* (0.9.2,
+                           (ui.page == PG_HSET && !ui.hdisp))) {   /* (HOME's DISPLAY: the tempo, as HOME) */   /* (0.9.2,
                                       * FLEXOR: SYSTEM, SELECT its parts: MIDI, SETUP, EFFECTS, FX SET, RESET) */
         global_part(glo_next(d));
         return;
@@ -2549,6 +2554,7 @@ static void input(void)
             transport(st.playing, 1);
             app_say("RESET", "");
             ui.home_combo = 1u;          /* (not HOME's next part) */
+            ui.cdj_skip = 1u;            /* (nor its other page) */
         } else if (!LB_CUSTOM && ui.page == PG_TRACK && ui.tpage == 0u && btn & 1u << B_SEL) {
             track_from_here();           /* LOAF BREAKER: TRACKS, SEL + PLAY: PLAY starts the track there */
             ui.tap_combo = 1u;           /* (no SEL click) */
@@ -2564,25 +2570,12 @@ static void input(void)
     if (bdn & 1u << B_HOME) {            /* HOME: PERFORM; again (let go alone), its next tab (18 Dec 2026: HOME twice,
                                           * the other page, gone with it: GENERATOR .. BRK SEQ SEQ's second page) */
         tut_home++;                      /* (the TUTORIAL's count; its HOME step on PERFORM: it stays) */
-        if (home_paged() && hm_t && now - hm_t < HM_DBL_MS && HOME_PG(ui.page)) {   /* (18 Dec 2026, FLEXOR: "avec un
-                                          * double clic avoir derrière Split+, Chaos+, et SHRED"): HOME twice, the other
-                                          * page, on its tab of before; the first press's next tab undone */
-            if (hm_from != 0xFFu)
-                home_go(hm_from);
-            pb_flip();
-            hm_t = 0u;
-            ui.home_hold = 1u;
-            ui.home_combo = 1u;          /* (its release: nothing more) */
-            ui.redraw |= RG_FOOT | RG_BLOCKS;
-        } else if (HOME_PG(ui.page)) {
-            hm_t = now | 1u;
-            hm_from = (uint8_t)home_pos();   /* (TEST: HOME is PERFORM and GENERATOR; SETTINGS 0.9.2-0.9.55,
+        if (home_here()) {   /* (TEST: HOME is PERFORM and GENERATOR; SETTINGS 0.9.2-0.9.55,
                                           * SYSTEM's since; SPLIT, EXPERT, 0.9.71) */
             ui.home_hold = 1u;
             ui.home_combo = (uint8_t)(ui.page == PG_HOME && tut_home_stay());
         } else {
-            hm_t = now | 1u;
-            hm_from = 0xFFu;             /* (from another page: PERFORM; again at once, the second page) */
+            ui.cdj_skip = 0u;            /* (from another page: PERFORM; held on, the second page) */
             ui.page = PG_HOME;
             ui.hkick = 0u;
             ui.redraw |= RG_FOOT | RG_BLOCKS;
@@ -2591,7 +2584,7 @@ static void input(void)
     }
     if (ui.home_hold && !(btn & 1u << B_HOME)) {
         ui.home_hold = 0u;
-        if (!ui.home_combo && HOME_PG(ui.page)) {   /* (the next tab, home_next: PERFORM, GENERATOR, SPLIT (EXPERT), BRK
+        if (!ui.home_combo && home_here()) {   /* (the next tab, home_next: PERFORM, GENERATOR, SPLIT (EXPERT), BRK
                                           * SEQ, CHAOS, CHAOS+, SHRED, round; the TUTORIAL the first three; EXPERT on
                                           * the FM-1 the page's own, pb_turn) */
             if (home_paged())
@@ -2616,7 +2609,9 @@ static void input(void)
             ui.msg_until = plat_ms() + TUT_GLO_MS;
         }
     } else if (bdn & 1u << B_GLO && rst_confirm())
-        ;                                /* (LOAF BREAKER, 0.239: RESET's five clicks done: GLO resets) */
+        ;
+    else if (bdn & 1u << B_GLO && ui.page == PG_HSET && ui.hdisp)
+        global_part(GLO_ORD[0]);         /* (HOME's DISPLAY: GLO, SYSTEM as from any page) */                                /* (LOAF BREAKER, 0.239: RESET's five clicks done: GLO resets) */
     else if (bdn & 1u << B_GLO && ((ui.page == PG_GLOBAL && ui.gpage != GP_FILL && ui.gpage != GP_BREAK) ||
                                    ui.page == PG_HSET)) {
         if (home_paged())
@@ -3062,7 +3057,7 @@ static void leds(void)
     static const uint8_t PAGE_BTN[NPAGES] = {B_HOME, B_HOME, B_FX, B_GLO, B_EDIT, B_LFO, B_SEQ, B_EDIT, B_ENV, B_ARP,
                                              B_EDIT, B_GLO, B_HOME, B_HOME};   /* (TEST: KICK EQ under EDIT; 0.9.56 SETTINGS under GLO) */
     b |= 1u << (IS_KFX() || (ui.page == PG_GLOBAL && ui.gpage == GP_BREAK) ? B_EDIT : ui.page == PG_GLOBAL &&
-                ui.gpage == GP_FILL ? B_SEQ : PAGE_BTN[ui.page]);   /* (LOAF BREAKER: SOUNDS' BREAK, PATTERN's GROOVE) */
+                ui.gpage == GP_FILL ? B_SEQ : ui.page == PG_HSET && ui.hdisp ? B_HOME : PAGE_BTN[ui.page]);   /* (LOAF BREAKER: SOUNDS' BREAK, PATTERN's GROOVE) */
     if (rec_bk() ? (rm_lock ? (plat_ms() / 250u) & 1u : rm_hold) != 0u   /* (0.9.93: REC as SEL: lit held, blinking
                                           * locked) */
         : ui.rec != 0u)
@@ -3490,6 +3485,8 @@ static const char *dom_name(void)
         return "SOUNDS";
     if (ui.page == PG_GLOBAL && ui.gpage == GP_FILL)
         return "PATTERN";
+    if (ui.page == PG_HSET && ui.hdisp)
+        return "LIVE";                   /* (HOME's DISPLAY) */
     return DOM[ui.page % NPAGES];
 }
 static const char *const SEQL[NSEQL] = {"1-16", "17-32", "K1", "K2", "K3", "K4", "S1", "S2", "S3", "S4", "H1", "H2", "H3", "H4", "C1", "C2", "C3", "C4",
@@ -3516,30 +3513,30 @@ static void draw_tabs(void)
                                           * KICK menu's six sections want the room; its picture says KICK n) */
             : cv_text(4, 1, &FONT_T, lab, C_WHITE) + 6;
     }
-    if (HOME_PG(ui.page)) {              /* HOME: PERFORM, GENERATOR (0.9.56, FLEXOR: SETTINGS in SYSTEM); SPLIT (0.9.71,
+    if (home_here()) {                   /* HOME: PERFORM, GENERATOR (0.9.56, FLEXOR: SETTINGS in SYSTEM); SPLIT (0.9.71,
                                           * EXPERT) */
-        static const char *const HE[9] = {"PERFORM", "GENERATOR", "SPLIT", "SPLIT+", "CHAOS", "CHAOS+", "SHRED", "BRK SEQ",
-                                          "KICKS"};   /*
+        static const char *const HE[10] = {"PERFORM", "GENERATOR", "SPLIT", "SPLIT+", "CHAOS", "CHAOS+", "SHRED", "BRK SEQ",
+                                           "KICKS", "DISPLAY"};   /*
                                           * (0.9.71 SPLIT, EXPERT; 0.9.75 CHAOS, 0.9.95 CHAOS+, 29 Nov 2026 BRKCORE;
                                           * BRK SEQ last again, 4 Dec 2026) */
-        static const char *const HS[9] = {"PERFORM", "GEN", "SPLIT", "SPL+", "CHAOS", "CHS+", "SHRED", "BRK SEQ", "KICKS"};   /* (the room) */
+        static const char *const HS[10] = {"PERFORM", "GEN", "SPLIT", "SPL+", "CHAOS", "CHS+", "SHRED", "BSQ", "KICKS", "DISP"};   /* (the room) */
         static const char *const HB[4] = {"PERFORM", "GENERATOR", "BRK SEQ", "KICKS"};   /* (5 Dec 2026, FLEXOR: BEGINNER, BRK SEQ
                                           * its presets; no SPLIT, CHAOS, CHAOS+, SHRED) */
-        static const uint8_t HO[9] = {0u, 8u, 2u, 1u, 7u, 3u, 4u, 5u, 6u};   /* (18 Dec 2026: EXPERT's two pages, pb_list's) */
+        static const uint8_t HO[10] = {0u, 8u, 2u, 1u, 7u, 9u, 3u, 4u, 5u, 6u};   /* (18 Dec 2026: EXPERT's two pages, pb_list's) */
         int32_t at = (int32_t)home_pos();
         if (NOVICE)
             tabs_row(x, HB, 0, 4u, at == 8 ? 3 : at >= 2 ? 2 : at);   /* (BRK SEQ: home_pos 7; KICKS 8, 18 Dec
                                           * 2026) */
         else if (pb_split()) {           /* (PERFORM KICKS SPLIT GEN BRK SEQ / SPL+ CHAOS CHS+ SHRED) */
-            const char *nm[9], *lg[9];
+            const char *nm[10], *lg[10];
             int32_t on = 0;
-            for (i = 0; i < 9u; i++) {
+            for (i = 0; i < 10u; i++) {
                 nm[i] = HS[HO[i]];
                 lg[i] = HE[HO[i]];
                 if (HO[i] == (uint32_t)at)
                     on = (int32_t)i;
             }
-            pb_tabs(x, PB_HOME, HO, nm, lg, 9u, on);
+            pb_tabs(x, PB_HOME, HO, nm, lg, 10u, on);
         }
         else
             tabs_row(x, HS, HE, HOME_N, at);
@@ -4603,7 +4600,13 @@ void app_frame(void)
         int home = ui.page == PG_HOME || ui.page == PG_GEN;
         if (!(ui.btn & 1u << B_HOME))
             ui.cdj_skip = 0u;
-        if (!ui.cdj_skip && home && ui.btn & 1u << B_HOME && now - ui.home_t >= 350u) {
+        if (home_paged() && home_here() && !ui.cdj_skip && ui.btn & 1u << B_HOME && now - ui.home_t >= HM_HOLD_MS) {
+            pb_flip();                   /* (18 Dec 2026, FLEXOR: "rester appuyé sur Home pour aller sur la deuxième
+                                          * page": EXPERT, HOME held, the other page; the view on DISPLAY's K1) */
+            ui.cdj_skip = 1u;
+            ui.home_combo = 1u;
+            ui.redraw |= RG_FOOT | RG_BLOCKS;
+        } else if (!ui.cdj_skip && home && !home_paged() && ui.btn & 1u << B_HOME && now - ui.home_t >= 350u) {
             ui.blocks ^= 1u;
             set.bkeys.bk[BK_VIEW] = ui.blocks;   /* (0.9.2: HOME's SETTINGS' VIEW, kept) */
             set_dirty = 1u;
@@ -7314,7 +7317,7 @@ int app_expect(const char *what, int *got)
     v[384] = (int)lu_freed;              /* (the measures dropped as lb_bu_buf was wanted: a group parked, a restore) */
     v[385] = (int)kk_ref;                /* (HOME › KICKS: the white keys lit as marks, a bit a key) */
     v[386] = kk_act + 1;                 /* (the key lit as playing, 1..16, 0 none) */
-    v[387] = HOME_PG(ui.page) ? (int)home_pos() + 1 : 0;   /* (HOME's tab, 1 PERFORM .. 9 KICKS; 0 not HOME) */
+    v[387] = home_here() ? (int)home_pos() + 1 : 0;   /* (HOME's tab, 1 PERFORM .. 9 KICKS, 10 DISPLAY; 0 not HOME) */
     for (v[388] = 0, i = 0; i < 32u; i++)      /* (HOME › KICKS REPLACE: the white keys kept off, glow and all) */
         v[388] += (int)(kk_off >> i & 1u);
     v[389] = (int)(k16_cfg() | (uint32_t)(k16_pitch() + 12) << 4);   /* (KICKS's key 16: TIMING | REPEAT << 2 | PITCH + 12 << 4) */

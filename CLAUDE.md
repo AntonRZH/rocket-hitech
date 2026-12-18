@@ -255,10 +255,14 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   page's own tabs (`pb_turn`); tabs drawn by page (`pb_tabs`, `tabs_r` 222) with `pb_mark` 1/2 or 2/2 at the right.
   The mark a white box, black letters, PB_MX 216 to the right (FLEXOR, the same day: "on ne voit pas bien le 1/2 ou 2/2"). HOME (the same day, FLEXOR: "dans home en mode expert, laisser le split, Gen et le BRK SEQ après perform et Kick, et
   ensuite avec un double clic avoir derrière Split+, Chaos+, et SHRED"; GEN .. BRK SEQ were SEQ's page 2 in test88
-  only): PERFORM KICKS SPLIT GEN BRK SEQ / SPL+ CHAOS CHS+ SHRED (PB_HOME, pb_list's HO[] codes 0 8 2 1 7 / 3 4 5 6,
-  `home_pg` the second page), HOME alone or HOME held + SELECT the page's next tab (pb_turn), HOME twice within
-  `HM_DBL_MS` 350 the other page (`hm_t`, `hm_from`: the first press's next tab undone; from another page PERFORM, then
-  page 2), SELECT the tempo, BRK SEQ's the bar; the LIVE domain, the HOME light. SEQ one page (P1+BP1 BAR LANE FULL STEP
+  only): PERFORM KICKS SPLIT GEN BRK SEQ DISPLAY / SPL+ CHAOS CHS+ SHRED (PB_HOME, pb_list's HO[] codes 0 8 2 1 7 9 / 3 4
+  5 6, `home_pg` the second page), HOME alone or HOME held + SELECT the page's next tab (pb_turn), HOME held `HM_HOLD_MS`
+  400 the other page (the same day, FLEXOR: "double-cliquer et aller sur la page d'après sans faire exprès, ça se fait
+  très facilement ... rester appuyé sur Home pour aller sur la deuxième page"; a double click in test88 only; main.c's
+  CDJ block, cdj_skip: not after HOME + SELECT / PLAY; from another page PERFORM, held on page 2; the view HOME held
+  flipped is DISPLAY's K1 there, BEGINNER and the host's home_flat as before), DISPLAY code 9: PG_HSET with `ui.hdisp`
+  (home_go; global_part clears it; `home_here`; the LIVE domain, the HOME light, SELECT the tempo, GLO SYSTEM's MIDI),
+  SELECT the tempo, BRK SEQ's the bar; the LIVE domain, the HOME light. SEQ one page (P1+BP1 BAR LANE FULL STEP
   GROOVE), SEQ again HOME; ENV DROP BUILD BUILD BRK DROP BANK / TRACKS PLAY
   CHAIN BRK CHAIN (opens on page 1; CUSTOM's page 2 CHAIN BRK CHAIN); LFO 0-3 / 4-6; GLO MIDI SETUP LIGHTS RESET /
   DISPLAY SCREEN FX SCREEN SET (GLO still confirms RESET); ARP 0 1 2 7 8 / 3 4 5 6 (CUSTOM: ASSIGN HOME K4). FX again

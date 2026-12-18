@@ -42,8 +42,7 @@ Three things worth knowing from the start:
 
 - **Tap SEL alone** and the screen lists every shortcut that works where you are.
 - **A page's button pressed again** opens its second page (EXPERT; 1/2 or 2/2 at the tabs' right): ENV again, for
-  example, is TRACKS, PLAY and the chains. **HOME twice** quickly is HOME's second page: SPLIT+, CHAOS, CHAOS+,
-  SHRED. FX and SEQ go back to HOME. In BEGINNER it takes you back to HOME.
+  example, is TRACKS, PLAY and the chains. **HOME held** opens HOME's second page: SPLIT+, CHAOS, CHAOS+, SHRED. FX and SEQ go back to HOME. In BEGINNER it takes you back to HOME.
 - **Hold SEL and turn K1–K4, on any page**: the kick changes while it plays (DRIVE, SCREAM, D+ SCREECH, DISTO to start).
   Press SEL twice quickly and it stays held (it blinks), so both hands are free.
 
@@ -175,7 +174,7 @@ Each page button is a **domain**, named on the screen:
 
 | Button | Page | Its tabs (SELECT) |
 | --- | --- | --- |
-| HOME | **LIVE**, the main page | Page 1: PERFORM, KICKS, SPLIT, GEN (GENERATOR), BRK SEQ; HOME twice, page 2: SPLIT+ (SPL+), CHAOS, CHAOS+ (CHS+), SHRED. BEGINNER: PERFORM, GENERATOR, BRK SEQ, KICKS (§4) |
+| HOME | **LIVE**, the main page | Page 1: PERFORM, KICKS, SPLIT, GEN (GENERATOR), BRK SEQ (BSQ), DISPLAY (DISP); HOME held, page 2: SPLIT+ (SPL+), CHAOS, CHAOS+ (CHS+), SHRED. BEGINNER: PERFORM, GENERATOR, BRK SEQ, KICKS (§4) |
 | EDIT | **SOUNDS** | The kick's sections: P, ATTACK, BODY, TAIL, DIST, EQ, FX1, FX2, MORE (§9); EDIT again: the snare, the hat, the clap, the kick (§10) |
 | SEQ | **PATTERN** (the row starts with the pattern's name, P1+BP1) | BAR, LANE, FULL, STEP, GROOVE (§7); SEQ again goes back to HOME |
 | ENV | **SONG** | Page 1: DROP, BUILD, BUILD BRK, DROP BANK; ENV again, page 2: TRACKS, PLAY, CHAIN, BRK CHAIN (§8) |
@@ -195,7 +194,8 @@ shows a WHAT'S NEW screen once after the update; any button lets it go.
 | Before | Now |
 | --- | --- |
 | A page's button again: back to HOME | Its second page; again, the first (FX and SEQ still go back to HOME) |
-| HOME: PERFORM, GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED, BRK SEQ, KICKS in one round | Page 1: PERFORM, KICKS, SPLIT, GEN, BRK SEQ; **HOME twice** quickly, page 2: SPLIT+, CHAOS, CHAOS+, SHRED. HOME alone, HOME held + SELECT: the page's next tab |
+| HOME: PERFORM, GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED, BRK SEQ, KICKS in one round | Page 1: PERFORM, KICKS, SPLIT, GEN, BRK SEQ, DISPLAY; **HOME held**, page 2: SPLIT+, CHAOS, CHAOS+, SHRED. HOME alone, HOME held + SELECT: the page's next tab |
+| HOME held on PERFORM: waveform / slices | DISPLAY's K1 VIEW (HOME's last tab of page 1, the same page as SYSTEM › DISPLAY); BEGINNER as before |
 | ENV: TRACKS first | ENV: DROP first; ENV again: TRACKS, PLAY, CHAIN, BRK CHAIN |
 | LFO, GLO, ARP: every tab in one row | Two pages each (the table above) |
 
@@ -208,8 +208,8 @@ shows a WHAT'S NEW screen once after the update; any button lets it go.
 - **PRESETS** picks what goes in: a kick, a drum sound, an effect. Elsewhere it is the pattern, P1–P64.
 - **K1–K4** are the page's four settings, named on the cards.
 - **A page's button pressed again opens its other page** (ENV, LFO, GLO, ARP; EXPERT), on the tab you left it on;
-  **1/2** or **2/2** at the tabs' right says which. HOME again goes to the page's next tab, **HOME twice** quickly to
-  HOME's other page; FX and SEQ again go back to HOME; EDIT again to the next sound. In BEGINNER every page is one page and its button again goes back to HOME.
+  **1/2** or **2/2** at the tabs' right says which. HOME again goes to the page's next tab, **HOME held** to HOME's
+  other page; FX and SEQ again go back to HOME; EDIT again to the next sound. In BEGINNER every page is one page and its button again goes back to HOME.
 - **The white keys play slices** everywhere but on SEQ, BRK SEQ, ARP's effects and SYSTEM › MIDI (where they tap the
   tempo). On the SONG pages they still play slices: the knobs pick there.
 
@@ -259,8 +259,9 @@ PRINT, a step written on STEP. Again: redo.
 
 ## 4. HOME: playing the break
 
-**HOME** is the main page. In EXPERT it has two pages: PERFORM, KICKS, SPLIT, GENERATOR and BRK SEQ, then, **HOME
-twice** quickly, SPLIT+, CHAOS, CHAOS+ and SHRED (1/2 or 2/2 at the tabs' right). **HOME** again goes to the page's
+**HOME** is the main page. In EXPERT it has two pages: PERFORM, KICKS, SPLIT, GENERATOR, BRK SEQ and DISPLAY (the
+waveform's settings: VIEW, WAVE TYPE, WAVE ZOOM, BREAK TIME, as SYSTEM › DISPLAY), then, **HOME held**, SPLIT+, CHAOS,
+CHAOS+ and SHRED (1/2 or 2/2 at the tabs' right). **HOME** again goes to the page's
 next tab (**HOME held + SELECT** both ways); SELECT alone is the tempo (on BRK SEQ the bar). In BEGINNER, HOME has
 PERFORM, GENERATOR, BRK SEQ, KICKS.
 
@@ -278,7 +279,7 @@ On HOME, **SELECT** is the tempo (1 BPM a detent) and **ALGORITHM** the break.
 
 ### PERFORM
 
-![PERFORM: the mix scrolling in from the right, the bar and beat top left](img/home-perform.png "PERFORM") ![HOME held: the slices, each with its role, K S H P](img/home-slices.png "The slices")
+![PERFORM: the mix scrolling in from the right, the bar and beat top left](img/home-perform.png "PERFORM") ![DISPLAY K1 SLICES: the slices, each with its role, K S H P](img/home-slices.png "The slices")
 
 The page shows **what leaves the mix** scrolling in from the right, as a track on a CDJ: the lows red, the mids green,
 the highs blue (a kick reads red to orange, a snare green, the hats blue). Four beats fill the screen, the bar and beat
@@ -513,8 +514,8 @@ K4 PICK; the white keys play slices.
 
 ### KICKS (a TEST)
 
-From a player's idea: the white keys play the kicks. HOME's last tab (HOME held + SELECT one detent left from
-PERFORM). Its sixteen tiles are the keys, each with its rhythm in sixteen dots.
+From a player's idea: the white keys play the kicks. HOME's second tab in EXPERT (HOME once from
+PERFORM), its last in BEGINNER. Its sixteen tiles are the keys, each with its rhythm in sixteen dots.
 
 - **K2 KICK KEYS**: **OFF** (the keys play the slices, as PERFORM), **REPLACE** (a key held: its rhythm instead of the
   pattern's kicks, from the next 16th; let go, the pattern's again), **ADD** (the keys' kicks on top of the pattern's),
@@ -1399,7 +1400,7 @@ there, from its first item (§8): slaved to a master, the song starts with it.
 
 | Knob | Does |
 | --- | --- |
-| K1 VIEW | WAVEFORM or SLICES, on PERFORM and GENERATOR (HOME held flips it) |
+| K1 VIEW | WAVEFORM or SLICES, on PERFORM and GENERATOR (HOME held flips it in BEGINNER) |
 | K2 WAVE TYPE | The waveforms' colours: RGB, SERATO, 3 BAND, BLUE (the CDJ view, the kick's and drums' pictures) |
 | K3 WAVE ZOOM | How much of the past the CDJ view holds |
 | K4 BREAK TIME | NORMAL, HALF, HALF FAST, DOUBLE (§4) |
@@ -1548,9 +1549,9 @@ the plugin's track (channel 16) and the plugin's MIDI out back to the FM-1 for t
 | REC + ALGORITHM | The BRK SEQ pattern, any page |
 | REC + SELECT | BREAK TIME, any page |
 | REC + PRESETS | On BRK SEQ: a preset loaded into the BP pattern |
-| HOME held | PERFORM's view: waveform / slices |
+| HOME held | EXPERT: HOME's other page; BEGINNER: PERFORM's view, waveform / slices |
 | HOME held + SELECT | HOME's tabs (the page's) |
-| HOME twice | HOME's other page: SPLIT+, CHAOS, CHAOS+, SHRED (EXPERT) |
+| HOME held (EXPERT) | HOME's other page: SPLIT+, CHAOS, CHAOS+, SHRED |
 | ENV, LFO, GLO, ARP again | Its other page, 1/2 or 2/2 (EXPERT) |
 | HOME + PLAY | Back to bar 1 |
 | LFO held + K1–K4 | BREAK, KICK, PERC levels and the FX fader, any page |

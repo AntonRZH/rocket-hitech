@@ -166,7 +166,7 @@ const tabTo = async (cat, name, file) => {          // a category (its page butt
   check(crumb.includes(name), `the FM-1 taken to ${name} (${crumb})`);
   if (file) await page.screenshot({ path: join(out, file) });
 };
-await tabTo(1, "BRK SEQ", "studio_bseq.png");     // (HOME's: CHAOS on its second page, HOME twice)
+await tabTo(1, "BSQ", "studio_bseq.png");     // (HOME's: CHAOS on its second page, HOME held)
 check((await page.$$(".bqgrid .lane")).length === 5, "BRK SEQ: its five lanes");
 const on0 = await page.$$eval(".bqgrid .bs.on", (b) => b.length);
 await page.click('.bqgrid .bs[data-l="1"][data-s="2"]');

@@ -1669,8 +1669,8 @@ function drawNavModel() {
 let shiftDn = false;
 async function goDomain(i) {
   if (!M) return;
-  if (M.dom === DOMS[i][0] && DOMS[i][0] === "LIVE") {   /* (18 Dec 2026: HOME twice, its other page, as on the FM-1) */
-    await tap(B.HOME); await sleep(60); await tap(B.HOME);
+  if (M.dom === DOMS[i][0] && DOMS[i][0] === "LIVE") {   /* (18 Dec 2026: HOME held, its other page, as on the FM-1) */
+    await hold(B.HOME, 1); await sleep(550); await hold(B.HOME, 0); soon();
   } else if (M.dom !== DOMS[i][0] || !/PATTERN|SOUNDS/.test(DOMS[i][0]))
     await tap(DOMS[i][1]);                   /* (on its domain already, the button again: its other page, as on the
                                                * FM-1 (EXPERT); SEQ one page: nothing; FX, BEGINNER: HOME) */

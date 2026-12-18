@@ -15,8 +15,9 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
 - **The page buttons changed (EXPERT; a WHAT'S NEW screen says so once after the update).** A page's button pressed
   again no longer goes back to HOME: it opens its second page (1/2 or 2/2 in a white box at the tabs' right), on the tab you left
   it on; again, the first. SELECT goes round the page's own tabs. **HOME**: PERFORM, KICKS, SPLIT, GENERATOR, BRK
-  SEQ; **HOME twice** quickly, its page 2: SPLIT+, CHAOS, CHAOS+, SHRED (HOME alone or HOME held + SELECT the page's
-  next tab; SELECT still the tempo). **SEQ** one page, again HOME. **ENV**: DROP, BUILD, BUILD BRK, DROP BANK / TRACKS, PLAY, CHAIN, BRK CHAIN. **LFO**: LEVELS, ROUTING, MASTER,
+  SEQ, DISPLAY (the waveform's settings, as SYSTEM › DISPLAY: the view HOME held changed before is its K1); **HOME
+  held**, its page 2: SPLIT+, CHAOS, CHAOS+, SHRED (HOME alone or HOME held + SELECT the page's next tab; SELECT still
+  the tempo). **SEQ** one page, again HOME. **ENV**: DROP, BUILD, BUILD BRK, DROP BANK / TRACKS, PLAY, CHAIN, BRK CHAIN. **LFO**: LEVELS, ROUTING, MASTER,
   DYNAMICS / FILTERS, BRK MIX, CROSS. **GLO**: MIDI, SETUP, LIGHTS, RESET / DISPLAY, SCREEN FX, SCREEN SET. **ARP**: ARP,
   BLACK, SEL BLACK, REC, REC K / ASSIGN, HOME K4, MOTION, M SET. FX, SEQ and EDIT as before; BEGINNER as before. The
   manual's "What moved" lists it all.

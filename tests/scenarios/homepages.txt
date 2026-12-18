@@ -2,8 +2,9 @@
 # deuxième onglet"; then "dans home en mode expert, laisser le split, Gen et le BRK SEQ après perform et Kick, et
 # ensuite avec un double clic avoir derrière Split+, Chaos+, et SHRED"): EXPERT, a page's button pressed again on it
 # opens its other page, on the tab it was left on; SELECT the page's own tabs. HOME: PERFORM KICKS SPLIT GEN BRK SEQ /
-# SPL+ CHAOS CHS+ SHRED, HOME alone the page's next tab, HOME twice the other page, HOME + SELECT the page's tabs
-# (SELECT alone the tempo, BRK SEQ's bar). SEQ one page (again: HOME). ENV, LFO, GLO, ARP two pages each. (The
+# SPL+ CHAOS CHS+ SHRED; then (FLEXOR: "rester appuyé sur Home pour aller sur la deuxième page") HOME held the other
+# page, DISPLAY page 1's last; HOME alone the page's next tab, HOME + SELECT the page's tabs (SELECT alone the tempo,
+# BRK SEQ's bar). SEQ one page (again: HOME). ENV, LFO, GLO, ARP two pages each. (The
 # simulator's other scenarios keep the one round: home_pages 1 here.) pbs: the domain x 10 + its page (1x HOME, 2x SEQ,
 # 3x ENV, 4x LFO, 5x GLO, 6x ARP).
 #   app/build/host/loaf-breaker_host tests/scenarios/homepages.txt app/build/scenarios
@@ -15,10 +16,10 @@ shot whatsnew.png
 tap SEQ
 wait 300
 expect news 0   # (any press lets it go, and does nothing else)
-expect_msg HOME TWICE: PAGE 2
+expect_msg HOME HELD: PAGE 2
 expect hpos 1
 expect pbs 11
-# HOME's page 1, a tab a press: PERFORM KICKS SPLIT GEN BRK SEQ, round
+# HOME's page 1, a tab a press: PERFORM KICKS SPLIT GEN BRK SEQ DISPLAY, round
 tap HOME
 wait 500
 expect hpos 9   # (KICKS)
@@ -37,13 +38,21 @@ wait 300
 expect hpos 8   # (SELECT: BRK SEQ's bar, the tab kept)
 tap HOME
 wait 500
-expect hpos 1   # (PERFORM again)
+expect hpos 10  # (DISPLAY: SYSTEM's, the waveform's settings)
 expect pbs 11
-# HOME twice: page 2, SPL+ to start
-tap HOME
-wait 100
+expect_msg LIVE
+shot pages_home_disp.png
+turn SELECT 1 10
+wait 300
+expect hpos 10  # (SELECT: the tempo, as on HOME)
 tap HOME
 wait 500
+expect hpos 1   # (PERFORM again)
+# HOME held: page 2, SPL+ to start
+press HOME
+wait 600
+release HOME
+wait 300
 expect hpos 4   # (SPLIT+)
 expect pbs 12
 expect_msg PAGE 2/2
@@ -52,11 +61,10 @@ turn SELECT 1 10
 wait 300
 expect hpos 4   # (SELECT alone: the tempo)
 tap HOME
-wait 500
-expect hpos 5   # (CHAOS)
+wait 100
 tap HOME
 wait 500
-expect hpos 6   # (CHAOS+)
+expect hpos 6   # (two quick presses: two tabs on, the page kept: CHAOS+)
 tap HOME
 wait 500
 expect hpos 7   # (SHRED)
@@ -66,29 +74,36 @@ expect hpos 4   # (SPLIT+ again: round page 2)
 press HOME
 wait 100
 turn SELECT -1 10
-wait 200
+wait 700
 release HOME
 wait 400
-expect hpos 7   # (HOME + SELECT: the page's tabs, both ways)
+expect hpos 7   # (HOME + SELECT: the page's tabs, both ways; held on, no page change)
 tap HOME
 wait 500
 expect hpos 4
 tap HOME
 wait 500
 expect hpos 5   # (CHAOS)
-# HOME twice again: page 1, on PERFORM where it was left (the first press's next tab undone on page 2)
-tap HOME
-wait 100
-tap HOME
-wait 500
+# HOME held again: page 1, on PERFORM where it was left
+press HOME
+wait 600
+release HOME
+wait 300
 expect hpos 1
 expect pbs 11
-tap HOME
-wait 100
-tap HOME
-wait 500
+press HOME
+wait 600
+release HOME
+wait 300
 expect hpos 5   # (page 2, on CHAOS where it was left)
-# From another page: HOME PERFORM; HOME twice at once, page 2
+press HOME
+wait 100
+tap PLAY
+wait 600
+release HOME
+wait 300
+expect hpos 5   # (HOME + PLAY: no page change)
+# From another page: HOME PERFORM; held on, page 2
 tap LFO
 wait 500
 tap HOME
@@ -96,12 +111,28 @@ wait 500
 expect hpos 1
 tap LFO
 wait 500
-tap HOME
-wait 100
-tap HOME
-wait 500
+press HOME
+wait 600
+release HOME
+wait 300
 expect hpos 5
 expect pbs 12
+# GLO from HOME's DISPLAY: SYSTEM
+press HOME
+wait 600
+release HOME
+wait 300
+expect hpos 1
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+tap HOME
+wait 500
+expect hpos 10
+tap GLO
+wait 500
+expect pbs 51
 # SEQ: one page; again HOME
 tap SEQ
 wait 500

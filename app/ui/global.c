@@ -844,6 +844,7 @@ static void draw_global(const brk_status_t *st)
 static void global_part(uint32_t g)      /* GLO (again: the next part) and ALGORITHM on GLOBAL (LOAF BREAKER: and the
                                           * break's page, GROOVE) */
 {
+    ui.hdisp = 0u;                       /* (SYSTEM's DISPLAY, not HOME's) */
     if (g == GLO_HSET) {                 /* (0.9.56: SYSTEM's SETTINGS, HOME's before) */
         ui.page = PG_HSET;
         ui.redraw |= RG_FOOT | RG_BLOCKS;
@@ -2222,7 +2223,7 @@ static void draw_hset(void)
     tenths_text((int32_t)set.tempo_x10 * (bt_mode() == 3u ? 2 : 1) / ((set.bkeys.bk[BK_BHALF] & 1u) ? 2 : 1), v);
     text_cat(t, v);
     text_cat(t, " BPM");
-    cv_text(6, 2, &FONT_XS, "HOME HELD: WAVEFORM / SLICES", C_DIM);
+    cv_text(6, 2, &FONT_XS, "K1: WAVEFORM OR SLICES", C_DIM);
     {                                    /* (0.9.70, FLEXOR: PRESETS, the strip's style) */
         char sv[32] = "PRESETS: THE STRIP ";
         text_cat(sv, SS_NAME[strip_style()]);
