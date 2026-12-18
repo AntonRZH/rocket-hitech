@@ -341,7 +341,7 @@ BRK_COLD static void bell_make(uint32_t b, int32_t gd, int32_t fs, int32_t qs, f
 }
 static volatile kick_ps_t p_ps;          /* (2 Dec 2026) kick_set_ps */
 BRK_COLD void kick_set_ps(const kick_ps_t *x) { *(kick_ps_t *)&p_ps = *x; }
-BRK_COLD static void kc_make(const kick_t *k, kc_t *c, const volatile int8_t *syn, const kick_lab_t *lab)
+BRK_COLD static void kc_make(const kick_t *k, kc_t *c, const volatile int8_t *syn, const kick_lab_t *lab, float sb)
 {
     uint32_t i;
     for (i = 0; i < KICK_LAYERS; i++) {
@@ -406,7 +406,7 @@ BRK_COLD static void kc_make(const kick_t *k, kc_t *c, const volatile int8_t *sy
             c->f[j] *= tune;
     }
     {                                    /* (TEST) the REVERSE BASS */
-        float spb = brk_clampf(p_spb, 2000.0f, 60000.0f);
+        float spb = brk_clampf(sb, 2000.0f, 60000.0f);   /* (sb: the beat, the render's p_spb; LEVEL's its own) */
         c->rb_lvl = brk_clampf(p_rbl, 0.0f, 1.0f) * 0.8f;
         c->rb_k = 1.0f + 3.0f * brk_clampf(p_rbk, 0.0f, 1.0f);
         c->rb_s = (uint32_t)(spb * (0.125f + 0.5f * brk_clampf(p_rbs, 0.0f, 1.0f)));
@@ -547,7 +547,7 @@ BRK_COLD static void kc_make(const kick_t *k, kc_t *c, const volatile int8_t *sy
         c->tok_k = brk_clampf(6.2832f * f0 / (float)BRK_SR, 0.01f, 0.9f);
         c->g_len = 0u;
         if (x.gate && x.gate < KICK_GATES) {
-            float spb = p_spb > 2000.0f ? p_spb : 2000.0f, fn;
+            float spb = sb > 2000.0f ? sb : 2000.0f, fn;
             c->g_len = (uint32_t)(spb / (float)CHOPS[x.gate]);
             c->g_on = (uint32_t)((float)c->g_len * (0.1f + 0.008f * (float)(x.gate_len > 100u ? 100u : x.gate_len)));
             c->g_start = (uint32_t)(spb * 0.25f);
@@ -1203,11 +1203,11 @@ void kick_render(float *out, uint32_t n, const uint16_t *at, uint32_t nat)
         ks_on = 0u;
         return;
     }
-    kc_make(&k, &c, p_syn, &lab);
+    kc_make(&k, &c, p_syn, &lab, p_spb);
     if (st_on) {                         /* (the attack's settings: no rumble, reverse bass or clean sub of its own) */
         kick_t ak = *(const kick_t *)&p_ak;
         kick_lab_t al = *(const kick_lab_t *)&p_alab;
-        kc_make(&ak, &c2, p_asyn, &al);
+        kc_make(&ak, &c2, p_asyn, &al, p_spb);
         c2.rum = c2.rb_lvl = c2.csub = 0.0f;
         c2.tok_lvl = 0.0f;               /* (0.9.45: TOK and the gate the tail kick's alone) */
         c2.g_len = 0u;
@@ -1273,7 +1273,7 @@ BRK_COLD void kick_shape(const kick_t *k, uint8_t *px, uint32_t n, uint32_t ms, 
     uint32_t i, total = ms * (BRK_SR / 1000u), per = total / (n ? n : 1u);
     {
         kick_lab_t lab = *(const kick_lab_t *)&p_lab;
-        kc_make(k, &c, p_syn, &lab);
+        kc_make(k, &c, p_syn, &lab, p_spb);
     }
     c.rum = 0.0f;                        /* (the picture: no rumble, its line is the kick's playing) */
     c.rb_lvl = 0.0f;                     /* (nor the REVERSE BASS) */
@@ -1308,7 +1308,7 @@ BRK_COLD void kick_rgb(const kick_t *k, uint8_t (*col)[4], uint32_t n, uint32_t 
     float l1 = 0.0f, l2 = 0.0f, e[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     {
         kick_lab_t lab = *(const kick_lab_t *)&p_lab;
-        kc_make(k, &c, p_syn, &lab);
+        kc_make(k, &c, p_syn, &lab, p_spb);
     }
     c.rum = 0.0f;
     c.rb_lvl = 0.0f;
@@ -1351,7 +1351,7 @@ BRK_COLD void kick_wave(const kick_t *k, int8_t *px, uint32_t n, uint32_t ms, ui
     uint32_t i, total = ms * (BRK_SR / 1000u), per = total / (n ? n : 1u);
     {
         kick_lab_t lab = *(const kick_lab_t *)&p_lab;
-        kc_make(k, &c, p_syn, &lab);
+        kc_make(k, &c, p_syn, &lab, p_spb);
     }
     c.rum = 0.0f;
     c.rb_lvl = 0.0f;
@@ -1433,13 +1433,13 @@ BRK_COLD uint32_t kick_cost(uint16_t *w)
     kick_lab_t lab = *(const kick_lab_t *)&p_lab;
     kc_t c;
     uint32_t t;
-    kc_make(&k, &c, p_syn, &lab);
+    kc_make(&k, &c, p_syn, &lab, p_spb);
     t = kc_cost(&c, w);
     if (p_aon && lab.src) {              /* (STACK: the attack's voice too, as kick_render makes it) */
         uint16_t w2[KICK_CO_N];
         kick_t ak = *(const kick_t *)&p_ak;
         kick_lab_t al = *(const kick_lab_t *)&p_alab;
-        kc_make(&ak, &c, p_asyn, &al);
+        kc_make(&ak, &c, p_asyn, &al, p_spb);
         c.rum = c.csub = 0.0f;
         w[KICK_CO_STACK] = (uint16_t)kc_cost(&c, w2);
         t += w[KICK_CO_STACK];
@@ -1463,7 +1463,7 @@ BRK_COLD void kick_pic_start(const kick_t *k, uint32_t rgb, uint8_t (*col)[4], u
 {
     kick_lab_t lab = *(const kick_lab_t *)&p_lab;
     uint32_t j;
-    kc_make(k, &kp.c, p_syn, &lab);
+    kc_make(k, &kp.c, p_syn, &lab, p_spb);
     kp.c.rum = 0.0f;                     /* (the picture: no rumble, no REVERSE BASS, as kick_rgb) */
     kp.c.rb_lvl = 0.0f;
     kp.v.rng = 0x5eed1u;
@@ -1490,36 +1490,90 @@ BRK_COLD void kick_pic_start(const kick_t *k, uint32_t rgb, uint8_t (*col)[4], u
     kp.on = n && kp.per;
 }
 /* (17 Dec 2026, FLEXOR: "un procédé fiable pour avoir un volume similaire sur mes kicks") KICK › MORE › LEVEL: the kick
- * as the engine has it now (its switches, LAB, SYNTH, TOK, PRE EQ, WRECK ...) at VOLUME 1, one hit, in kp (the picture's
- * words); its RUMBLE too, on the caller's line (the kick playing's is the render's), not STACK's attack voice.
- * Returns what it is made of, hashed (its volume left out) */
-BRK_COLD uint32_t kick_hear_start(int16_t *line, uint32_t len)
+ * heard a slice at a time from the main loop (18 Dec 2026), as the engine has it now (its switches, LAB, SYNTH, its
+ * RUMBLE, TOK, PRE EQ, WRECK ...; not STACK's attack voice) at VOLUME 1, one hit. Its kc_t made again for each slice
+ * from the engine's kick into the caller's room (kick_hear_make: the same kick and beat, the same bytes; hashed, its
+ * volume left out), its voice in the pictures' words (kh: the caller has none worked out meanwhile), its RUMBLE's line
+ * the caller's, in pieces: the voice reads and writes each where it is, the same samples as one line in one piece (its
+ * place wraps at rlen, a piece's length here, and is set again for the next) */
+typedef struct {
+    kv_t v;
+    uint32_t g, len, two;                /* where the RUMBLE's line is, its length (samples); a RUMBLE on: two beats */
+} kh_t;
+_Static_assert(sizeof(kh_t) <= sizeof brk_pic_mem, "LEVEL's voice fits brk_pic_mem");
+_Static_assert(sizeof(kc_t) <= sizeof(kick_hc_t), "kick_hc_t holds a kc_t");
+#define kh (*(kh_t *)brk_pic_mem)
+BRK_COLD uint32_t kick_hear_make(kick_hc_t *hc, float spb, uint32_t *rlen)
 {
+    kc_t *c = (kc_t *)(void *)hc;
     kick_t k = *(const kick_t *)&p_k;
     kick_lab_t lab = *(const kick_lab_t *)&p_lab;
-    uint32_t i, h = 2166136261u, *w = (uint32_t *)brk_pic_mem;
-    const uint8_t *b = (const uint8_t *)&kp.c;
-    for (i = 0; i < sizeof(kp_t) / 4u; i++)
+    uint32_t i, h = 2166136261u, *w = (uint32_t *)(void *)hc;
+    const uint8_t *b = (const uint8_t *)c;
+    for (i = 0; i < sizeof(kc_t) / 4u; i++)
         w[i] = 0u;
-    kc_make(&k, &kp.c, p_syn, &lab);
-    kp.c.vol = 1.0f;
-    for (i = 0; i < sizeof kp.c; i++)
+    kc_make(&k, c, p_syn, &lab, spb);
+    c->vol = 1.0f;
+    for (i = 0; i < sizeof(kc_t); i++)
         h = (h ^ b[i]) * 16777619u;
-    if (line && kp.c.rlen <= len)        /* (its RUMBLE on a line of its own, the caller's, cleared) */
-        kp.c.rbuf = line;
-    else
-        kp.c.rum = 0.0f;
-    kp.v.rng = 0x5eed1u;
-    kp.v.pm = 1.0f;
-    kv_hit(&kp.v);
-    kp.v.declick = 0.0f;
+    *rlen = c->rum > 0.0f ? KICK_HEAR_RUM | c->rlen : 0u;
     return h;
 }
-BRK_COLD void kick_hear(float *out, uint32_t n) { kv_run_p(&kp.v, &kp.c, out, n); }
-BRK_COLD int kick_hear_hit(void)         /* (its next hit, as the kick playing has it: 1 when it has a RUMBLE heard on) */
+BRK_COLD void kick_hear_start(uint32_t rlen)
 {
-    kv_hit(&kp.v);
-    return kp.c.rum > 0.0f;
+    uint32_t i, *w = (uint32_t *)brk_pic_mem;
+    for (i = 0; i < sizeof(kh_t) / 4u; i++)
+        w[i] = 0u;
+    kh.v.rng = 0x5eed1u;
+    kh.v.pm = 1.0f;
+    kv_hit(&kh.v);
+    kh.v.declick = 0.0f;
+    kh.len = rlen & ~KICK_HEAR_RUM;
+    kh.two = rlen >> 31;
+}
+BRK_COLD void kick_hear(kick_hc_t *hc, float *out, uint32_t n, const kick_line_t *ln)
+{
+    kc_t *c = (kc_t *)(void *)hc;
+    int16_t *rb = c->rbuf;
+    float rum = c->rum;
+    uint32_t rl = c->rlen, cap = 0u, j;
+    for (j = 0u; ln && j < ln->np && j < KICK_LN_N; j++)
+        cap += ln->n[j];
+    if (!(rum > 0.0f) || !kh.len || cap < kh.len) {   /* (no RUMBLE; or no line for it: none heard) */
+        c->rum = 0.0f;
+        kv_run_p(&kh.v, c, out, n);
+        c->rum = rum;
+        return;
+    }
+    while (n) {                          /* (the line's place: its piece, where in it; as far as the piece, the line) */
+        uint32_t at = 0u, o, m;
+        for (j = 0u; kh.g >= at + ln->n[j]; j++)
+            at += ln->n[j];
+        o = kh.g - at;
+        m = ln->n[j] - o;
+        m = m < kh.len - kh.g ? m : kh.len - kh.g;
+        m = m < n ? m : n;
+        c->rbuf = ln->p[j];
+        c->rlen = ln->n[j];
+        kh.v.rpos = o;
+        kv_run_p(&kh.v, c, out, m);
+        out += m;
+        n -= m;
+        kh.g = kh.g + m >= kh.len ? 0u : kh.g + m;
+    }
+    c->rbuf = rb;
+    c->rlen = rl;
+}
+BRK_COLD int kick_hear_hit(void)         /* (its next hit, as the kick playing has it: 1 when it has a RUMBLE on) */
+{
+    kv_hit(&kh.v);
+    return (int)kh.two;
+}
+BRK_COLD void *kick_hear_room(uint32_t *bytes)
+{
+    uint32_t o = ((uint32_t)sizeof(kh_t) + 7u) & ~7u;
+    *bytes = (uint32_t)sizeof brk_pic_mem - o;
+    return (uint8_t *)brk_pic_mem + o;
 }
 BRK_COLD int kick_pic_step(uint32_t ticks)   /* 1: done (or nothing begun) */
 {

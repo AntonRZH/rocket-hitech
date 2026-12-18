@@ -223,12 +223,33 @@ enum { KICK_CO_VOICE, KICK_CO_DISTO, KICK_CO_SCREAM, KICK_CO_SCREECH, KICK_CO_PR
        KICK_CO_WRECK, KICK_CO_DENV, KICK_CO_RUMBLE, KICK_CO_CSUB, KICK_CO_SPLIT, KICK_CO_LFX, KICK_CO_TFILT,
        KICK_CO_ASYM, KICK_CO_STACK, KICK_CO_N };
 uint32_t kick_cost(uint16_t *w);
-/* (17 Dec 2026) KICK › MORE › LEVEL: the kick as the engine has it (its RUMBLE on the caller's line; not STACK's attack
- * voice), at VOLUME 1, one hit begun (returns what it is made of, hashed, its volume left out), then n samples more of
- * it; in the pictures' words (brk_pic_mem). Main loop */
-uint32_t kick_hear_start(int16_t *line, uint32_t len);   /* (line: its RUMBLE's, cleared, len long; 0 none heard) */
-void kick_hear(float *out, uint32_t n);
-int kick_hear_hit(void);                 /* (the next hit; 1: a RUMBLE, whose echoes the hits before feed) */
+/* (17 Dec 2026) KICK › MORE › LEVEL: the kick as the engine has it (its RUMBLE too; not STACK's attack voice), at
+ * VOLUME 1, heard a slice at a time by the main loop (18 Dec 2026). kick_hear_make: the kick as it is now into the
+ * caller's room (a kick_hc_t on its stack, made again for each slice: the same bytes while the kick and spb, the beat
+ * in samples (the REVERSE BASS's, TAIL GATE's), stay); returns what it is made of, hashed (its volume left out); *rlen
+ * its RUMBLE's line in samples | KICK_HEAR_RUM, 0 no RUMBLE. kick_hear_start(that *rlen): one hit begun, the voice in
+ * the pictures' words (brk_pic_mem: none worked out meanwhile), at the line's start (its samples cleared by the
+ * caller). kick_hear: n samples more of it, its RUMBLE's line in the caller's pieces (memory idle meanwhile; less in
+ * all than the line: no RUMBLE heard). kick_hear_hit: the next hit (1: a RUMBLE, whose echoes the hits before feed).
+ * kick_hear_room: brk_pic_mem past the voice, the caller's while it hears. Main loop */
+#define KICK_HEAR_RUM 0x80000000u
+#define KICK_HC_BYTES 640u
+typedef union {
+    void *p;
+    float f;
+    uint32_t w[KICK_HC_BYTES / 4u];
+} kick_hc_t;
+#define KICK_LN_N 8u
+typedef struct {
+    int16_t *p[KICK_LN_N];               /* the line's pieces, in order */
+    uint16_t n[KICK_LN_N];               /* their samples */
+    uint32_t np;
+} kick_line_t;
+uint32_t kick_hear_make(kick_hc_t *hc, float spb, uint32_t *rlen);
+void kick_hear_start(uint32_t rlen);
+void kick_hear(kick_hc_t *hc, float *out, uint32_t n, const kick_line_t *ln);
+int kick_hear_hit(void);
+void *kick_hear_room(uint32_t *bytes);
 
 void kick_init(void);
 void kick_set(const kick_t *k);          /* main loop: read at the next render */

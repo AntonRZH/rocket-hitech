@@ -980,6 +980,8 @@ static int pat_go(uint32_t g)            /* LOAF BREAKER: pattern g (0..63) the 
             return 0;
         }
         chg = chg && playing_now();      /* (0.9.99: playing, a changed group is parked, not written) */
+        if (chg)
+            lu_free_bu();                /* (18 Dec 2026: its place, lb_bu_buf, KICK › MORE › LEVEL's measure's no more) */
         if (park.on && park.g == grp) {  /* (back to the parked group: from RAM, swapped with this one) */
             park_swap();
             set.pgrp = (uint8_t)grp;

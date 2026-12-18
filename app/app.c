@@ -2331,6 +2331,7 @@ uint8_t lb_bu_buf[sizeof(park_d_t) > 3840u ? sizeof(park_d_t) : 3840u] __attribu
 static struct {
     uint8_t on, g;
 } park;
+static void lu_free_bu(void);            /* (ui/kick.c: KICK › MORE › LEVEL's measure out of lb_bu_buf) */
 static uint8_t grp_unsaved;              /* (the group in RAM came back from park: changed whatever its hash) */
 static int grp_changed(void) { return grp_new || grp_unsaved || grp_hash() != grp_sum; }
 static uint8_t wiped;                    /* LOAF BREAKER (0.263): SYSTEM › RESET WIPE MEMORY done: nothing saved until a
@@ -2700,6 +2701,7 @@ int app_backup_playing(void)             /* (a backup or a restore asked: playin
     if (playing_now())
         return 1;
     (void)park_save();
+    lu_free_bu();                        /* (18 Dec 2026: a restore's scratch, not LEVEL's measure's) */
     return 0;
 }
 void app_backup_flush(void) { store_all(); }   /* (stopped: everything as it is now, saved first) */
