@@ -21,6 +21,12 @@ the code changed a lot, measure again (the image with and without each). 18 Dec 
 inlined, each out alone, then the nine that shrank the image added one at a time: brk_mb_db24 .. draw_vinyl, -256 B
 (brk_mb_knee_db and draw_fx left: with the others they gained nothing).
 
+LEFT_IN (18 Dec 2026, room2): the other way round, functions with 16 B or more of local arrays left to the optimiser
+(16-56 B each: their callers' frames that much bigger): each of the 158 the pass kept out let in alone, then the 29 of
+app/ that shrank the image let in one at a time, kept while it shrank: -976 B (fm1-base's own, bu_step fm1_main
+safe_main ota_stage_head restore_rx, never tried together; snl_turn, edx_view, co_picture, ovl_order_fix,
+pad_knob_turn, poly_row_turn and wipe_step gained nothing with the others). Main loop only, as OUT_TOO.
+
   size_pass.py IN.ll OUT.ll [UNIT]
 """
 import os
@@ -37,6 +43,9 @@ OUT_TOO = {"edx_sysex", "draw_wave", "edx_vedit", "chain_picture", "draw_help", 
            "chain_poll", "fx_slice_col", "bk_more_turn", "fx_reset", "bk_more_value", "bmx_from_fx", "bch_bars_of",
            "kfx_mem_put", "seq_rows", "rst_confirm", "chaos_print", "clk_mul", "sl_kick", "kx2_at", "fxm_f",
            "brk_mb_db24", "chain_name", "apply_flush", "sv_dim", "draw_perc_big", "draw_split", "draw_vinyl"}
+LEFT_IN = {"xl_turn", "klab_turn", "co_turn", "edx_rgb", "kx2_turn", "lu_turn", "ms_turn", "mutate", "wv_turn",
+           "x_knob_turn", "draw_pe", "mb_knob_turn", "notes_ch_turn", "ovl_step", "slx_knob_turn", "chain_turn",
+           "keq_turn", "kick_cards", "perc_cards", "co_poll", "lu_picture", "xb_turn"}
 
 
 def main():
@@ -91,7 +100,7 @@ def main():
         if f in hot or "alwaysinline" in attrs or "noinline" in attrs:
             continue
         arr = sum(int(k) * WIDTH.get(t, 4) for ln in body[f] for k, t in ALLOCA.findall(ln))
-        if arr < least and f not in OUT_TOO:
+        if (arr < least or f in LEFT_IN) and f not in OUT_TOO:
             continue
         lines[i] = re.sub(r" (#\d+)([^{]*\{\s*)$", r" noinline \1\2", lines[i])
         n += 1
