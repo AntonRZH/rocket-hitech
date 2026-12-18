@@ -16,8 +16,23 @@ static void klab_value(int i, char *t);
 static float klab_norm(int i);
 static void klab_turn(int i, int32_t d);
 static void ab_take(void);
-static uint8_t lu_all;                   /* (17 Dec 2026: KICK › MORE › LEVEL's MATCH ALL, below: the kick on it + 1, 0
-                                          * none) */
+static struct {                          /* (17 Dec 2026: KICK › MORE › LEVEL's, below, in RAM alone; 18 Dec 2026: one
+                                          * object, in .data for lu_l1's -999, where there was room: its bytes merged
+                                          * among the others' pushed a block of them 16 B on, SRAM free 16 B less) */
+    uint32_t sig;                        /* lu_sig: the kick lu_l1 is of, lu_hash; 0 none */
+    int16_t l1;                          /* lu_l1: tenths of LUFS; -999 not measured, or silent */
+    uint16_t tx, cnt;                    /* lu_tx: the tempo measured at, x10; lu_cnt: MATCH ALL's kicks silent + 32 x
+                                          * at a limit */
+    uint8_t all, back, on;               /* lu_all: MATCH ALL's kick on it + 1, 0 none; lu_back: the kick to come back
+                                          * to; lu_on: LU_* */
+} lu_st = { 0u, -999, 0u, 0u, 0u, 0u, 0u };
+#define lu_sig lu_st.sig
+#define lu_l1 lu_st.l1
+#define lu_tx lu_st.tx
+#define lu_cnt lu_st.cnt
+#define lu_all lu_st.all
+#define lu_back lu_st.back
+#define lu_on lu_st.on
 /* (LOAF BREAKER TEST: TERROR, TERROR +, TERROR 2 the kick's own settings of them, ENV's KNOB functions 3, 4, 1) */
 static void selk_turn(uint32_t f, int i, int32_t d);
 static void selk_value(uint32_t f, int i, char *t);
@@ -1120,10 +1135,7 @@ static void co_touch(int i)              /* (a stage's own page turned: on again
  * it), K3 MATCH ALL (five right, stopped, the page shown: every kick, one after the other, lu_all; then, or the page
  * left, PLAY, SAVE, a kick picked, back on the kick it began on), K4 TRIM by hand (half a dB) */
 static uint32_t sig_of(const void *p, uint32_t n);
-static int16_t lu_l1 = -999;             /* (tenths of LUFS; -999 not measured, or silent) */
-static uint32_t lu_sig;                  /* (the kick lu_l1 is of, lu_hash; 0 none) */
-static uint8_t lu_back, lu_on;           /* (MATCH ALL's kick to come back to; LU_* below) */
-static uint16_t lu_tx, lu_cnt;           /* (the tempo measured at, x10; MATCH ALL's kicks silent + 32 x at a limit) */
+/* (its state: lu_st, at this file's start: lu_l1, lu_sig, lu_tx, lu_cnt, lu_all, lu_back, lu_on) */
 #define LU_ON 1u                         /* lu_on: a measure going on (lu_run: its job and voice in brk_pic_mem) */
 #define LU_BU 2u                         /* its RUMBLE's line in lb_bu_buf too */
 #define LU_VW 4u                         /* in kv_px / kv_wave too (the RGB view shown: the WAVE view's, idle) */
@@ -2502,11 +2514,11 @@ static void lu_poll(void)                /* (each frame, from kv_poll: the readi
     if ((lu_on & (LU_OLD | LU_WAIT)) != o)
         ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
-static void lu_reset(void)               /* (app_ui_init: none going on) */
+static void lu_reset(void)               /* (app_ui_init: none going on, no reading: measured again when shown) */
 {
     lu_cancel();
-    lu_on = 0u;
-    lu_all = 0u;
+    memset(&lu_st, 0, sizeof lu_st);     /* (18 Dec 2026: lu_st as a whole, so the compiler keeps it one object) */
+    lu_l1 = -999;
 }
 static void kick_chip(uint32_t p, char *t)   /* (LOAF BREAKER: a part's name at the picture's foot, short) */
 {
