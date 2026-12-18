@@ -4122,8 +4122,12 @@ void app_frame(void)
         ui.redraw |= RG_BLOCKS;
         ui.panel_drawn = now;
     }
-    if (ui.page == PG_GLOBAL && now - ui.panel_drawn >= (ui.gpage == GP_LIGHTS || !ui.gpage ? 50u : 200u))   /* the GLOBAL page's
-                                          * panel: five times a second (LIGHTS, MIDI's metronome: twenty, 0.9.83) */
+    if (ui.page == PG_GLOBAL && (!RST_ON || (!LB_CUT_SFX && set.sfx_on)) &&
+        now - ui.panel_drawn >= (ui.gpage == GP_LIGHTS || !ui.gpage ? 50u : 200u))   /* the GLOBAL page's panel: five
+                                          * times a second (LIGHTS, MIDI's metronome: twenty, 0.9.83). RESET (draw_track,
+                                          * which leaves panel_drawn: every frame) only with a SCREEN FX on, which moves
+                                          * as it is drawn again; else its picture changes only as its clicks, GLO asked,
+                                          * DONE and the wipe ask for it (18 Dec 2026) */
         ui.redraw |= RG_BLOCKS;
     if (!LB_CUSTOM && ui.page == PG_TRACK && ui.tpage == 1u) {   /* LOAF BREAKER: PLAY's radio: the needle glides, PRESS PLAY blinks */
         float want = (float)(set.trk % NTRACKS), d = want - ui.radio;

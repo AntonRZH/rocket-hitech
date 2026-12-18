@@ -124,6 +124,8 @@ static int rst_confirm(void)             /* (LOAF BREAKER, 0.239: GLO on RESET a
     }
     if (ui.rst_sel % NRST == RST_WIPE) { /* (0.263: WIPE MEMORY, a sector a frame) */
         wipe_start();
+        ui.redraw |= RG_BLOCKS;          /* (DONE: main.c no longer redraws RESET every frame; its foot as before, at the
+                                          * wipe's end) */
         return 1;
     }
     reset_do(ui.rst_sel % NRST);
