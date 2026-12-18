@@ -1802,15 +1802,31 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
 - No Bluetooth, ever (FLEXOR's rule). The GLOUPI BREAKS start-up photo must never come back into the repository. FLEXOR's
   sleeping photo (art/egg_sleep.png, commit afbbd5c, 6 Nov) stays in the history: FLEXOR, 12 Nov 2026, no purge.
 - Fonts: `font_trim` is on (fm1.toml, 9 Nov 2026); `font_pack` too since 9 Dec 2026 (FLEXOR: "ok pour A2", for room:
-  each glyph's alphas Huffman-coded, -1,196 B), app.h APP_FONT_CACHE 1024 / APP_FONT_CACHE_BITS 6 the glyphs drawn lately
-  decoded (RAM +1,408 B: free 3,636 of which 3,072 kept spare); the same pixels (the scenarios' shots identical), a glyph
-  not in the cache about 3x the work to draw (main loop only, never the audio). Any code reading a glyph's rows itself
-  goes through gfx.c's `font_cached` / `font_alpha` under FONT_PACK (common.c cv_textn, the big text: it read the rows
-  as nibbles, noise from 9 Dec to 14 Dec 2026, FLEXOR: "un espèce d'artefact bizarre ... pas le chiffre"); the box's
-  three header bytes (left, top, rows) stay plain. LOAF BREAKER draws in FONT_T, FONT_XS and FONT_B only (cv_text2 for
-  bigger: those doubled). fm1-base still generates S, M (~5 KB trimmed) and L (~9 KB trimmed, 31 px), left out of the
-  image as never read. FLEXOR asked to be reminded of them whenever bigger or other text would help (a big tempo, a
-  title): say what one would cost then.
+  each glyph's alphas Huffman-coded, -1,196 B), read by tables since 17 Dec 2026 (ui/common.c `gt_text` / `gt_decode`:
+  each alpha and its code's length at once from `gt_tab`, 64 entries a code for T XS B, 576 B of RAM, made at a face's
+  first glyph by `gt_long`, font_alpha's own walk; a code longer than 6 bits walked as before): app.h's APP_FONT_CACHE
+  (the glyphs drawn lately kept decoded, 9-17 Dec 2026, 1,412 B of RAM) and gfx.c's cv_text / font_cached no longer
+  built; the same pixels (200,000 random strings against gfx.c's, every scenario's shots). Any code reading a glyph's
+  rows itself goes through `gt_decode` (or gfx.c's `font_alpha`) under FONT_PACK (common.c cv_textn, the big text: it
+  read the rows as nibbles, noise from 9 Dec to 14 Dec 2026, FLEXOR: "un espèce d'artefact bizarre ... pas le chiffre");
+  the box's three header bytes (left, top, rows) stay plain. LOAF BREAKER draws in FONT_T, FONT_XS and FONT_B only
+  (cv_text2 for bigger: those doubled). fm1-base still generates S, M (~5 KB trimmed) and L (~9 KB trimmed, 31 px), left
+  out of the image as never read. FLEXOR asked to be reminded of them whenever bigger or other text would help (a big
+  tempo, a title): say what one would cost then.
+- The main loop's frame (17 Dec 2026, the ui track: the keys' and knobs' latency, the main loop's time the gapless
+  glide and the drop's kick need; nothing seen changed): measured on the host with callgrind, a tour of every page and
+  tab playing (10,312 frames), clang -Oz the FM-1's stand-in: from c10bf64 a steady frame 233 k -> 119 k instructions
+  (-49 %), a page's first frame 2.18 M -> 1.29 M (-41 %), a frame after a knob or key 2.61 M -> 1.97 M (-24 %: the
+  kick's pictures whole in it on the host). How: the text by tables (Fonts); the canvas filled two pixels a word
+  (common.c lb_begin, lb_rect) and rows_send's row hash a word at a time (`LB_ROWW`, little-endian), both through
+  `lb_px2` (may_alias) between `LB_FENCE()`s: the empty compiler barrier spelt `__asm__ volatile("" ::: "memory")`,
+  the one inline asm base/tools/build.py's checks let through (`__volatile__` fails the device build); SCREEN FX's
+  cards an effect a loop (global.c sfx_cards); pl_empty a byte at a time; PLAY's radio discs the strip's rows alone;
+  SYSTEM › RESET drawn again only as it changes (it never set panel_drawn: every frame before). SCREEN FX moves only as
+  strips are sent again (GRAIN, VHS draw sfx_rand; RGB, SHAKE, STROBE follow the kicks and drops): a page's periodic
+  redraw taken out must stay while set.sfx_on, as RESET's. Proof each time: every CI scenario's screen hashed at every
+  frame (the host's clock shimmed), shots, wavs, logs the same (the blit counts apart). Device: image +1,488 B, SRAM
+  free 3,284 -> 4,100 B, RAM code the same.
 
 ## Layout
 
