@@ -228,7 +228,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   9 1 7 11 15, 10 1 11, 11 1 4 7 10 13, 12 1 4 7 9 12 15, 13 OFFBEAT, 14 1 2 5 9 13, 15 4/4 + FILL), from the next 16th,
   the last pressed; key 16 kick_hit at once (stopped, every key). The render: `kick_rhy` a bit a 16th, `kick_rtri`
   TRI's roll, `kick_rmode` (0 replace, 1 the pattern's kicks out (KEYS ONLY, on the tab), 2 added); X2 / X4 not on a
-  rhythm, KIL mutes, a KICK ROLL wins. main.c `kr_key`, `kick_keys_poll`. Scenario kickkeys (hometabs, chaos
+  rhythm, a KICK ROLL wins. KIL quiets the pattern's kicks, never the keys' (18 Dec 2026, FLEXOR: "même si le kick est
+  tué ... cette page bypass ce truc-là"): the render's `kkm` a bit a kick of ka[] the keys put (a rhythm, ADD's and the
+  pattern's kick on the key's step, key 16 and its REPEAT), kept by KIL's filter; KICK KEYS' 1/8T (kick_rtri) too. main.c `kr_key`, `kick_keys_poll`. Scenario kickkeys (hometabs, chaos
   recounted). K1 LATCH (18 Dec 2026, FLEXOR: "une fonction pour latcher sur les touches blanches"; GATE stays PERFORM's):
   app.c `kk_lat` (RAM only) OFF / ON, `kr_lat` the latched key: a press latches it (main.c's key loop), the same key
   again unlatches, held keys play nothing more; the rhythm on every page (kick_keys_poll: kick_rmode while kr_lat);
@@ -238,18 +240,28 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   REPLACE keys 1 3 .. 15 lit (`kk_ref`) and 2 4 .. 16 off, no glow (`kk_off`; FLEXOR, the same day: "moins allumer
   ... plus allumer les autres ... un effet 1-2, 1-2"), the key playing (kr_key, else kr_lat) blinking there (125 ms),
   lit in KEYS ONLY and ADD (`kk_act`); probes kkref kkact kkoff.
-  HOME's two pages (18 Dec 2026, FLEXOR: "dans Home ... surtout le perform et l'onglet ... kicks ... split plus, chaos
-  plus, shred, séquenceur de break ... quelque part d'autre"; his pick of three: "l'option où on double-clique sur
-  Home"; "on garde le truc où je reste appuyé sur Home et je peux naviguer avec Select"): EXPERT, page 1 PERFORM KICKS
-  (home_pos 0, 8), page 2 GEN .. BRK SEQ (1..7, main.c `home_pg`); HOME and HOME + SELECT round the page's tabs
-  (home_next), HOME twice within `HM_DBL_MS` 350 the other page on its last tab (`hm_last`, `hm_from`, `hm_t`;
-  `home_paged`); tabs_row draws the page's. BEGINNER, the TUTORIAL and the VST (`HM_BIG`) one round as before; the host
-  simulator too (`home_flat`, its scenarios written on the one round; host command `home_pages 1` the FM-1's way), its
-  tabs drawn by page all the same. Probe hpos; scenario homepages (in CI). Next (FLEXOR to validate): KICKS' held-key
-  settings, kept with SAVE and each key its own.
+  HOME's two pages by HOME twice: a TEST of 18 Dec 2026, replaced the same day by the page buttons' pages (below).
   Image 561,404 B (+2,164 B). FLEXOR's mock-up page: https://claude.ai/artifact/8btW4XXJXNLGerpYw2eQAK
   (store `choix/kickkeys`: where, look, source, rec, knobs, rhythms, note; not chosen yet). FLEXOR to say: keep, the
   look, the rhythms, saved or not, the VST.
+- **The page buttons' two pages** (18 Dec 2026, FLEXOR: "quand je reclique dessus, ça va pas m'envoyer sur Home, ça va
+  m'envoyer sur le deuxième onglet ... la deuxième page du séquenceur, ce sera la page avec split plus, chaos ... pour
+  les gens qui utilisaient déjà le firmware avant, comment faire pour qu'ils comprennent"; "Construis les pages"):
+  EXPERT, SEQ / ENV / LFO / GLO / ARP pressed again on their domain open its other page, on the tab it was left on
+  (main.c `pb_*`: PB_HOME .. PB_ARP, `pb_dom`, `pb_tab` (SEQ's codes: pat_tab_pos 0..4, 10 + home_pos), `pb_side`,
+  `pb_list`, `pb_go`, `pb_note` each frame into `pb_last`, `pb_flip`, `pb_open` from another domain, page 1); SELECT the
+  page's own tabs (`pb_turn`; BRK SEQ the bar first, past its last bar the next tab); tabs drawn by page (`pb_tabs`,
+  `tabs_r` 222) with `pb_mark` 1/2 or 2/2 at the right. SEQ: P1+BP1 BAR LANE FULL STEP GROOVE / GEN SPLIT SPL+ CHAOS
+  CHS+ SHRED BRK SEQ (HOME's pages still, HOME_PG, but the PATTERN domain: dom_name, the SEQ light; HOME there goes to
+  PERFORM); HOME PERFORM KICKS (home_next skips 1..7; HOME twice gone); ENV DROP BUILD BUILD BRK DROP BANK / TRACKS PLAY
+  CHAIN BRK CHAIN (opens on page 1; CUSTOM's page 2 CHAIN BRK CHAIN); LFO 0-3 / 4-6; GLO MIDI SETUP LIGHTS RESET /
+  DISPLAY SCREEN FX SCREEN SET (GLO still confirms RESET); ARP 0 1 2 7 8 / 3 4 5 6 (CUSTOM: ASSIGN HOME K4). FX again
+  HOME, EDIT as before. `pb_split` (not BEGINNER, the TUTORIAL, the VST) draws by page; `pb_paged` (and not the host's
+  `home_flat`) changes the buttons and SELECT: the scenarios keep the one round, `home_pages 1` the FM-1's way. WHAT'S
+  NEW (main.c `news_up` / `news_draw` / `news_done`): once in EXPERT after the update, set2.news (appended, NEWS_V 1; a
+  first start's mode question sets it, tutor.c ask_pick), any press lets it go (written at once stopped: klab_save).
+  Probes pbs (domain x 10 + page), news; scenario homepages. The manual's §3 "What moved". The Studio follows the FM-1
+  by its page buttons and SELECT: a tab on the other page may not be reached from it yet (to check). Image 566,712 B.
 - BUCK 120 (17 Dec 2026, FLEXOR: "les kicks de la track Pass The Buck de The Outside Agency sont bien à 240, mais les
   rythmes ... plutôt du 120 BPM ... qu'il garde son identité"): the library's flexor/the_outside_agency_pass_the_buck.wav,
   BUCK 240 until then (2 bars at 240), is BUCK 120, the same file as one bar at 120 (breaks.txt `120 1 1`): played

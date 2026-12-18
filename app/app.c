@@ -599,9 +599,13 @@ typedef struct {
                                           * premier, les autres s'enchaînent ... jusqu'à 256 steps") SONG › CHAIN: 8
                                           * chains of 8 places, each 1 + a pattern (0..63), 0 none */
     uint8_t chn_off;                     /* (unread: K4 CHAINS of the first TEST; a chain plays when picked on the wheel).
-                                          * set2's last field: a new one appended after it (3,799 of the object's 3,840
-                                          * bytes with the KICK LAB: BRK CHAIN's went to kfxm) */
+                                          * (3,799 of the object's 3,840 bytes with the KICK LAB: BRK CHAIN's went to
+                                          * kfxm) */
+    uint8_t news;                        /* (18 Dec 2026: the WHAT'S NEW screen seen, NEWS_V; 0 an older save's or a new
+                                          * set2: shown once in EXPERT, unless the first start's question set it).
+                                          * set2's last field: a new one appended after it */
 } set2_t;
+#define NEWS_V 1u                        /* (the page buttons' second pages, 18 Dec 2026; a later news: 2 ..) */
 #define UN_TAG 0xD5u
 _Static_assert(sizeof(((set2_t *)0)->kwr) / sizeof(kick_wr_t) == KICK_MEMS, "a WRECK a kick memory");
 _Static_assert(sizeof(((set2_t *)0)->kps) / sizeof(kick_ps_t) == KICK_MEMS, "a POST stage a kick memory");
@@ -4934,6 +4938,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * KICKS's K2: replacing the pattern's kicks, alone, or added) */
             static uint8_t k16_seen;     /* (HOME › KICKS's key 16: its presses played) */
             const uint32_t k16q = k16_q, k16r = k16_rep;
+            uint32_t kkm = 0u;           /* (18 Dec 2026, FLEXOR: "même si le kick est tué ... cette page bypass ce
+                                          * truc-là": the kicks the white keys play (KICK KEYS' rhythms, key 16), a bit
+                                          * each in ka's order: KIL leaves them) */
             {                            /* LOAF BREAKER: three clicks: a build from the next bar (none: the drop
                                           * at this bar's end), or (building) the drop at the bar */
                 static uint8_t seen;
@@ -5050,11 +5057,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                     w |= (uint32_t)(drum_now[d][bar] >> s & 1u) << (d - 1u);
                 if (krm && kmo == 2u && krm >> s & 1u && !(drum_now[DR_KICK][bar] >> s & 1u) && !krp && nk < 8u) {
                     kpm[nk] = x2_pm;     /* (ADD: the key's kick where the pattern has none) */
+                    kkm |= 1u << nk;
                     ka[nk++] = off[k];
                 }
                 if (krm && kmo != 2u) {  /* (18 Dec 2026, issue #10: the held key's rhythm, the last kick's note) */
                     if (krm >> s & 1u && !krp && nk < 8u) {
                         kpm[nk] = x2_pm;
+                        kkm |= 1u << nk;
                         ka[nk++] = off[k];
                     }
                 } else if (kmo == 1u)    /* (KEYS ONLY: no key held, no kick) */
@@ -5076,15 +5085,23 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * kicks: four to the floor, eight; 0.9.55 X4: on every step, sixteen) */
                     ka[nk++] = off[k];
                 }
+                if (krm && kmo == 2u && krm >> s & 1u && nk && ka[nk - 1u] == off[k])
+                    kkm |= 1u << (nk - 1u);   /* (ADD: the pattern's kick on the key's step, the key's too: KIL leaves
+                                          * it) */
                 if (k16_n != k16_seen && k16q && !(s % k16q)) {   /* (HOME › KICKS's key 16 on its TIMING's grid;
                                           * a kick there already: that one) */
                     k16_seen = k16_n;
                     if (nk < 8u && !(nk && ka[nk - 1u] == off[k])) {
                         kpm[nk] = k16_pf;
+                        kkm |= 1u << nk;
                         ka[nk++] = off[k];
-                    }
-                } else if (k16r && k16_n == k16_seen && !(s % k16r) && nk < 8u && !(nk && ka[nk - 1u] == off[k])) {
+                    } else if (nk)
+                        kkm |= 1u << (nk - 1u);   /* (the kick there already: the key's too) */
+                } else if (k16r && k16_n == k16_seen && !(s % k16r) && nk && ka[nk - 1u] == off[k])
+                    kkm |= 1u << (nk - 1u);   /* (its REPEAT on a kick there already: that one, the key's too) */
+                else if (k16r && k16_n == k16_seen && !(s % k16r) && nk < 8u) {
                     kpm[nk] = k16_pf;    /* (its REPEAT, held: on the grid, after its first) */
+                    kkm |= 1u << nk;
                     ka[nk++] = off[k];
                 }
                 if (w && np < 8u) {      /* (LOAF BREAKER: each drum's step, its CHANCE, NUDGE, HITS) */
@@ -5144,8 +5161,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                     }
             }
             const uint32_t kil_k = kick_hold && kil_what() != KIL_DRUMS, kil_d = kick_hold && kil_what() != KIL_KICKS;
-            if (kil_k)
-                nk = 0u;                 /* LOAF BREAKER: KIL held: the sequencer's kicks quiet (a roll still plays) */
+            if (kil_k) {                 /* LOAF BREAKER: KIL held: the sequencer's kicks quiet (a roll still plays); the
+                                          * white keys' (KICK KEYS, key 16) play on, 18 Dec 2026 */
+                uint32_t a, b = 0u;
+                for (a = 0; a < nk; a++)
+                    if (kkm >> a & 1u) {
+                        ka[b] = ka[a];
+                        kpm[b++] = kpm[a];
+                    }
+                nk = b;
+            }
             if (kil_d)
                 np = 0u;                 /* (0.9.85: KIL's MUTES DRUMS or ALL: the snare, the hat, the clap too) */
             if (krp && st.playing) {     /* the KICK ROLL's hits in this block, at its pad's rate */
@@ -5161,8 +5186,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 }
                 if (kr_next >= (int32_t)m)
                     kr_next -= (int32_t)m;
-                if (kil_k && krp >= 4u)
-                    nk = 0u;             /* (0.9.57, FLEXOR: KIL quiets the triplets too, the ARP's KICK TRI as well;
+                if (kil_k && krp >= 4u && (kroll || kxm & 4u || !kick_rtri))
+                    nk = 0u;             /* (18 Dec 2026: KICK KEYS' 1/8T, a white key's, plays on) */             /* (0.9.57, FLEXOR: KIL quiets the triplets too, the ARP's KICK TRI as well;
                                           * a roll pad's KICK ROLL still plays) */
             }
             int vs = vin && (tape0 < 1.0f || st.tape < 1.0f);

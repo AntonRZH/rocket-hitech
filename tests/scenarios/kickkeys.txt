@@ -216,3 +216,36 @@ key w15 up
 expect_msg ONE SHOT
 wait 100
 expect khits 1   # (stopped: at once)
+# (18 Dec 2026, FLEXOR: "même si le kick est tué ... cette page bypass ce truc-là"): KIL held quiets the pattern's
+# kicks, never those the white keys play (a rhythm, its 1/8T, key 16)
+key b10 down
+wait 100
+tap PLAY
+wait 1300
+expect kickhold 1
+expect khits 0   # (KIL: the pattern's quiet)
+key w4 down
+wait 1300
+key w4 up
+expect khits 2   # (HALF's 1 and 9: the key's own)
+key w3 down
+wait 1300
+key w3 up
+expect khits 10   # (1/8T: its triplets, 1.3 s at 170)
+key w15 down
+wait 1300
+key w15 up
+expect khits 14   # (key 16, on the next 1/8, then its REPEAT, on the pattern's steps too)
+key b10 up
+wait 50
+turn K2 1 10
+wait 200
+expect_msg ADDED
+key b10 down
+wait 50
+key w2 down
+wait 1300
+key w2 up
+expect khits 15   # (ADD under KIL: the key's 1/16 whole, the pattern's steps among them)
+key b10 up
+tap PLAY

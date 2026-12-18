@@ -41,7 +41,8 @@ Then save: **SAVE** keeps everything (or turn on AUTO SAVE, SYSTEM › SETUP K4)
 Three things worth knowing from the start:
 
 - **Tap SEL alone** and the screen lists every shortcut that works where you are.
-- **A page's button pressed again** takes you back to HOME, the main page.
+- **A page's button pressed again** opens its second page (EXPERT; 1/2 or 2/2 at the tabs' right): SEQ again, for
+  example, is GENERATOR, SPLIT, CHAOS, SHRED and BRK SEQ. FX goes back to HOME. In BEGINNER it takes you back to HOME.
 - **Hold SEL and turn K1–K4, on any page**: the kick changes while it plays (DRIVE, SCREAM, D+ SCREECH, DISTO to start).
   Press SEL twice quickly and it stays held (it blinks), so both hands are free.
 
@@ -170,27 +171,43 @@ Each page button is a **domain**, named on the screen:
 
 | Button | Page | Its tabs (SELECT) |
 | --- | --- | --- |
-| HOME | **LIVE**, the main page | Page 1: PERFORM, KICKS; HOME twice, page 2: GEN (GENERATOR), SPLIT, SPLIT+ (SPL+), CHAOS, CHAOS+ (CHS+), SHRED, BRK SEQ; BEGINNER: PERFORM, GENERATOR, BRK SEQ (§4) |
+| HOME | **LIVE**, the main page | PERFORM, KICKS; BEGINNER: PERFORM, GENERATOR, BRK SEQ (§4) |
 | EDIT | **SOUNDS** | The kick's sections: P, ATTACK, BODY, TAIL, DIST, EQ, FX1, FX2, MORE (§9); EDIT again: the snare, the hat, the clap, the kick (§10) |
-| SEQ | **PATTERN** (the row starts with the pattern's name, P1+BP1) | BAR, LANE, FULL, STEP, GROOVE (§7) |
-| ENV | **SONG** | TRACKS, PLAY, DROP, BUILD, BUILD BRK, DROP BANK, CHAIN, BRK CHAIN (§8) |
-| LFO | **MIX** | LEVELS, ROUTING, MASTER, DYNAMICS, FILTERS, BRK MIX, CROSS (§11) |
-| FX | **EFFECTS** | The four slots of the FX chain (§12) |
-| ARP | **ARP** | ARP, BLACK, SEL BLACK, (REC, REC K), ASSIGN, HOME K4, MOTION, M SET (§6) |
-| GLO | **SYSTEM** | MIDI, SETUP, DISPLAY, SCREEN FX, SCREEN SET, LIGHTS, RESET (§13) |
+| SEQ | **PATTERN** (the row starts with the pattern's name, P1+BP1) | Page 1: BAR, LANE, FULL, STEP, GROOVE (§7); SEQ again, page 2: GEN (GENERATOR), SPLIT, SPLIT+ (SPL+), CHAOS, CHAOS+ (CHS+), SHRED, BRK SEQ (§4) |
+| ENV | **SONG** | Page 1: DROP, BUILD, BUILD BRK, DROP BANK; ENV again, page 2: TRACKS, PLAY, CHAIN, BRK CHAIN (§8) |
+| LFO | **MIX** | Page 1: LEVELS, ROUTING, MASTER, DYNAMICS; LFO again, page 2: FILTERS, BRK MIX, CROSS (§11) |
+| FX | **EFFECTS** | The four slots of the FX chain (§12); FX again goes back to HOME |
+| ARP | **ARP** | Page 1: ARP, BLACK, SEL BLACK, (REC, REC K); ARP again, page 2: ASSIGN, HOME K4, MOTION, M SET (§6) |
+| GLO | **SYSTEM** | Page 1: MIDI, SETUP, LIGHTS, RESET; GLO again, page 2: DISPLAY, SCREEN FX, SCREEN SET (§13) |
 
 When there is not room for a tab's whole name, the screen shortens it (GEN, ROUTE, DYN, BLK…); the header gives it in
 full.
 
+### What moved (18 Dec 2026)
+
+If you played LOAF BREAKER before, the pages' buttons work differently in EXPERT (BEGINNER is as it was). The FM-1
+shows a WHAT'S NEW screen once after the update; any button lets it go.
+
+| Before | Now |
+| --- | --- |
+| A page's button again: back to HOME | Its second page; again, the first (FX still goes back to HOME) |
+| HOME twice: GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED, BRK SEQ | **SEQ** pressed again (on SEQ): those seven, SEQ's page 2, lit SEQ |
+| SELECT on those seven: the tempo | SELECT their tabs (the tempo: SEL + SELECT, or SELECT on HOME); on BRK SEQ still the bar first |
+| HOME: PERFORM, KICKS, HOME twice the other page | HOME: PERFORM and KICKS, one page |
+| ENV: TRACKS first | ENV: DROP first; ENV again: TRACKS, PLAY, CHAIN, BRK CHAIN |
+| LFO, GLO, ARP: every tab in one row | Two pages each (the table above) |
+
 ### The same gestures everywhere
 
-- **SELECT** turns the tabs at the top. On HOME it is the tempo (HOME held + SELECT turns HOME's tabs).
+- **SELECT** turns the tabs at the top, the page's own (on BRK SEQ the bar, then past the last bar the next tab). On HOME
+  it is the tempo (HOME held + SELECT turns HOME's tabs).
 - **ALGORITHM** picks what you edit on the page: a part of the kick, a lane of the sequencer, a row of BRK SEQ, an FX
   slot's part. Where there is nothing to pick (HOME, MIX), it is the break.
 - **PRESETS** picks what goes in: a kick, a drum sound, an effect. Elsewhere it is the pattern, P1–P64.
 - **K1–K4** are the page's four settings, named on the cards.
-- **A page's button pressed again goes back to HOME** (FX, ENV, LFO, GLO, ARP, SEQ). HOME again goes to HOME's next tab;
-  EDIT again to the next sound.
+- **A page's button pressed again opens its other page** (SEQ, ENV, LFO, GLO, ARP; EXPERT), on the tab you left it
+  on; **1/2** or **2/2** at the tabs' right says which. FX again goes back to HOME; HOME again goes to HOME's next tab;
+  EDIT again to the next sound. In BEGINNER every page is one page and its button again goes back to HOME.
 - **The white keys play slices** everywhere but on SEQ, BRK SEQ, ARP's effects and SYSTEM › MIDI (where they tap the
   tempo). On the SONG pages they still play slices: the knobs pick there.
 
@@ -240,10 +257,10 @@ PRINT, a step written on STEP. Again: redo.
 
 ## 4. HOME: playing the break
 
-**HOME** is the main page. In EXPERT its tabs are on two pages: **page 1** PERFORM and KICKS, the keys played live;
-**page 2** GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED and BRK SEQ, how the break rearranges. **HOME** again goes to
-the page's next tab (**HOME held + SELECT** both ways, within the page); **HOME twice quickly** goes to the other page,
-on the tab you left it on. In BEGINNER, one page: PERFORM, GENERATOR, BRK SEQ.
+**HOME** is the main page. In EXPERT its tabs are PERFORM and KICKS, the keys played live; **HOME** again goes to the
+next one (**HOME held + SELECT** too). GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED and BRK SEQ, how the break
+rearranges, are described here but reached by **SEQ pressed again** (SEQ's page 2; SELECT goes round them). In
+BEGINNER, HOME has PERFORM, GENERATOR, BRK SEQ.
 
 | Tab | What it is for | Mode |
 | --- | --- | --- |
@@ -674,7 +691,8 @@ touch an effect here and the ARP key plays it.
 
 ### ARP's other tabs (EXPERT)
 
-**SELECT** goes through them; their full names show in the header: **BLACK** (the black keys' layout, §5), **SEL
+**SELECT** goes through the page's own; **ARP again** opens the other page (page 1: ARP, BLACK, SEL BLACK, REC, REC K;
+page 2: ASSIGN, HOME K4, MOTION, M SET). Their full names show in the header: **BLACK** (the black keys' layout, §5), **SEL
 BLACK**, **REC** and **REC K** (REC MODE BLACK KEYS only), **ASSIGN** (KNOB ASSIGN), **K4** (HOME K4), **MOTION**,
 **M SET** (MOTION SETTINGS).
 
@@ -757,8 +775,8 @@ picks the view:
 | STEP | The break written step by step, the break stopped (below) | The step |
 | GROOVE | K1 SWING (the odd 16ths later), K2 FOLLOW (the keys follow the bar playing) | |
 
-**The white keys** set the 16 steps of the row or lane picked (on, off as the key comes up). **SEQ again** goes back
-to HOME.
+**The white keys** set the 16 steps of the row or lane picked (on, off as the key comes up). **SEQ again** opens
+SEQ's page 2: GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED, BRK SEQ (§4); again, back to page 1 (BEGINNER: HOME).
 
 ![SEQ › BAR: one bar of everything](img/seq-bar.png "BAR") ![SEQ › LANE: the kick's four bars and its steps' settings](img/seq-lane.png "LANE") ![SEQ › FULL: every bar of the four drums](img/seq-full.png "FULL")
 
@@ -829,8 +847,9 @@ ALGORITHM picks a lane by hand; it then stays put until you stop.
 
 ## 8. SONG: tracks, builds and drops
 
-**ENV** opens SONG. **SELECT** goes through TRACKS, PLAY, DROP, BUILD, BUILD BRK, DROP BANK, CHAIN, BRK CHAIN. The white keys keep
-playing slices here: the knobs pick. ENV again goes back to HOME.
+**ENV** opens SONG on its page 1: **SELECT** goes through DROP, BUILD, BUILD BRK, DROP BANK. **ENV again**: page 2,
+TRACKS, PLAY, CHAIN, BRK CHAIN; again, page 1 (BEGINNER: one page from TRACKS, ENV again HOME). The white keys keep
+playing slices here: the knobs pick.
 
 ### The drop: SEL + ENV
 
@@ -1241,8 +1260,8 @@ memory) keeps the ones you like.
 
 ## 11. MIX
 
-**LFO** opens the mixer. **SELECT** goes through LEVELS, ROUTING, MASTER, DYNAMICS, FILTERS, BRK MIX, CROSS; LFO again
-goes back to HOME.
+**LFO** opens the mixer on its page 1: **SELECT** goes through LEVELS, ROUTING, MASTER, DYNAMICS. **LFO again**: page
+2, FILTERS, BRK MIX, CROSS; again, page 1 (BEGINNER: LEVELS, ROUTING, LFO again HOME).
 
 **From any page: LFO held + K1–K4** moves the break's, the kick's and the drums' levels and (K4) the FX fader, the page
 staying where it is.
@@ -1334,8 +1353,9 @@ The kick has two slots of its own, KICK › FX1 and FX2 (§9).
 
 ## 13. SYSTEM
 
-**GLO** opens SYSTEM; **SELECT** (or ALGORITHM) goes through MIDI, SETUP, DISPLAY, SCREEN FX, SCREEN SET, LIGHTS,
-RESET. GLO again goes back to HOME.
+**GLO** opens SYSTEM on its page 1: **SELECT** goes through MIDI, SETUP, LIGHTS, RESET. **GLO again**: page 2,
+DISPLAY, SCREEN FX, SCREEN SET; again, page 1 (on RESET, GLO still confirms the reset; BEGINNER: one page, GLO again
+HOME).
 
 ### MIDI
 
@@ -1528,7 +1548,7 @@ the plugin's track (channel 16) and the plugin's MIDI out back to the FM-1 for t
 | REC + PRESETS | On BRK SEQ: a preset loaded into the BP pattern |
 | HOME held | PERFORM's view: waveform / slices |
 | HOME held + SELECT | HOME's tabs (the page's) |
-| HOME twice | HOME's other page (EXPERT) |
+| SEQ, ENV, LFO, GLO, ARP again | Its other page, 1/2 or 2/2 (EXPERT) |
 | HOME + PLAY | Back to bar 1 |
 | LFO held + K1–K4 | BREAK, KICK, PERC levels and the FX fader, any page |
 | FX held | Every effect to 0 % or back to 100 % |

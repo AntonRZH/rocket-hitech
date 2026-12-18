@@ -120,6 +120,7 @@ static void ask_pick(uint32_t c)
 {
     set.novice = c < 2u ? 1u : 0u;
     set.tut = TUT_DONE;
+    set2.news = NEWS_V;                  /* (a first start: nothing moved for this player, no WHAT'S NEW) */
     if (NOVICE)
         novice_lengths();
     if (c == 1u)                         /* (0.250, FLEXOR: a first start, BEGINNER: AUTO SAVE on; the TUTORIAL: off

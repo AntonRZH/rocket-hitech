@@ -12,8 +12,14 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   its rhythm once let go, on every page, until it is pressed again (or STOP). The white keys' lights: in REPLACE keys
   1, 3, 5 ... 15 fully lit and 2, 4 ... 16 off as marks, the key playing (held or latched) blinking; in KEYS ONLY
   and ADD the key playing fully lit.
-- HOME in two pages (EXPERT): page 1 PERFORM and KICKS; press HOME twice quickly for page 2 (GENERATOR, SPLIT,
-  SPLIT+, CHAOS, CHAOS+, SHRED, BRK SEQ), and twice again to come back. HOME, and HOME held + SELECT, go round the
-  page's own tabs.
+- **The page buttons changed (EXPERT; a WHAT'S NEW screen says so once after the update).** A page's button pressed
+  again no longer goes back to HOME: it opens its second page (1/2 or 2/2 at the tabs' right), on the tab you left
+  it on; again, the first. SELECT goes round the page's own tabs. **SEQ** page 2: GENERATOR, SPLIT, SPLIT+, CHAOS,
+  CHAOS+, SHRED, BRK SEQ (HOME's until now; SELECT their tabs there, the tempo is SEL + SELECT). **HOME**: PERFORM and
+  KICKS. **ENV**: DROP, BUILD, BUILD BRK, DROP BANK / TRACKS, PLAY, CHAIN, BRK CHAIN. **LFO**: LEVELS, ROUTING, MASTER,
+  DYNAMICS / FILTERS, BRK MIX, CROSS. **GLO**: MIDI, SETUP, LIGHTS, RESET / DISPLAY, SCREEN FX, SCREEN SET. **ARP**: ARP,
+  BLACK, SEL BLACK, REC, REC K / ASSIGN, HOME K4, MOTION, M SET. FX and EDIT as before; BEGINNER as before. The
+  manual's "What moved" lists it all.
+- HOME › KICKS: KIL quiets the pattern's kicks, never those the white keys play (a rhythm, its 1/8T, key 16).
 - Lighter on the CPU, nothing heard or seen changed: the effects, the kick and the ARP cost less (a heavy live set about
   10 % of the audio's time less), so FX BYPASSED comes later; the screen's frames about half the work.

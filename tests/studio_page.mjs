@@ -29,14 +29,17 @@ let said = "";
 host.stdout.on("data", (d) => { said += d; });
 let cyc = 0;
 const logOf = (n) => join(logs, `c${n}.bin`);
-toSim.write(`wait 4200\nsysex_log ${logOf(0)}\n`);
+toSim.write(`wait 4200\nhome_pages 1\nwait 100\ntap SAVE\nwait 100\nsysex_log ${logOf(0)}\n`);   // (18 Dec 2026: the page buttons the FM-1's way; WHAT'S NEW let go)
 let toHost = [];                                   // what the page sent, for the next cycle
 const frames = (b) => { const f = []; let s = -1; for (let i = 0; i < b.length; i++) { if (b[i] === 0xF0) s = i; else if (b[i] === 0xF7 && s >= 0) { f.push(b.subarray(s, i + 1)); s = -1; } } return f; };
 async function cycle(extra = "") {                 // the page's bytes in, 30 ms of the FM-1, what it sent back
   const send = toHost; toHost = [];
   const n = cyc++;
   toSim.write(send.map((h) => "sysex " + h + "\n").join("") + extra + `wait 30\nsysex_log off\nsysex_log ${logOf(n + 1)}\n`);
+  const t0 = Date.now();
   while (!existsSync(logOf(n + 1))) await new Promise((r) => setTimeout(r, 3));
+  if (Date.now() - t0 < 25) await new Promise((r) => setTimeout(r, 25 - (Date.now() - t0)));   // (18 Dec 2026: the
+  // FM-1's time about the page's: a button tapped (70 ms) not seen held 0.7 s, SEQ's clear instead of its page 2)
   return frames(readFileSync(logOf(n)));
 }
 // the site, served
@@ -138,7 +141,9 @@ check((await page.$$(".fxlist .fxl button")).length > 10, "KICK › FX1: the eff
 await page.screenshot({ path: join(out, "studio_kick_fx1.png") });
 await shot(2, 2, "studio_drums.png");
 await shot(3, 1, "studio_seq.png");
-await shot(3, 2, "studio_patterns.png");
+await page.click("#nav button:nth-child(2)");        // (18 Dec 2026: PATTERN clicked again would be its page 2)
+await settle(2600);
+await page.screenshot({ path: join(out, "studio_patterns.png") });
 await shot(4, 0, "studio_tracks.png");
 await shot(5, 0, "studio_mix.png");
 await shot(6, 0, "studio_fx.png");
@@ -148,7 +153,12 @@ await shot(8, 0, "studio_system.png");
 const tabTo = async (cat, name, file) => {          // a category (its page button), then a tab (SELECT, LIVE: HOME held)
   await page.click(`#cats button:nth-child(${cat})`);
   await settle(1500);
-  const tabs = await page.$$eval("#nav button[data-i]", (b) => b.map((x) => x.textContent));
+  let tabs = await page.$$eval("#nav button[data-i]", (b) => b.map((x) => x.textContent));
+  if (tabs.indexOf(name) < 0) {                    // (18 Dec 2026: on the other page: the button again, as on the FM-1)
+    await page.click(`#cats button:nth-child(${cat})`);
+    await settle(2000);
+    tabs = await page.$$eval("#nav button[data-i]", (b) => b.map((x) => x.textContent));
+  }
   const i = tabs.indexOf(name);
   if (i >= 0) await page.click(`#nav button[data-i="${i}"]`);
   await settle(2500);
@@ -156,7 +166,7 @@ const tabTo = async (cat, name, file) => {          // a category (its page butt
   check(crumb.includes(name), `the FM-1 taken to ${name} (${crumb})`);
   if (file) await page.screenshot({ path: join(out, file) });
 };
-await tabTo(1, "BRK SEQ", "studio_bseq.png");
+await tabTo(3, "BRK SEQ", "studio_bseq.png");     // (18 Dec 2026: BRK SEQ, CHAOS, SPLIT SEQ's second page)
 check((await page.$$(".bqgrid .lane")).length === 5, "BRK SEQ: its five lanes");
 const on0 = await page.$$eval(".bqgrid .bs.on", (b) => b.length);
 await page.click('.bqgrid .bs[data-l="1"][data-s="2"]');
@@ -168,9 +178,9 @@ check(await page.$eval('.bqgrid .lname[data-l="2"]', (e) => e.closest(".brow").c
 const k1 = await page.$eval("#kbar .kc .kn2", (e) => e.textContent);
 check(k1 === "LENGTH", `the K1-K4 bar: the FM-1's foot (${k1})`);
 await page.screenshot({ path: join(out, "studio_bseq_row.png") });
-await tabTo(1, "CHAOS", "studio_chaos.png");
+await tabTo(3, "CHAOS", "studio_chaos.png");
 check((await page.$$("#chPlain .cs")).length === 32, "CHAOS: the loop's 32 steps");
-await tabTo(1, "SPLIT", "studio_split.png");
+await tabTo(3, "SPLIT", "studio_split.png");
 await tabTo(4, "DROP", "studio_drop.png");
 check((await page.$$(".drcols .card")).length === 3, "DROP / BUILD / BUILD BRK side by side");
 await tabTo(3, "STEP", "studio_step.png");

@@ -1,63 +1,131 @@
-# LOAF BREAKER (18 Dec 2026, FLEXOR: "dans Home ... surtout le perform et l'onglet ... kicks ... l'option où on
-# double-clique sur Home"; "on garde le truc où je reste appuyé sur Home et je peux naviguer avec Select"): HOME's two
-# pages, EXPERT: page 1 PERFORM KICKS, page 2 GENERATOR SPLIT SPLIT+ CHAOS CHAOS+ SHRED BRK SEQ. HOME goes round the
-# page's tabs, HOME + SELECT too; HOME twice the other page, on the tab it was left on. (The simulator's other scenarios
-# keep HOME's one round: home_pages 1 here.)
+# LOAF BREAKER (18 Dec 2026, FLEXOR: "quand je reclique dessus, ça va pas m'envoyer sur Home, ça va m'envoyer sur le
+# deuxième onglet ... la deuxième page du séquenceur, ce sera la page avec split plus, chaos"): EXPERT, a page's button
+# pressed again on it opens its other page, on the tab it was left on; SELECT the page's own tabs. HOME: PERFORM KICKS.
+# SEQ: P1+BP1 .. GROOVE / GEN SPLIT SPL+ CHAOS CHS+ SHRED BRK SEQ. ENV, LFO, GLO, ARP two pages each. (The simulator's
+# other scenarios keep the one round: home_pages 1 here.) pbs: the domain x 10 + its page (2 HOME, 2x SEQ, 3x ENV, 4x
+# LFO, 5x GLO, 6x ARP).
 #   app/build/host/loaf-breaker_host tests/scenarios/homepages.txt app/build/scenarios
 wait 4200
 home_pages 1
+wait 200
+expect news 1   # (WHAT'S NEW: once, after the update, EXPERT)
+shot whatsnew.png
+tap SEQ
+wait 300
+expect news 0   # (any press lets it go, and does nothing else)
+expect_msg SEQ AGAIN: PAGE 2
 expect hpos 1
-shot homepages_p1.png
+expect pbs 10
 tap HOME
 wait 500
 expect hpos 9   # (KICKS)
 tap HOME
 wait 500
-expect hpos 1   # (PERFORM again: page 1 has two tabs)
+expect hpos 1   # (PERFORM again: HOME has two tabs)
 tap HOME
 wait 100
 tap HOME
 wait 500
-expect hpos 2   # (twice: page 2, GENERATOR)
-shot homepages_p2.png
-tap HOME
-wait 500
-expect hpos 3   # (SPLIT)
+expect hpos 1   # (HOME twice: nothing more, PERFORM KICKS PERFORM)
 press HOME
 wait 100
-turn SELECT 2 10
+turn SELECT 1 10
 wait 200
 release HOME
 wait 400
-expect hpos 5   # (HOME + SELECT: CHAOS, within page 2)
-press HOME
-wait 100
-turn SELECT -5 10
-wait 200
-release HOME
+expect hpos 9   # (HOME + SELECT: KICKS)
+# SEQ: page 1, then page 2 (on its last tab, BRK SEQ to start), SELECT within it
+tap SEQ
+wait 500
+expect pbs 21
+shot pages_seq1.png
+tap SEQ
+wait 500
+expect pbs 22
+expect hpos 8   # (BRK SEQ)
+shot pages_seq2.png
+turn SELECT 8 20
 wait 400
-expect hpos 7   # (round page 2 alone: CHAOS back past GENERATOR to SHRED)
-tap HOME
-wait 100
-tap HOME
-wait 500
-expect hpos 1   # (twice: page 1, PERFORM)
-tap HOME
-wait 100
-tap HOME
-wait 500
-expect hpos 7   # (twice: page 2 on SHRED, as it was left)
-tap EDIT
+expect pbs 22   # (BRK SEQ's bars, then past the last one the next tab, round page 2)
+turn SELECT -30 20
 wait 400
-expect hpos 0
-tap HOME
-wait 100
+expect pbs 22
+expect_msg PATTERN
+tap SEQ
+wait 500
+expect pbs 21
+tap SEQ
+wait 500
+expect pbs 22
 tap HOME
 wait 500
-expect hpos 7   # (from another page: HOME PERFORM, twice page 2)
-tap HOME
+expect hpos 1   # (HOME from SEQ's second page: PERFORM)
+# ENV: page 1 DROP first
+tap ENV
 wait 500
-tap HOME
+expect pbs 31
+expect tpage 2
+shot pages_env1.png
+turn SELECT 1 10
+wait 300
+expect tpage 4
+tap ENV
+wait 600
+expect pbs 32
+expect tpage 0  # (TRACKS)
+shot pages_env2.png
+turn SELECT -1 10
+wait 300
+expect tpage 9  # (BRK CHAIN: round page 2)
+tap ENV
+wait 600
+expect tpage 4  # (page 1 on BUILD, as it was left)
+# LFO
+tap LFO
 wait 500
-expect hpos 2   # (SHRED, BRK SEQ, GENERATOR: one at a time, no page change)
+expect pbs 41
+turn SELECT -1 10
+wait 300
+expect mpage 3  # (DYNAMICS: round page 1)
+tap LFO
+wait 500
+expect pbs 42
+expect mpage 4
+shot pages_lfo2.png
+# GLO
+tap GLO
+wait 500
+expect pbs 51
+tap GLO
+wait 500
+expect pbs 52
+shot pages_glo2.png
+turn SELECT 1 10
+wait 300
+expect pbs 52
+tap GLO
+wait 500
+expect pbs 51
+# ARP
+tap ARP
+wait 500
+expect pbs 61
+expect opage 0
+tap ARP
+wait 500
+expect pbs 62
+expect opage 3  # (ASSIGN)
+shot pages_arp2.png
+turn SELECT -1 10
+wait 300
+expect opage 6  # (M SET: round page 2)
+tap ARP
+wait 500
+expect opage 0
+# FX as before: again HOME
+tap FX
+wait 400
+tap FX
+wait 600
+expect hpos 1
 home_pages 0
