@@ -3650,7 +3650,8 @@ static uint32_t rd_set(const uint8_t *bk, const bank_slot_t *s, uint32_t at, con
     st->pred = 0;
     st->index = 0u;
     st->rsv = (uint8_t)(bank_huf(bk, s) ? ADPCM_HUF : 0u);
-#if CH_HAVE_BANK && defined(CH_BANK_NMID)
+#if CH_HAVE_BANK && defined(CH_BANK_NMID) && defined(CH_BANK_HUF_W)   /* (a bank_data.h of before 17 Dec 2026 had
+                                          * three columns: its entries never read) */
     if (at && bk == CH_BANK && !BANK_PCM16(s)) {   /* (the VST's own bank: none) */
         uint32_t k;
         for (k = 0; k < (uint32_t)CH_BANK_NMID; k++)
