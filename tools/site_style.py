@@ -244,7 +244,7 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <p><button type="button" id="atcload-black" disabled>Charger pour installer</button>
       <button type="button" id="atcdown-black" disabled>Télécharger le .fwsc</button></p>
     <p><label class="atauto"><input type="checkbox" id="atcauto-black"> Après l'installation, ouvrir la page BREAKS
-      (elle envoie tes breaks en mémoire toute seule)</label></p>
+      (elle trouve la FM-1 et te demande de confirmer l'envoi de tes breaks en mémoire)</label></p>
     <p>Une fois installée, <strong>ses breaks en mémoire</strong> :
       <a href="../breaks/#custom-black">la page BREAKS en mode CUSTOM BLACK</a>, connecte la FM-1 noire et appuie sur Send.</p>
   </div>
@@ -254,7 +254,7 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <p><button type="button" id="atcload-orange" disabled>Charger pour installer</button>
       <button type="button" id="atcdown-orange" disabled>Télécharger le .fwsc</button></p>
     <p><label class="atauto"><input type="checkbox" id="atcauto-orange"> Après l'installation, ouvrir la page BREAKS
-      (elle envoie tes breaks en mémoire toute seule)</label></p>
+      (elle trouve la FM-1 et te demande de confirmer l'envoi de tes breaks en mémoire)</label></p>
     <p>Une fois installée, <strong>ses breaks en mémoire</strong> :
       <a href="../breaks/#custom-orange">la page BREAKS en mode CUSTOM ORANGE</a>, connecte la FM-1 orange et appuie sur Send.</p>
   </div>

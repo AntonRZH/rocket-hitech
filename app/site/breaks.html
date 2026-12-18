@@ -684,7 +684,8 @@ function add(name, one, b, st = $("sendStatus"), id = "") {   /* (id: the librar
    #custom-orange CUSTOM_ORANGE_MEM.txt.)
    (16 Dec 2026, FLEXOR: "sur l'atelier ... que ça me mette tous les breaks que j'ai choisis en firmware et en mémoire
    ... fluide"): the atelier, its CUSTOM installed, opens #custom-black-auto / #custom-orange-auto: the page finds the
-   FM-1 by itself (it may still be restarting: tried every 3 s for a minute), fills the list and sends it, no click. */
+   FM-1 by itself (it may still be restarting: tried every 3 s for a minute), fills the list and asks before sending it
+   (18 Dec 2026, FLEXOR: a confirmation, Oui, envoyer / Pas maintenant). */
 let cuWant = null, CU = "CUSTOM", cuAuto = false, cuMach = null;
 async function customAuto() {
   for (let k = 0; k < 20 && !out && cuAuto; k++) {
@@ -801,7 +802,16 @@ async function customFill() {
   const todo = [0, 1].some((k) => sig(inZone(mine, k)) !== onDev[k]);
   if (cuAuto && !miss.length) {         /* the atelier's way: sent at once (stopped: a fresh install is) */
     cuAuto = false;
-    if (todo && !playing) { say(st, `${CU} : envoi de ${mine.length} breaks en mémoire…`); $("send").onclick(); return; }
+    if (todo && !playing) {             /* (18 Dec 2026, FLEXOR: "je préférais que ça me demande une invite de confirmation"):
+                                           the list filled, a question; nothing sent before Yes */
+      say(st, `${CU} : ${mine.map((m) => `<b>${esc(m.name)}</b>`).join(", ")}. Les mettre en mémoire maintenant ?` +
+              ` <button type="button" id="cuYes" class="go">Oui, envoyer</button> <button type="button" id="cuNo">Pas maintenant</button>` +
+              (miss.length ? ` <span class="bad">Pas dans la bibliothèque : ${miss.map(esc).join(", ")}.</span>` : ""));
+      $("cuYes").onclick = () => { say(st, `${CU} : envoi de ${mine.length} breaks en mémoire…`); $("send").onclick(); };
+      $("cuNo").onclick = () => say(st, `${CU} : rien d'envoyé. La liste est prête : appuie sur <b>${esc($("send").textContent)}</b> quand tu veux.`);
+      st.scrollIntoView({ block: "center" }); $("cuYes").focus();
+      return;
+    }
     if (!todo) { say(st, `${CU} : c'est fini. Tes ${mine.length} breaks sont en mémoire, ceux du firmware sont installés.`); return; }
   }
   say(st, (todo ? `${CU} : ${mine.map((m) => `<b>${esc(m.name)}</b>`).join(", ")}. Appuie sur <b>${esc($("send").textContent)}</b>.`
