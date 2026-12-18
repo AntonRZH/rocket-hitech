@@ -625,6 +625,73 @@ static void test_adpcm(void)
     snr = 10.0 * log10(sig / (err + 1.0));
     CHECK(snr > 20.0, "ADPCM round trip of the break: %.1f dB SNR", snr);
     CHECK(n / 2u < 22000u, "a bar at 22.05 kHz is %u bytes of ADPCM", n / 2u);
+    /* (17 Dec 2026) adpcm_read, plain and Huffman-coded as tools/prep_breaks.py codes the bank built into the image
+     * (a canonical code, its first bit lowest; these lengths the bank's of that day): adpcm_decode's samples, read in
+     * chunks of any size, from the start and from a sample in the middle (its byte, bit and state, as CH_BANK_MID) */
+    {
+        static const uint8_t LEN[16] = {3, 3, 4, 4, 5, 5, 6, 6, 3, 3, 3, 4, 5, 5, 6, 6};
+        static uint8_t hb[40000u * ADPCM_HUF_W / 8u + 1u];
+        static int16_t got[40000];
+        uint8_t t[1u << ADPCM_HUF_W];
+        uint32_t code[16], c = 0, l, s, j, k, bits = 0, mid = n / 2u + 1u, mbit = 0, bad[3] = {0, 0, 0}, r = 7u, pass;
+        adpcm_state_t smid = {0, 0, 0};
+        for (l = 1; l <= ADPCM_HUF_W; l++, c <<= 1)   /* (the codes by length, then by nibble) */
+            for (s = 0; s < 16u; s++)
+                if (LEN[s] == l) {
+                    for (code[s] = 0, j = 0; j < l; j++)
+                        code[s] |= (c >> j & 1u) << (l - 1u - j);
+                    c++;
+                }
+        for (s = 0; s < 16u; s++)
+            for (k = 0; k < 1u << (ADPCM_HUF_W - LEN[s]); k++)
+                t[code[s] | k << LEN[s]] = (uint8_t)(s | (uint32_t)LEN[s] << 4);
+        memset(hb, 0, sizeof hb);
+        st.pred = 0;
+        st.index = 0u;
+        for (i = 0; i < n; i++) {
+            s = a[i >> 1] >> (4u * (i & 1u)) & 15u;
+            if (i == mid) {
+                mbit = bits;
+                smid = st;
+            }
+            adpcm_at(&st, a, i);
+            for (j = 0; j < LEN[s]; j++, bits++)
+                hb[bits >> 3] |= (uint8_t)((code[s] >> j & 1u) << (bits & 7u));
+        }
+        for (pass = 0; pass < 3u; pass++) {  /* plain, coded, coded from the middle */
+            adpcm_state_t sr = {0, 0, 0};
+            const uint8_t *p = pass ? hb : a;
+            uint32_t at = 0;
+            if (pass == 2u) {
+                sr = smid;
+                p = hb + (mbit >> 3);
+                at = mid;
+            }
+            sr.rsv = (uint8_t)(pass ? ADPCM_HUF | (pass == 2u ? mbit & 7u : 0u) : 0u);
+            memset(got, 0, sizeof got);
+            while (at < n) {                 /* (chunks of 1 .. 97 samples; every third one decoded and let go) */
+                r = r * 1103515245u + 12345u;
+                k = 1u + (r >> 16) % 97u;
+                k = k < n - at ? k : n - at;
+                if ((r >> 8) % 3u == 0u) {
+                    adpcm_read(&sr, &p, pass ? t : 0, 0, k);
+                    for (j = 0; j < k; j++)
+                        got[at + j] = dec[at + j];
+                } else
+                    adpcm_read(&sr, &p, pass ? t : 0, got + at, k);
+                at += k;
+            }
+            for (i = pass == 2u ? mid : 0u; i < n; i++)
+                bad[pass] += got[i] != dec[i];
+            if (pass)
+                CHECK((uint32_t)(p - hb) == bits >> 3 && sr.rsv == (ADPCM_HUF | (bits & 7u)),
+                      "adpcm_read coded: left on the bit after the last code (byte %u bit %u, %u %u)", bits >> 3,
+                      bits & 7u, (unsigned)(p - hb), sr.rsv & 7u);
+        }
+        CHECK(bad[0] == 0u && bad[1] == 0u && bad[2] == 0u,
+              "adpcm_read: adpcm_decode's %u samples, plain (%u differ), coded (%u), coded from %u (%u)", n, bad[0],
+              bad[1], mid, bad[2]);
+    }
 }
 
 /* the pads' settings, tuned while held (brk_padset) */
