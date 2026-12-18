@@ -986,16 +986,22 @@ static kick_px_t *kpx_at(uint32_t k) { return &kx2.px[k % KICK_MEMS]; }   /* (0.
 #define CH_TAG 0xC4u                     /* (0.9.75: CHAOS's bytes set) */
 #define CH_SW 0xE0u                      /* (0.9.76: the CHS key's switch, bit 0 off) */
 #define chaos_off (kx2.ch_sw == (CH_SW | 1u))
-static int pl_empty(const pl_pat_t *p, const plx_t *x)   /* (a POLY pattern with no step in what its lanes play) */
+static int pl_empty(const pl_pat_t *p, const plx_t *x)   /* (a POLY pattern with no step in what its lanes play; 18 Dec
+                                          * 2026: a lane's steps a byte at a time, the last byte's within its length, as
+                                          * they were a bit at a time: the header asks every frame) */
 {
-    uint32_t l, i;
+    uint32_t l, i, n;
     for (l = 0; l < 4u; l++) {
-        uint32_t n = pl_steps(l < 3u ? p->len[l] : x->len[0]);
-        for (i = 0; i < n; i++)
-            if ((l < 3u ? p->st[l][i >> 3] : x->l[i >> 3]) >> (i & 7u) & 1u)
+        const uint8_t *b = l < 3u ? p->st[l] : x->l;
+        n = pl_steps(l < 3u ? p->len[l] : x->len[0]);
+        for (i = 0; i < n >> 3; i++)
+            if (b[i])
                 return 0;
+        if (n & 7u && b[i] & ((1u << (n & 7u)) - 1u))
+            return 0;
     }
-    for (i = 0; i < pl_steps(x->len[1]); i++)
+    n = pl_steps(x->len[1]);
+    for (i = 0; i < n; i++)
         if (x->fx[i])
             return 0;
     return 1;

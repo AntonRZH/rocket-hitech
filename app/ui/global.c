@@ -407,39 +407,51 @@ static void sfx_cards(int32_t top)
             yy = (i * 3) % 24;
             cv_rect(x + 1 + i, y + 20 + (yy < 12 ? yy : 24 - yy), 1, 2, C_WHITE);
         }
-        for (yy = y + 1; yy < y + 51; yy++) {   /* (the effect, on this strip's rows of it) */
+        for (yy = y + 1; yy < y + 51; yy++) {   /* (the effect, on this strip's rows of it: each effect its own loop,
+                                          * the row's pixels in place, right to left where a pixel takes one left of it,
+                                          * not yet done; the same pixels as one loop over every effect into a copy, 18
+                                          * Dec 2026, the page's first frame 45 % that loop) */
             int32_t r = yy - top;
             uint16_t *p, tmp[53];
             if (r < 0 || r >= (int32_t)cv_h)
                 continue;
             p = cv_px + (uint32_t)r * cv_w + (uint32_t)(x + 1);
-            for (i = 52; i >= 0; i--) {
-                uint32_t c = swap16(p[i]), h = ((uint32_t)i * 2654435761u) ^ ((uint32_t)yy * 40503u);
-                h ^= h >> 13;
-                if (f == SFX_CRT && (yy & 1))
-                    c = (c >> 2) & 0x39E7u;
-                else if (f == SFX_GRAIN && (h & 6u) == 0u)
-                    c = h & 1u ? (c >> 1) & 0x7BEFu : c | 0x39E7u;
-                else if (f == SFX_RGB)
-                    c = (c & 0x07FFu) | (i >= 3 ? swap16(p[i - 3]) & 0xF800u : 0u);
-                else if (f == SFX_SHAKE && i >= 5)
-                    c = ((c >> 1) & 0x7BEFu) + ((swap16(p[i - 5]) >> 1) & 0x7BEFu);
-                else if (f == SFX_STROBE)
-                    c = ~c & 0xFFFFu;
-                else if (f == SFX_8BIT)
-                    c = swap16(p[i - i % 3]) & 0xC618u;
-                tmp[i] = swap16(c);
-            }
-            if (f == SFX_VHS && ((yy - y) / 5) % 3 == 1) {   /* (a band in three slipped aside) */
+            if (f == SFX_CRT) {
+                if (yy & 1)
+                    for (i = 0; i < 53; i++)
+                        p[i] = swap16((swap16(p[i]) >> 2) & 0x39E7u);
+            } else if (f == SFX_GRAIN) {
+                for (i = 0; i < 53; i++) {
+                    uint32_t c, h = ((uint32_t)i * 2654435761u) ^ ((uint32_t)yy * 40503u);
+                    h ^= h >> 13;
+                    if ((h & 6u) == 0u) {
+                        c = swap16(p[i]);
+                        p[i] = swap16(h & 1u ? (c >> 1) & 0x7BEFu : c | 0x39E7u);
+                    }
+                }
+            } else if (f == SFX_RGB) {
+                for (i = 52; i >= 0; i--)
+                    p[i] = swap16((swap16(p[i]) & 0x07FFu) | (i >= 3 ? swap16(p[i - 3]) & 0xF800u : 0u));
+            } else if (f == SFX_SHAKE) {
+                for (i = 52; i >= 5; i--)
+                    p[i] = swap16(((swap16(p[i]) >> 1) & 0x7BEFu) + ((swap16(p[i - 5]) >> 1) & 0x7BEFu));
+            } else if (f == SFX_STROBE) {
+                for (i = 0; i < 53; i++)
+                    p[i] = (uint16_t)~p[i];
+            } else if (f == SFX_8BIT) {
+                if ((yy - y - 1) % 3 && r > 0)
+                    for (i = 0; i < 53; i++)
+                        p[i] = p[i - (int32_t)cv_w];   /* (3 x 3 blocks, the row above's) */
+                else
+                    for (i = 52; i >= 0; i--)
+                        p[i] = swap16(swap16(p[i - i % 3]) & 0xC618u);
+            } else if (f == SFX_VHS && ((yy - y) / 5) % 3 == 1) {   /* (a band in three slipped aside) */
                 int32_t d = ((yy - y) / 15) & 1 ? 5 : -5;
                 for (i = 0; i < 53; i++)
+                    tmp[i] = p[i];
+                for (i = 0; i < 53; i++)
                     p[i] = tmp[(i - d + 53) % 53];
-            } else
-                for (i = 0; i < 53; i++)
-                    p[i] = tmp[i];
-            if (f == SFX_8BIT && (yy - y - 1) % 3 && r > 0)
-                for (i = 0; i < 53; i++)
-                    p[i] = p[i - (int32_t)cv_w];   /* (3 x 3 blocks, the row above's) */
+            }
         }
         if (f == SFX_RAIN)               /* (a LOAF LORD over the picture) */
             rain_put(x + 11, y + 10, 0, top);

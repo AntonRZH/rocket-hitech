@@ -455,6 +455,13 @@ static void lc_box(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s
 #define LC_CHECK(sy) ((void)0)
 #define LC_DROP() ((void)0)
 #endif
+#if defined(__GNUC__)                    /* (the canvas's pixels two at a time: the fills below, rows_send's sums) */
+typedef uint32_t lb_px2 __attribute__((__may_alias__));
+#define LB_FENCE() __asm__ volatile("" ::: "memory")
+#if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#define LB_ROWW 1                        /* (rows_send: a row's words read whole, p[i] | p[i + 1] << 16; 17 Dec 2026) */
+#endif
+#endif
 static uint32_t row_h[240];
 static void rows_forget(uint32_t y, uint32_t h)
 {
@@ -472,11 +479,22 @@ static void rows_send(uint32_t x, uint32_t y)
         cv_blit(x, y);
         return;
     }
+#ifdef LB_ROWW
+    LB_FENCE();
+#endif
     for (r = 0; r < cv_h && y + r < 240u; r++) {
         const uint16_t *p = cv_px + r * 240u;
         uint32_t h = 2166136261u;
-        for (i = 0; i < 240u; i += 2u)
-            h = (h ^ ((uint32_t)p[i] | (uint32_t)p[i + 1u] << 16)) * 16777619u;
+#ifdef LB_ROWW
+        if (!((uintptr_t)p & 3u)) {
+            const lb_px2 *a = (const lb_px2 *)(const void *)p, *e = a + 120;
+            do
+                h = (h ^ *a) * 16777619u;
+            while (++a < e);
+        } else
+#endif
+            for (i = 0; i < 240u; i += 2u)
+                h = (h ^ ((uint32_t)p[i] | (uint32_t)p[i + 1u] << 16)) * 16777619u;
         h |= 1u;                         /* (never 0: 0 is "not known") */
         if (h != row_h[y + r]) {
             row_h[y + r] = h;
@@ -563,6 +581,90 @@ static void scr_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
     lcd_fill(x, y, w, h, c);
 }
 #define lcd_fill scr_fill
+
+/* ---------------------------------------------------------------- fills --- */
+/* gfx.c's cv_begin and cv_rect, the same pixels written two at a time (17 Dec 2026, the frames' cost: the FM-1 stored
+ * a pixel in three instructions, 43,200 to clear a strip of 60 rows; two words now in two instructions). The words
+ * through a may_alias type and between fences: nothing else of the canvas moved across them (the host takes
+ * __attribute__ away). Another compiler: gfx.c's own */
+#if defined(__GNUC__)
+static void lb_begin(uint32_t w, uint32_t h, uint16_t bg)
+{
+    uint32_t v = swap16(bg), n;
+    uint16_t *p = cv_px;
+    lb_px2 *a, *e;
+    if (w * h > CV_MAX)
+        h = CV_MAX / w;
+    lcd_sync();                          /* the last blit may still read cv_px */
+    cv_w = w;
+    cv_h = h;
+    cv_oy = cv_y0 = 0;
+    cv_y1 = (int32_t)h;
+    n = w * h;
+    v |= v << 16;
+    LB_FENCE();
+    if (n && ((uintptr_t)p & 2u)) {      /* (a pixel first, to a word's start) */
+        *p++ = (uint16_t)v;
+        n--;
+    }
+    a = (lb_px2 *)(void *)p;
+    for (e = a + (n >> 3 << 2); a < e; a += 4)
+        a[0] = v, a[1] = v, a[2] = v, a[3] = v;
+    for (e = a + (n >> 1 & 3u); a < e; a++)
+        *a = v;
+    if (n & 1u)
+        *(uint16_t *)(void *)a = (uint16_t)v;
+    LB_FENCE();
+}
+static void lb_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)
+{
+    int32_t x1 = x + w, y1 = y + h + cv_oy;
+    uint32_t v = swap16(c), n;
+    uint16_t *q;
+    y += cv_oy;                          /* clipped once, then filled row by row */
+    if (x < 0)
+        x = 0;
+    if (y < cv_y0)
+        y = cv_y0;
+    if (x1 > (int32_t)cv_w)
+        x1 = (int32_t)cv_w;
+    if (y1 > cv_y1)
+        y1 = cv_y1;
+    if (x >= x1 || y >= y1)
+        return;
+    n = (uint32_t)(x1 - x);
+    q = cv_px + (uint32_t)y * cv_w + (uint32_t)x;
+    LB_FENCE();
+    if (n == 1u)                         /* (a column: a pixel a row) */
+        do {
+            *q = (uint16_t)v;
+            q += cv_w;
+        } while (++y < y1);
+    else if (!(cv_w & 1u)) {             /* (every row's first pixel on the same side of a word) */
+        uint32_t l = (uint32_t)((uintptr_t)q >> 1) & 1u, nw = (n - l) >> 1, t = (n - l) & 1u;
+        v |= v << 16;
+        do {
+            lb_px2 *a = (lb_px2 *)(void *)(q + l), *e = a + nw;
+            if (l)
+                *q = (uint16_t)v;
+            while (a < e)
+                *a++ = v;
+            if (t)
+                q[n - 1u] = (uint16_t)v;
+            q += cv_w;
+        } while (++y < y1);
+    } else
+        do {
+            uint32_t i;
+            for (i = 0; i < n; i++)
+                q[i] = (uint16_t)v;
+            q += cv_w;
+        } while (++y < y1);
+    LB_FENCE();
+}
+#define cv_begin lb_begin
+#define cv_rect lb_rect
+#endif
 
 /* ---------------------------------------------------------------- skins --- */
 /* GLOUPI BREAKS: the screen's colours, picked on GLOBAL's MORE page (K1) and saved (set.skin). fm1-base's palette
@@ -726,6 +828,160 @@ static uint32_t key_tok(const char *q)   /* its length, 0: not one */
         return 2u;
     return 0u;
 }
+#if defined(FONT_PACK) && defined(FONT_TRIM)
+/* (17 Dec 2026: a page's first frame was a quarter text, most of it the packed glyphs' decode and the font cache's
+ * misses, 61 % of the glyphs) The packed glyphs (font_pack, 9 Dec 2026) read by tables, with no cache: the next GT_K
+ * bits of a glyph give its next alpha and its code's length at once (gt_tab, made for a face when it is first drawn by
+ * gt_long, font_alpha's own walk, over each GT_K-bit window: the same alpha for the same bits; a longer code walked a
+ * bit at a time), from a 32-bit word of the glyph's bits. gfx.c's font_cached and its 1,412 B of RAM no longer built
+ * (app.h). A partial alpha's colour kept for the pixel it went over (text on a box: the same few), worked out by
+ * gfx.c's formula, its / 15 as * 34953 >> 19 (the same for every value up to 65535). The same pixels as gfx.c's
+ * cv_text, glyph for glyph */
+#define GT_TEXT 1
+#define GT_K 6u
+static uint8_t gt_tab[3][3u << GT_K];    /* a face (T XS B), its code (after a 0, a 15, another alpha) and the next GT_K
+                                          * bits: the alpha | the code's length << 4, 0 a longer one */
+static uint8_t gt_ok;                    /* the faces with their tables, a bit each */
+static const uint8_t GT_CX[16] = {0, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 64};
+static const uint8_t *const GT_END[3] = {FONT_T_DATA + sizeof FONT_T_DATA, FONT_XS_DATA + sizeof FONT_XS_DATA,
+                                         FONT_B_DATA + sizeof FONT_B_DATA};
+/* a code at the top of buf (t the code's table: gfx.c font_alpha's walk over the word's bits): its alpha (0..15,
+ * gen_font.py's symbols) | its length << 4 */
+static __attribute__((noinline)) uint32_t gt_long(const uint8_t *t, uint32_t buf)
+{
+    uint32_t len, code = 0, first = 0, at = 0;
+    for (len = 0; len < FONT_HUF_LEN; len++) {
+        uint32_t n = t[len];
+        code |= buf >> 31;
+        buf <<= 1;
+        if (code - first < n)
+            return t[FONT_HUF_LEN + at + code - first] | (len + 1u) << 4;
+        at += n;
+        first = (first + n) << 1;
+        code <<= 1;
+    }
+    return FONT_HUF_LEN << 4;
+}
+/* the face's tables (made at its first glyph) and *pe its data's end; 0 for a face the app doesn't draw with */
+static const uint8_t *gt_tabs(const felucca_font_t *f, const uint8_t **pe)
+{
+    uint32_t fi = f == &FONT_T ? 0u : f == &FONT_XS ? 1u : f == &FONT_B ? 2u : 3u, e;
+    if (fi > 2u)
+        return 0;
+    if (!(gt_ok >> fi & 1u)) {
+        for (e = 0; e < (3u << GT_K); e++) {
+            uint32_t v = gt_long(f->data + FONT_HUF_SZ * (e >> GT_K), e << (32u - GT_K));
+            gt_tab[fi][e] = (uint8_t)(v >> 4 <= GT_K ? v : 0u);
+        }
+        gt_ok |= (uint8_t)(1u << fi);
+    }
+    *pe = GT_END[fi];
+    return gt_tab[fi];
+}
+/* a glyph's next alpha into v: p its next byte (pe the face's data's end), buf / nb the bits read, t the code's table
+ * (tb the face's) */
+#define GT_NEXT(v)                                                                                                     \
+    do {                                                                                                               \
+        uint32_t e_;                                                                                                   \
+        if (nb < 12)                     /* (12 bits at least: the longest code; none read past the face's data) */   \
+            for (; nb <= 24 && p < pe; nb += 8)                                                                        \
+                buf |= (uint32_t)*p++ << (24 - nb);                                                                    \
+        e_ = t[buf >> (32u - GT_K)];                                                                                   \
+        if (!e_)                                                                                                       \
+            e_ = gt_long(f->data + FONT_HUF_SZ * (uint32_t)((t - tb) >> GT_K), buf);                                   \
+        buf <<= e_ >> 4;                                                                                               \
+        nb -= (int32_t)(e_ >> 4);                                                                                      \
+        v = e_ & 15u;                                                                                                  \
+        t = tb + GT_CX[v];                                                                                             \
+    } while (0)
+/* the first n alphas of a glyph of face f (gd its coded rows, after its box's three bytes) into a */
+static void gt_decode(const felucca_font_t *f, const uint8_t *gd, uint8_t *a, uint32_t n)
+{
+    const uint8_t *p = gd, *pe = 0, *tb = gt_tabs(f, &pe), *t = tb;
+    uint32_t buf = 0u, v = 0u;
+    int32_t nb = 0;
+    if (!tb) {                           /* (another face: font_alpha in turn, as gfx.c without its cache) */
+        uint32_t bit = 0;
+        for (; n; n--)
+            *a++ = (uint8_t)(v = font_alpha(f->data + FONT_HUF_SZ * (v == 0u ? 0u : v == 15u ? 1u : 2u), gd, &bit));
+        return;
+    }
+    for (; n; n--) {
+        GT_NEXT(v);
+        *a++ = (uint8_t)v;
+    }
+}
+/* gfx.c's blend of colour (r, g, b) over the stored pixel v at alpha a */
+static __attribute__((noinline)) uint16_t gt_mix(uint32_t r, uint32_t g, uint32_t b, uint32_t v, uint32_t a)
+{
+    uint32_t bg = swap16(v), na = 15u - a;
+    uint32_t nr = (r * a + (bg >> 11) * na) * 34953u >> 19, ng = (g * a + (bg >> 5 & 63u) * na) * 34953u >> 19,
+             nb = (b * a + (bg & 31u) * na) * 34953u >> 19;
+    return swap16(nr << 11 | ng << 5 | nb);
+}
+/* alpha a over the pixel at q: full, or gfx.c's blend, kept for the pixel's value (mv, the alphas worked out mm, mr) */
+#define GT_PUT(q, a)                                                                                                   \
+    do {                                                                                                               \
+        if (a == 15u) {                                                                                                \
+            *q = sc;                                                                                                   \
+        } else if (a) {                                                                                                \
+            if (*q != mv) {              /* (the colours worked out over this one: forgotten for another) */          \
+                mv = *q;                                                                                               \
+                mm = 0u;                                                                                               \
+            }                                                                                                          \
+            if (!(mm >> a & 1u)) {                                                                                     \
+                mr[a] = gt_mix(r, g, b, mv, a);                                                                        \
+                mm |= 1u << a;                                                                                         \
+            }                                                                                                          \
+            *q = mr[a];                                                                                                \
+        }                                                                                                              \
+    } while (0)
+/* gfx.c's cv_text (its cached path: the glyph's box clipped once, nothing decoded for a glyph out of sight); a glyph
+ * whole across and from its top drawn as it is decoded */
+static int32_t gt_text(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+{
+    uint32_t r = c >> 11, g = (c >> 5) & 63u, b = c & 31u, mv = ~0u, mm = 0u;
+    uint16_t sc = swap16(c), mr[16];
+    uint8_t ab[FONT_BOX_MAX];
+    const uint8_t *pe = 0, *tb = gt_tabs(f, &pe);
+    for (; *s; s++) {
+        uint32_t gi = glyph(f, (uint8_t)*s), w = f->bw[gi];
+        const uint8_t *gd = f->data + f->off[gi];
+        int32_t bx = x - f->pad + gd[0], by = y + gd[1] + cv_oy, rows = gd[2];
+        int32_t x0 = bx < 0 ? -bx : 0, x1 = bx + (int32_t)w > (int32_t)cv_w ? (int32_t)cv_w - bx : (int32_t)w;
+        int32_t y0 = by < cv_y0 ? cv_y0 - by : 0, y1 = by + rows > cv_y1 ? cv_y1 - by : rows, i, j;
+        x += f->adv[gi];
+        if (x0 >= x1 || y0 >= y1)
+            continue;
+        if (tb && !x0 && x1 == (int32_t)w && !y0) {
+            const uint8_t *p = gd + 3, *t = tb;
+            uint32_t buf = 0u, v;
+            int32_t nb = 0;
+            for (j = 0; j < y1; j++) {
+                uint16_t *q = &cv_px[(uint32_t)(by + j) * cv_w + (uint32_t)bx];
+                for (i = 0; i < (int32_t)w; i++, q++) {
+                    GT_NEXT(v);
+                    GT_PUT(q, v);
+                }
+            }
+            continue;
+        }
+        gt_decode(f, gd + 3, ab, w * (uint32_t)y1);
+        for (j = y0; j < y1; j++) {
+            const uint8_t *ar = ab + (uint32_t)j * w;
+            uint16_t *q = &cv_px[(uint32_t)(by + j) * cv_w + (uint32_t)(bx + x0)];
+            for (i = x0; i < x1; i++, q++) {
+                uint32_t a = ar[i];
+                GT_PUT(q, a);
+            }
+        }
+    }
+    return x;
+}
+#define LB_TEXT gt_text
+#else
+#define LB_TEXT cv_text
+#endif
 static LC_NOINLINE int32_t cv_text_pr(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
     const char *p = s, *q;
@@ -735,7 +991,7 @@ static LC_NOINLINE int32_t cv_text_pr(int32_t x, int32_t y, const felucca_font_t
         if ((q == s || q[-1] == ' ' || q[-1] == '(' || q[-1] == ',') && (tl = key_tok(q)) != 0u)
             break;
     if (!*q)
-        return cv_text(x, y, f, s, c);
+        return LB_TEXT(x, y, f, s, c);
     LC_GROW();                           /* (the keys' white a pixel round the letters: the text's own) */
     while (*p) {
         char b[48];
@@ -747,7 +1003,7 @@ static LC_NOINLINE int32_t cv_text_pr(int32_t x, int32_t y, const felucca_font_t
             n = (uint32_t)(q - p) < sizeof b - 1u ? (uint32_t)(q - p) : (uint32_t)sizeof b - 1u;
             memcpy(b, p, n);
             b[n] = 0;
-            x = cv_text(x, y, f, b, c);
+            x = LB_TEXT(x, y, f, b, c);
             p += n;
         }
         if (!*q)
@@ -776,7 +1032,7 @@ static LC_NOINLINE int32_t cv_text_pr(int32_t x, int32_t y, const felucca_font_t
             if (t1 > t0)
                 cv_rect(x - 1, y + t0, (int32_t)n + 2, t1 - t0, C_WHITE);   /* (a pixel round its letters both sides) */
         }
-        cv_text(x, y, f, b, C_BLACK);
+        LB_TEXT(x, y, f, b, C_BLACK);
         x += (int32_t)n;
         p = q + tl;
     }
@@ -940,16 +1196,25 @@ static uint8_t tut_heard, tut_drs;   /* (LOAF BREAKER, 0.252: the drums played o
 static uint32_t bkm_seq, bkm_at = 0xFFFFFFFFu;
 static uint16_t bkm_sel, bkm_rec;
 static uint8_t bkm_f[13];
+static uint32_t bkm_has[2];              /* (17 Dec 2026) the functions on a key, a bit each below 64: a function on none
+                                          * (most of input()'s 150-odd asks a frame) answered 0 at once, not by the keys'
+                                          * loop; the same answers */
 static uint32_t bkf_mask(uint32_t f)
 {
     uint32_t j, m = 0u;
     if (bkm_at != bkm_seq || bkm_sel != bk_sel_dn || bkm_rec != bk_rec_dn) {
-        for (j = 0; j < 13u; j++)
+        bkm_has[0] = bkm_has[1] = 0u;
+        for (j = 0; j < 13u; j++) {
             bkm_f[j] = (uint8_t)bk_fn(j);
+            if (bkm_f[j] < 64u)
+                bkm_has[bkm_f[j] >> 5] |= 1u << (bkm_f[j] & 31u);
+        }
         bkm_at = bkm_seq;
         bkm_sel = bk_sel_dn;
         bkm_rec = bk_rec_dn;
     }
+    if (f < 64u && !(bkm_has[f >> 5] >> (f & 31u) & 1u))
+        return 0u;
     for (j = 0; j < 13u; j++)            /* (2 Dec 2026: 11 / 12 SEL or REC + OCT- / OCT+, bits OCT_KBIT + 0 / 1) */
         if (bkm_f[j] == f)
             m |= 1u << (j < 11u ? BK[j] : OCT_KBIT + j - 11u);
@@ -1267,9 +1532,10 @@ static LC_NOINLINE int32_t cv_textn(int32_t x, int32_t y, const felucca_font_t *
 #endif
 #ifdef FONT_PACK                         /* (14 Dec 2026, FLEXOR: "un espèce d'artefact bizarre ... pas le chiffre": since
                                           * font_pack (9 Dec) the rows are Huffman-coded; read as nibbles they were noise.
-                                          * Decoded as cv_text does: through the cache, else in turn) */
-#ifdef FONT_CACHED
-        const uint8_t *ca = font_cached(f, gd, w * rows);
+                                          * Decoded as cv_text does: by gt_decode's tables, else in turn) */
+#ifdef GT_TEXT
+        uint8_t ca[FONT_BOX_MAX];
+        gt_decode(f, gd, ca, w * rows);
 #else
         uint32_t bit = 0, prev = 0;
 #endif
@@ -1278,7 +1544,7 @@ static LC_NOINLINE int32_t cv_textn(int32_t x, int32_t y, const felucca_font_t *
         for (gy = 0; gy < rows; gy++)
             for (gx = 0; gx < w; gx++) {
 #ifdef FONT_PACK
-#ifdef FONT_CACHED
+#ifdef GT_TEXT
                 uint32_t a = ca[gy * w + gx], k;
 #else
                 uint32_t a = font_alpha(f->data + FONT_HUF_SZ * (prev == 0u ? 0u : prev == 15u ? 1u : 2u), gd, &bit), k;

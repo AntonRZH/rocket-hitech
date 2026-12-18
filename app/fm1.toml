@@ -24,7 +24,7 @@ headphones = true             # LOAF BREAKER (0.9.98): the jack read (plat_headp
 midi_stamp = true             # LOAF BREAKER: MIDI in (the clock) stamped where it lands, USB and TRS (fm1-base)
 words = "words.tsv"
 font_pack = true               # LOAF BREAKER (9 Dec 2026, FLEXOR: "ok pour A2"): each glyph's alphas Huffman-coded too,
-                               # app.h's APP_FONT_CACHE keeping the glyphs drawn lately decoded
+                               # read by tables (ui/common.c gt_text, 17 Dec 2026; app.h's APP_FONT_CACHE before)
 font_trim = true               # LOAF BREAKER: each glyph stored as its lit box (the same pixels, the fonts ~55 % smaller);
                                # the unused faces (S, M, L: base's sys_text, APP_SYS_TEXT here) are left out by the
                                # compiler, being static and never read

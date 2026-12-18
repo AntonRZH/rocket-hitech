@@ -124,6 +124,8 @@ static int rst_confirm(void)             /* (LOAF BREAKER, 0.239: GLO on RESET a
     }
     if (ui.rst_sel % NRST == RST_WIPE) { /* (0.263: WIPE MEMORY, a sector a frame) */
         wipe_start();
+        ui.redraw |= RG_BLOCKS;          /* (DONE: main.c no longer redraws RESET every frame; its foot as before, at the
+                                          * wipe's end) */
         return 1;
     }
     reset_do(ui.rst_sel % NRST);
@@ -2111,12 +2113,18 @@ static void track_gap(void)
  * tunes, a big knob turned to it, the station's name and what it plays, PRESS PLAY blinking (ON AIR while it plays) and
  * the speaker's grille */
 static void radio_disc(int32_t cx, int32_t cy, int32_t r, uint16_t c)   /* a filled circle */
-{
-    int32_t y;
-    for (y = -r; y <= r; y++) {
-        int32_t w = 0;
+{                                        /* (18 Dec 2026: its rows in this strip alone, each half-width w from the row
+                                          * before's, the largest with w * w + y * y <= r * r as ever, not counted from 0) */
+    int32_t y = -r, y1 = r, w = 0;
+    if (y < cv_y0 - cv_oy - cy)
+        y = cv_y0 - cv_oy - cy;
+    if (y1 > cv_y1 - 1 - cv_oy - cy)
+        y1 = cv_y1 - 1 - cv_oy - cy;
+    for (; y <= y1; y++) {
         while ((w + 1) * (w + 1) + y * y <= r * r)
             w++;
+        while (w > 0 && w * w + y * y > r * r)
+            w--;
         cv_rect(cx - w, cy + y, 2 * w + 1, 1, c);
     }
 }
