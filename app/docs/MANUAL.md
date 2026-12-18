@@ -500,7 +500,10 @@ PERFORM). Its sixteen tiles are the keys, each with its rhythm in sixteen dots.
 - **Keys 1–15**, playing: 1 4/4, 2 1/8, 3 1/16, 4 1/8T, 5 HALF, 6 1 7, 7 1 7 11, 8 1 3 7 11, 9 1 7 11 15, 10 1 11,
   11 1 4 7 10 13, 12 1 4 7 9 12 15, 13 OFFBEAT, 14 1 2 5 9 13, 15 4/4 + FILL. Several held: the last pressed.
 - **Key 16** plays one kick at once, to play by hand; stopped, every key plays one kick.
-- K1, K3, K4 and the black keys as on PERFORM.
+- **K1 LATCH**: **OFF** (a rhythm while its key is held), **ON** (a key pressed keeps its rhythm once let go, on every
+  page; another key changes it, the same key again ends it, so do STOP, LATCH OFF and KICK KEYS OFF). Not kept at a
+  restart (OFF).
+- K3, K4 and the black keys as on PERFORM.
 
 ## 5. The black keys
 

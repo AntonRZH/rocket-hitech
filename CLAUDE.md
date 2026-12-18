@@ -211,7 +211,11 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   the last pressed; key 16 kick_hit at once (stopped, every key). The render: `kick_rhy` a bit a 16th, `kick_rtri`
   TRI's roll, `kick_rmode` (0 replace, 1 the pattern's kicks out (KEYS ONLY, on the tab), 2 added); X2 / X4 not on a
   rhythm, KIL mutes, a KICK ROLL wins. main.c `kr_key`, `kick_keys_poll`. Scenario kickkeys (hometabs, chaos
-  recounted). Image 561,404 B (+2,164 B). FLEXOR's mock-up page: https://claude.ai/artifact/8btW4XXJXNLGerpYw2eQAK
+  recounted). K1 LATCH (18 Dec 2026, FLEXOR: "une fonction pour latcher sur les touches blanches"; GATE stays PERFORM's):
+  app.c `kk_lat` (RAM only) OFF / ON, `kr_lat` the latched key: a press latches it (main.c's key loop), the same key
+  again unlatches, held keys play nothing more; the rhythm on every page (kick_keys_poll: kick_rmode while kr_lat);
+  STOP, K2 OFF, LATCH OFF end it; draw_kkeys frames the latched tile. Scenario kickkeys (kickkeys_latch.png).
+  Image 561,404 B (+2,164 B). FLEXOR's mock-up page: https://claude.ai/artifact/8btW4XXJXNLGerpYw2eQAK
   (store `choix/kickkeys`: where, look, source, rec, knobs, rhythms, note; not chosen yet). FLEXOR to say: keep, the
   look, the rhythms, saved or not, the VST.
 - BUCK 120 (17 Dec 2026, FLEXOR: "les kicks de la track Pass The Buck de The Outside Agency sont bien à 240, mais les

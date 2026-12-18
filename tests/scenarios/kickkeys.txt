@@ -115,3 +115,40 @@ expect_msg OFF
 wait 1300
 expect khits 4
 tap PLAY
+# (18 Dec 2026, FLEXOR: "une fonction pour latcher sur les touches blanches"): K1 LATCH ON, a key pressed keeps its
+# rhythm once let go, on every page; the same key again unlatches; STOP ends it.
+turn K2 1 10
+wait 200
+turn K1 1 10
+wait 200
+expect_msg LATCH
+tap PLAY
+wait 1300
+expect khits 4
+key w4 down
+wait 30
+key w4 up
+expect_msg KICKS LATCHED
+wait 1300
+expect khits 2   # (HALF: 1 and 9, let go)
+shot kickkeys_latch.png
+key w4 down
+wait 30
+key w4 up
+expect_msg UNLATCHED
+wait 1300
+expect khits 4   # (unlatched: the pattern's at once)
+key w5 down
+wait 30
+key w5 up
+wait 1300
+expect khits 2   # (1 7)
+tap SEQ
+wait 1300
+expect khits 2   # (latched: on every page)
+tap PLAY
+wait 300
+tap PLAY
+wait 1300
+expect khits 4   # (STOP ended it: the pattern's)
+tap PLAY

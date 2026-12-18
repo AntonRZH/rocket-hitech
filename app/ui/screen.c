@@ -484,7 +484,7 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
 }
 
 /* (18 Dec 2026, a TEST, issue #10) HOME › KICKS: the sixteen white keys as tiles where the slices are, each its rhythm
- * in sixteen dots (the triplets twelve), the 16th playing white; the key held framed white; 16 a kick by hand; K2 OFF:
+ * in sixteen dots (the triplets twelve), the 16th playing white; the key held (LATCH: latched) framed white; 16 a kick by hand; K2 OFF:
  * dimmed, the keys the slices */
 LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (noinline: the checker names it) */
 {
@@ -494,7 +494,8 @@ LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (
     for (row = 0; row < 2u; row++) {
         cv_begin(240, 52, C_BLACK);
         for (k = row * 8u; k < row * 8u + 8u; k++) {
-            int32_t x = 1 + (int32_t)(k % 8u) * 30, held = (keys >> WK[k]) & 1u;
+            int32_t x = 1 + (int32_t)(k % 8u) * 30, held = kk_lat && k < 15u ? (int32_t)k == kr_lat :
+                                                           (int32_t)((keys >> WK[k]) & 1u);   /* (LATCH: the latched) */
             int on = kk_mode && held;
             uint16_t ground = on ? C_BLOCK_HI : C_BLOCK;
             cv_rect(x, 0, 28, 50, held ? C_WHITE : ground);

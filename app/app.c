@@ -2899,6 +2899,11 @@ static uint8_t kk_mode;                  /* (18 Dec 2026, FLEXOR: "avec K2 ... a
                                           * K2, RAM only (the TEST): 0 OFF (the keys the slices), 1 REPLACE, 2 KEYS ONLY,
                                           * 3 ADD */
 static const char *const KK_NAME[4] = {"OFF", "REPLACE", "KEYS ONLY", "ADD"};
+static uint8_t kk_lat;                   /* (18 Dec 2026, FLEXOR: "une fonction pour latcher sur les touches blanches"):
+                                          * HOME › KICKS's K1 LATCH, RAM only (the TEST): on, a key 1-15 pressed keeps its
+                                          * rhythm once let go (on every page, as a latched X2), the same key again or
+                                          * another key that one instead; LATCH OFF, K2 OFF or STOP end it */
+static int8_t kr_lat = -1;               /* (the latched key 0..14, -1 none) */
 /* (18 Dec 2026, a TEST, issue #10) the white keys' kick rhythms, a bit a 16th of the bar; 0: TRI's triplets */
 static const uint16_t KR_MASK[15] = {0x1111u, 0x5555u, 0xFFFFu, 0u, 0x0101u, 0x0041u, 0x0441u, 0x0445u, 0x4441u,
                                      0x0401u, 0x1249u, 0x4949u, 0x4444u, 0x1113u, 0xD111u};

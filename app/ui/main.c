@@ -344,7 +344,11 @@ static void knob_turn(int k, int32_t d)
 #endif
         ui.redraw |= RG_BLOCKS;
     } else if (ui.page == PG_HOME) {
-        if (k == EN_K1)                  /* the gate: how much of every slice sounds (complexity: GENERATOR); the knob
+        if (k == EN_K1 && ui.hkick) {    /* (18 Dec 2026, FLEXOR: KICKS's K1 LATCH, the white keys' rhythms kept) */
+            kk_lat = (uint8_t)(d > 0);
+            app_say("LATCH", kk_lat ? "ON: A KEY KEEPS ITS KICKS" : "OFF: WHILE HELD");
+            ui.redraw |= RG_BLOCKS | RG_FOOT;
+        } else if (k == EN_K1)           /* the gate: how much of every slice sounds (complexity: GENERATOR); the knob
                                           * function's own code (4 Dec 2026: back from OFF, its value) */
             selk_turn(SK_GATE, 0, d);
         else if (k == EN_K2 && ui.hkick) {   /* (18 Dec 2026, a TEST: KICKS, the keys' kicks on or off) */
@@ -815,17 +819,23 @@ static int8_t kr_key = -1;
 static int kick_keys_page(void) { return ui.page == PG_HOME && ui.hkick && kk_mode; }
 static void kick_keys_poll(uint32_t keys)   /* (each frame, after the white keys: the rhythm held, or none) */
 {
-    uint32_t i, on = kick_keys_page() && playing_now();
-    if (!on || kr_key < 0 || !(keys >> WK[kr_key] & 1u)) {
+    uint32_t i, pl = playing_now(), on = kick_keys_page() && pl;
+    int32_t r;
+    if (kr_lat >= 0 && (!pl || !kk_mode || !kk_lat)) {   /* (LATCH: stopped, K2 OFF or LATCH OFF end it) */
+        kr_lat = -1;
+        ui.redraw |= RG_BLOCKS;
+    }
+    if (!on || kk_lat || kr_key < 0 || !(keys >> WK[kr_key] & 1u)) {
         kr_key = -1;
-        if (on)
+        if (on && !kk_lat)               /* (LATCH: the keys pressed latch, held ones play nothing more) */
             for (i = 0; i < 15u; i++)
                 if (keys >> WK[i] & 1u)
                     kr_key = (int8_t)i;
     }
-    kick_rhy = kr_key < 0 ? 0u : KR_MASK[kr_key];
-    kick_rtri = (uint8_t)(kr_key >= 0 && !KR_MASK[kr_key]);
-    kick_rmode = (uint8_t)(on ? kk_mode - 1u : 0u);
+    r = kr_key >= 0 ? kr_key : kr_lat;
+    kick_rhy = r < 0 ? 0u : KR_MASK[r];
+    kick_rtri = (uint8_t)(r >= 0 && !KR_MASK[r]);
+    kick_rmode = (uint8_t)(on || kr_lat >= 0 ? kk_mode - 1u : 0u);   /* (a latched rhythm on every page) */
 }
 static int bk_knobs_held(void)           /* (0.9.57, FLEXOR: a black key held whose effect has knobs: they win over
                                           * SEL + K1-K4, on the foot and on the knobs) */
@@ -1656,6 +1666,10 @@ static void input(void)
                     app_say("KICK", i == 15u ? "ONE SHOT" : KR_NAME[i]);
                     ui.aud_t = now;      /* (its card lit, as the keys stopped) */
                     ui.aud_d = 0u;
+                    ui.redraw |= RG_BLOCKS;
+                } else if (kk_lat) {     /* (18 Dec 2026, LATCH: the key latches, the same again unlatches) */
+                    kr_lat = (int8_t)(kr_lat == (int8_t)i ? -1 : (int8_t)i);
+                    app_say(kr_lat < 0 ? "KICKS" : "KICKS LATCHED", kr_lat < 0 ? "UNLATCHED" : KR_NAME[i]);
                     ui.redraw |= RG_BLOCKS;
                 } else {
                     kr_key = (int8_t)i;
@@ -2846,7 +2860,9 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
         return;
     }
     if (ui.page == PG_HOME) {
-        if (i == 0) {
+        if (i == 0 && ui.hkick)          /* (18 Dec 2026: KICKS's K1) */
+            text_cat(t, kk_lat ? "ON" : "OFF");
+        else if (i == 0) {
             if (!set.gate || set.gate >= 100u)
                 text_cat(t, "OFF");
             else {
@@ -3326,8 +3342,8 @@ static float foot_norm(int i)            /* the page's knob i, 0..1, or -1 (no g
 {
     foot_bip = 0u;
     if (ui.page == PG_HOME) {            /* (0.9.82, FLEXOR: the foot's cards a fader where it means something) */
-        if (i == 1 && ui.hkick)
-            return -1.0f;                /* (KICKS's K2: a choice) */
+        if (i <= 1 && ui.hkick)
+            return -1.0f;                /* (KICKS's K1 LATCH, K2: choices) */
         if (i == 0)
             return set.gate && set.gate < 100u ? (float)set.gate * 0.01f : 1.0f;   /* (OFF: all of each slice, at the
                                           * top: 95 % next to it, FLEXOR) */
@@ -3436,8 +3452,8 @@ static const char *knob_name(int i)
         name = "RETURN";                 /* (0.9.95: RISE's sweep back, no LATCH) */
     if (ui.page == PG_HOME && i == 3 && home_k4() != 10u)
         name = SK_NAME[home_k4() % SK_N];   /* (0.9.86: ARP › HOME K4's function; SUB DECAY as ever otherwise) */
-    if (ui.page == PG_HOME && i == 1 && ui.hkick)
-        name = "KICK KEYS";              /* (18 Dec 2026, a TEST: HOME › KICKS) */
+    if (ui.page == PG_HOME && i <= 1 && ui.hkick)
+        name = i ? "KICK KEYS" : "LATCH";   /* (18 Dec 2026, a TEST: HOME › KICKS) */
     if (ui.page == PG_OVL && ui.opage == 1u && i == 3 && bk_fn(ui.bk_sel) == BKF_ARP)
         name = "ARP FX";                 /* (0.9.45: BLACK KEYS, an ARP key's own effect) */
     if (!LB_CUSTOM && ui.page == PG_TRACK && !ui.tpage && !RST_ON && i >= 2 && trk_now()->it[ui.trk_cur % TRK_ITEMS] == TI_DROP)
@@ -3492,7 +3508,7 @@ static int edit_page(void)              /* (0.9.82, FLEXOR: the KICK menu and th
 static int32_t page_sk(uint32_t i)
 {
     static const uint8_t HS[3] = {SK_GATE, SK_BFLT, 18u};   /* (HOME: GATE, BRK FLT, DRUM FLT, then HOME K4's) */
-    if (ui.page != PG_HOME || !trk_knob_ok((int)i) || !glo_knob_ok((int)i) || (i == 1u && ui.hkick))
+    if (ui.page != PG_HOME || !trk_knob_ok((int)i) || !glo_knob_ok((int)i) || (i <= 1u && ui.hkick))
         return -1;
     return i < 3u ? (int32_t)HS[i] : (int32_t)home_k4();
 }
