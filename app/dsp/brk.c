@@ -1487,12 +1487,11 @@ static void role_gains(const brk_break_t *b)   /* (once a block) */
         rg_prx[j] = ds_mode < 4u || (rg_bb && !(r >> BRK_ROLE_SNARE & 1u)) ? rg_pr[j] : 0.0f;
     }
 }
-static void voice_tick(const brk_break_t *b, voice_t *o, float inc, float pf, float *acc, float *ea, float *va,
-                       float *pa)
+static float voice_tick(const brk_break_t *b, voice_t *o, float inc, float pf)   /* (18 Dec 2026: an active voice's
+                                          * sample, its sums the caller's, voice_sum: no call for a voice silent, the
+                                          * sums in registers, the same values in the same order) */
 {
     float x;
-    if (!o->active)
-        return;
     if (pf > 0.9999f && pf < 1.0001f)
         x = hermite(b, o->pos);
     else {
@@ -1520,11 +1519,6 @@ static void voice_tick(const brk_break_t *b, voice_t *o, float inc, float pf, fl
     x = voice_fx_run(o, x) * o->amp * o->env;   /* the slice's own effect and level, then the voice's fade (0.9.50:
                                           * and a key's DECAY) */
     o->env *= o->env_k;
-    *acc += x;
-    if (ds_mode && o->slice >= 0 && o->slice < (int32_t)BRK_MAX_SLICES)
-        *pa += x * (o->kk ? rg_pr[o->slice] : rg_prx[o->slice]);      /* (its share spared by the DUCK) */
-    *ea += x * o->echo;
-    *va += x * o->verb;
     o->pos += inc * o->dir;
     if (o->gate_left >= 0.0f) {          /* gated: once it has played its share, it fades */
         o->gate_left -= inc;
@@ -1564,6 +1558,18 @@ static void voice_tick(const brk_break_t *b, voice_t *o, float inc, float pf, fl
             o->active = 0;
         }
     }
+    return x;
+}
+
+/* a voice's sample into the render's sums: the mix, the DUCK's spared share, the throws (voice_tick's, as it added them) */
+static inline __attribute__((always_inline)) void voice_sum(const voice_t *o, float x, float *acc, float *ea, float *va,
+                                                            float *pa)
+{
+    *acc += x;
+    if (ds_mode && o->slice >= 0 && o->slice < (int32_t)BRK_MAX_SLICES)
+        *pa += x * (o->kk ? rg_pr[o->slice] : rg_prx[o->slice]);      /* (its share spared by the DUCK) */
+    *ea += x * o->echo;
+    *va += x * o->verb;
 }
 
 static const brk_break_t *swap_now(void);
@@ -1849,16 +1855,20 @@ void brk_render(float *out, uint32_t n)
             }
             pf *= hmt;
         }
-        voice_tick(b, &v[0], inc, pf, &acc, &ea, &va, &pa);
-        voice_tick(b, &v[1], inc, pf, &acc, &ea, &va, &pa);
+        if (v[0].active)
+            voice_sum(&v[0], voice_tick(b, &v[0], inc, pf), &acc, &ea, &va, &pa);
+        if (v[1].active)
+            voice_sum(&v[1], voice_tick(b, &v[1], inc, pf), &acc, &ea, &va, &pa);
         if (lv[0].active | lv[1].active) {   /* the layer: the tempo, HALF, REVERSE's speed, the tape, its own pitch */
             float lpf = brk_exp2f((p_pitch + K1->pitch) * (1.0f / 12.0f)), linc = ratio * half * tape;
             if (!keep) {
                 linc *= lpf;
                 lpf = 1.0f;
             }
-            voice_tick(b, &lv[0], linc, lpf, &acc, &ea, &va, &pa);
-            voice_tick(b, &lv[1], linc, lpf, &acc, &ea, &va, &pa);
+            if (lv[0].active)
+                voice_sum(&lv[0], voice_tick(b, &lv[0], linc, lpf), &acc, &ea, &va, &pa);
+            if (lv[1].active)
+                voice_sum(&lv[1], voice_tick(b, &lv[1], linc, lpf), &acc, &ea, &va, &pa);
         }
         /* the gate pad: open for gate_len of each 1/8, 1/16 or 1/32 */
         g = 1.0f;
