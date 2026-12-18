@@ -1683,20 +1683,21 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   2 .. 238 px at either end). K1 TARGET, K2 MATCH (`lu_res`: LU_OK, LU_SILENT and LU_VOL0 no TRIM touched, LU_HIGH /
   LU_LOW the TRIM at +12 / -24 dB and the kick still under / over; `lu_say` two lines of 23 at most; a MATCH waiting,
   LU_PEND, is its kick's alone, `lu_back`: another kick picked or K4 TRIM turned drops it), K3 MATCH ALL (five right,
-  stopped; `LU_ASK`, begun in lu_run where the page is the FM-1's own, else OPEN LEVEL ON THE FM-1; `lu_all` the kick +
-  1, `lu_back` the one it began on, `lu_cnt` those silent + 32 x those at a limit, told at its end; kick_mem_go takes
-  no A/B meanwhile; `lu_all_end` / `lu_all_stop` back on its kick, MATCH ALL STOPPED: the page left, PLAY, a MIDI
-  Start, SAVE (store_all; AUTO SAVE waits), a kick picked, the kick changed elsewhere; and first of all any press, any
-  turn but LEVEL's own K1-K4 alone (main.c input(): `lus`, then the press or turn acts on the player's kick, never the
-  one measured; one that leaves LEVEL says MATCH ALL STOPPED last, one that stays its own message), any Studio edit but
-  LEVEL's own knobs (app_sysex's ed_turned); LEVEL's knobs wait), K4 TRIM. Its state one object, `lu_st` (in .data: its
-  bytes merged among the others' cost 16 B of SRAM), cleared whole by `lu_reset` (app_ui_init). Measured on the host:
-  the kicks matched at -12 come out within ~0.5 LU of each other (5 LU apart before), at -9 within 0.5 but the 909 (~1
-  LU under: the limiter, its peaks); breaks and kick share the scale (a kick at -12 about as loud as a break). Probes
-  klu klu1 klutrim klutgt kluall luon lubegun kabsig luclash luneed lufreed; host commands expect_msg, lu_step N,
-  ext_tempo X10, kick_part P; scenarios kickloud levelslice levelall; tests/engine/fuzz_engine.c's level part (the line
-  in pieces against one piece, bit for bit); tools/soak_wide.py's LEVEL (--no-level: the script as before). Image
-  572,660 B, SRAM free 3,284 B (the CUSTOM BLACK SPLASH SFX VINYL 578,748 B). Not in VST-X (its own engine).
+  stopped; `LU_ASK`, begun in lu_run where the page is the FM-1's own, else OPEN LEVEL ON THE FM-1, in BEGINNER (no
+  LEVEL on its KICK menu) easy_no's IN EXPERT: SETUP K3; `lu_all` the kick + 1, `lu_back` the one it began on, `lu_cnt`
+  those silent + 32 x those at a limit, told at its end; kick_mem_go takes no A/B meanwhile; `lu_all_end` /
+  `lu_all_stop` back on its kick, MATCH ALL STOPPED: the page left, PLAY, a MIDI Start, SAVE (store_all; AUTO SAVE
+  waits), a kick picked, the kick changed elsewhere; and first of all any press, any turn but LEVEL's own K1-K4 alone
+  (main.c input(): `lus`, then the press or turn acts on the player's kick, never the one measured; one that leaves
+  LEVEL says MATCH ALL STOPPED last, one that stays its own message), any Studio edit but LEVEL's own knobs
+  (app_sysex's ed_turned); LEVEL's knobs wait), K4 TRIM. Its state one object, `lu_st` (in .data: its bytes merged
+  among the others' cost 16 B of SRAM), cleared whole by `lu_reset` (app_ui_init). Measured on the host: the kicks
+  matched at -12 come out within ~0.5 LU of each other (5 LU apart before), at -9 within 0.5 but the 909 (~1 LU under:
+  the limiter, its peaks); breaks and kick share the scale (a kick at -12 about as loud as a break). Probes klu klu1
+  klutrim klutgt kluall luon lubegun kabsig luclash luneed lufreed; host commands expect_msg, lu_step N, ext_tempo X10,
+  kick_part P; scenarios kickloud levelslice levelall; tests/engine/fuzz_engine.c's level part (the line in pieces
+  against one piece, bit for bit); tools/soak_wide.py's LEVEL (--no-level: the script as before). Image 572,680 B, SRAM
+  free 3,284 B (the CUSTOM BLACK SPLASH SFX VINYL 578,748 B). Not in VST-X (its own engine).
 - The rolls never cut (15 Dec 2026, FLEXOR: "des micro coupures en utilisant les touches noires de rolls", SMTHC4 and
   others): dsp brk.c voice_start_in: a start never cuts the louder voice still fading (a tapped roll's last repeat a sample
   before the step it ends on overwrote it at full: a click and 1 ms of nothing, ~2-4 % of short taps at 230 HALF);

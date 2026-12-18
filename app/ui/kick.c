@@ -2416,7 +2416,10 @@ static void lu_run(void)                 /* (each frame: the page's reading, a s
 #endif
     if (lu_on & LU_ASK) {                /* (MATCH ALL asked: begun here, where the page is the FM-1's own) */
         lu_on &= (uint8_t)~LU_ASK;
-        if (!shown)
+        if (!shown && NOVICE)            /* (18 Dec 2026: the Studio's, the FM-1 in BEGINNER: no LEVEL on its KICK
+                                          * menu, EXPERT first) */
+            easy_no("MATCH ALL");
+        else if (!shown)
             app_say("MATCH ALL", "OPEN LEVEL ON THE FM-1");
         else if (playing_now())
             app_say("MATCH ALL", "STOP FIRST");

@@ -249,3 +249,34 @@ expect ter_off 0
 expect terror 0
 expect klutrim 7
 expect luclash 0
+# (18 Dec 2026) the Studio's MATCH ALL (ED_KNOB: the kick, LEVEL, K3 five right) with the FM-1 in BEGINNER: no
+# LEVEL on its KICK menu, so EXPERT first, as easy_no says it; nothing begun. Back in EXPERT, the FM-1 on SYSTEM:
+# OPEN LEVEL ON THE FM-1
+tap GLO
+wait 150
+turn SELECT 1 10
+wait 300
+expect gpage 2
+turn K3 -1 10
+wait 300
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+wait 100
+expect_msg MATCH ALL / IN EXPERT: SETUP K3
+expect kluall 0
+expect kslot 0
+turn K3 1 10
+wait 300
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+sysex F0 7D 43 48 08 00 00 30 02 01 F7
+wait 100
+expect_msg MATCH ALL / OPEN LEVEL ON THE FM-1
+expect kluall 0
+expect kslot 0
+expect luclash 0
