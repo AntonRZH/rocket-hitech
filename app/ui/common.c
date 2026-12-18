@@ -564,6 +564,92 @@ static void scr_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 }
 #define lcd_fill scr_fill
 
+/* ---------------------------------------------------------------- fills --- */
+/* gfx.c's cv_begin and cv_rect, the same pixels written two at a time (17 Dec 2026, the frames' cost: the FM-1 stored
+ * a pixel in three instructions, 43,200 to clear a strip of 60 rows; two words now in two instructions). The words
+ * through a may_alias type and between fences: nothing else of the canvas moved across them (the host takes
+ * __attribute__ away). Another compiler: gfx.c's own */
+#if defined(__GNUC__)
+typedef uint32_t lb_px2 __attribute__((__may_alias__));
+#define LB_FENCE() __asm__ volatile("" ::: "memory")
+static void lb_begin(uint32_t w, uint32_t h, uint16_t bg)
+{
+    uint32_t v = swap16(bg), n;
+    uint16_t *p = cv_px;
+    lb_px2 *a, *e;
+    if (w * h > CV_MAX)
+        h = CV_MAX / w;
+    lcd_sync();                          /* the last blit may still read cv_px */
+    cv_w = w;
+    cv_h = h;
+    cv_oy = cv_y0 = 0;
+    cv_y1 = (int32_t)h;
+    n = w * h;
+    v |= v << 16;
+    LB_FENCE();
+    if (n && ((uintptr_t)p & 2u)) {      /* (a pixel first, to a word's start) */
+        *p++ = (uint16_t)v;
+        n--;
+    }
+    a = (lb_px2 *)(void *)p;
+    for (e = a + (n >> 3 << 2); a < e; a += 4)
+        a[0] = v, a[1] = v, a[2] = v, a[3] = v;
+    for (e = a + (n >> 1 & 3u); a < e; a++)
+        *a = v;
+    if (n & 1u)
+        *(uint16_t *)(void *)a = (uint16_t)v;
+    LB_FENCE();
+}
+static void lb_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)
+{
+    int32_t x1 = x + w, y1 = y + h + cv_oy;
+    uint32_t v = swap16(c), n;
+    uint16_t *q;
+    y += cv_oy;                          /* clipped once, then filled row by row */
+    if (x < 0)
+        x = 0;
+    if (y < cv_y0)
+        y = cv_y0;
+    if (x1 > (int32_t)cv_w)
+        x1 = (int32_t)cv_w;
+    if (y1 > cv_y1)
+        y1 = cv_y1;
+    if (x >= x1 || y >= y1)
+        return;
+    n = (uint32_t)(x1 - x);
+    q = cv_px + (uint32_t)y * cv_w + (uint32_t)x;
+    LB_FENCE();
+    if (n == 1u)                         /* (a column: a pixel a row) */
+        do {
+            *q = (uint16_t)v;
+            q += cv_w;
+        } while (++y < y1);
+    else if (!(cv_w & 1u)) {             /* (every row's first pixel on the same side of a word) */
+        uint32_t l = (uint32_t)((uintptr_t)q >> 1) & 1u, nw = (n - l) >> 1, t = (n - l) & 1u;
+        v |= v << 16;
+        do {
+            lb_px2 *a = (lb_px2 *)(void *)(q + l), *e = a + nw;
+            if (l)
+                *q = (uint16_t)v;
+            while (a < e)
+                *a++ = v;
+            if (t)
+                q[n - 1u] = (uint16_t)v;
+            q += cv_w;
+        } while (++y < y1);
+    } else
+        do {
+            uint32_t i;
+            for (i = 0; i < n; i++)
+                q[i] = (uint16_t)v;
+            q += cv_w;
+        } while (++y < y1);
+    LB_FENCE();
+}
+#define cv_begin lb_begin
+#define cv_rect lb_rect
+#endif
+
 /* ---------------------------------------------------------------- skins --- */
 /* GLOUPI BREAKS: the screen's colours, picked on GLOBAL's MORE page (K1) and saved (set.skin). fm1-base's palette
  * (gfx.c pal[]: rules, dim, labels, secondary, values) and the app's own (a block's ground, the block sounding, the
