@@ -193,23 +193,38 @@ static const uint16_t RV_LEN[RV_NL] = {RV_PRE, RV(142), RV(107), RV(379), RV(277
                                        RV(1800), RV(3720), RV(908) + RV_EXC + 2u, RV(4217), RV(2656), RV(3163)};
 #define RV_MEM (RV_PRE + RV(142) + RV(107) + RV(379) + RV(277) + RV(672) + RV(4453) + RV(1800) + RV(3720) + \
                 RV(908) + RV(4217) + RV(2656) + RV(3163) + 2u * (RV_EXC + 2u))
+/* (18 Dec 2026) each line's place in rv_mem, the lengths before it summed: constants, so a line's address is one in
+ * the code (rv_clear worked them out into RAM before: the FM-1's compiler then read all thirteen each sample, before
+ * the chain's slots, and kept them on the stack) */
+#define RV_B1 RV_PRE
+#define RV_B2 (RV_B1 + RV(142))
+#define RV_B3 (RV_B2 + RV(107))
+#define RV_B4 (RV_B3 + RV(379))
+#define RV_B5 (RV_B4 + RV(277))
+#define RV_B6 (RV_B5 + RV(672) + RV_EXC + 2u)
+#define RV_B7 (RV_B6 + RV(4453))
+#define RV_B8 (RV_B7 + RV(1800))
+#define RV_B9 (RV_B8 + RV(3720))
+#define RV_B10 (RV_B9 + RV(908) + RV_EXC + 2u)
+#define RV_B11 (RV_B10 + RV(4217))
+#define RV_B12 (RV_B11 + RV(2656))
+static const uint16_t RV_BASE[RV_NL] = {0u, RV_B1, RV_B2, RV_B3, RV_B4, RV_B5, RV_B6, RV_B7, RV_B8, RV_B9, RV_B10,
+                                        RV_B11, RV_B12};
+_Static_assert(RV_B12 + RV(3163) == RV_MEM && RV_MEM < 65536u, "the reverb's lines one after the other in rv_mem");
 static int16_t rv_mem[RV_MEM];
 static struct {
-    uint16_t base[RV_NL], w[RV_NL];
+    uint16_t w[RV_NL];
     float damp_l, damp_r, last_l, last_r, ph, in_sum, y_l, y_r, yo_l, yo_r, aa1;
     uint8_t odd;
 } rv;
 
 BRK_COLD static void rv_clear(void)
 {
-    uint32_t i, b = 0u;
+    uint32_t i;
     for (i = 0; i < RV_MEM; i++)
         rv_mem[i] = 0;
-    for (i = 0; i < RV_NL; i++) {
-        rv.base[i] = (uint16_t)b;
+    for (i = 0; i < RV_NL; i++)
         rv.w[i] = 0u;
-        b += RV_LEN[i];
-    }
     rv.damp_l = rv.damp_r = rv.last_l = rv.last_r = rv.in_sum = rv.aa1 = 0.0f;
     rv.y_l = rv.y_r = rv.yo_l = rv.yo_r = 0.0f;
     rv.odd = 0u;
@@ -218,7 +233,7 @@ BRK_COLD static void rv_clear(void)
 BRK_INL void rv_put(uint32_t l, float x)
 {
     float v = x * RV_Q;
-    rv_mem[rv.base[l] + rv.w[l]] = (int16_t)(v > 32767.0f ? 32767.0f : v < -32767.0f ? -32767.0f : v);
+    rv_mem[RV_BASE[l] + rv.w[l]] = (int16_t)(v > 32767.0f ? 32767.0f : v < -32767.0f ? -32767.0f : v);
     if (++rv.w[l] >= RV_LEN[l])
         rv.w[l] = 0u;
 }
@@ -228,7 +243,7 @@ BRK_INL float rv_tap(uint32_t l, uint32_t d)   /* d samples back (1 .. its lengt
     int32_t i = (int32_t)rv.w[l] - (int32_t)d;
     if (i < 0)
         i += RV_LEN[l];
-    return (float)rv_mem[rv.base[l] + (uint32_t)i] * (1.0f / RV_Q);
+    return (float)rv_mem[RV_BASE[l] + (uint32_t)i] * (1.0f / RV_Q);
 }
 
 BRK_INL float rv_tapf(uint32_t l, float d)  /* (linear between two: the modulated allpasses) */
