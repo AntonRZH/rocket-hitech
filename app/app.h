@@ -17,9 +17,8 @@
 #define APP_NAME "LOAF BREAKER"     /* LOAF BREAKER (was GLOUPI BREAKS): the name on the platform's screens */
 #define APP_TAGLINE "AMEN CHOPPER"
 #define APP_SPLASH_RGB RGB(255, 132, 112)   /* GLOUPI BREAKS red (gfx.c RED's brightest) */
-#define APP_FONT_CACHE 1024u             /* LOAF BREAKER (9 Dec 2026): the packed fonts' glyphs drawn lately, decoded (fm1.toml
-                                          * font_pack): text as fast as before for what each frame draws again */
-#define APP_FONT_CACHE_BITS 6
+/* (APP_FONT_CACHE 1024 / APP_FONT_CACHE_BITS 6, 9 Dec 2026, the packed glyphs drawn lately kept decoded: gone on
+ * 17 Dec 2026, its 1,412 B of RAM with it; the glyphs read by tables, faster than its misses, ui/common.c gt_text) */
 #define APP_SYS_TEXT                     /* the platform's own screens (crash, safe mode, update, calibration) write in
                                           * CHOPPAH's faces (app_sys_* in app.c): fm1-base's own 15- and 31-pixel ones
                                           * stay out of the flash (28 KB) */
