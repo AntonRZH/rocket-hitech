@@ -107,7 +107,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   splash "A.B.C ORANGE" (loaf.yml's SHOW). Installed in one go (16 Dec 2026, FLEXOR: "que ça me mette tous les breaks que j'ai
   choisis en firmware et en mémoire ... fluide"): a CUSTOM card's file installed, atelier.js's after hook (chained after
   install_app's LOAF LORD confetti on the installer's APP) opens ../breaks/#custom-black-auto / -orange-auto, which finds the
-  restarting FM-1 (every 3 s, a minute), fills the list and sends it; none chosen, nothing sent. Each its draft (LOAF BREAKER PERSO custom-black / custom-orange) and its
+  restarting FM-1 (every 3 s, a minute), fills the list and sends it; none chosen, nothing sent. Only with the card's
+  box ticked (18 Dec 2026, FLEXOR: "si j'ai pas coché ce truc ... ça ne me redirige pas"): atelier.js `atcauto-K`, off
+  to start, kept in that browser (localStorage lb.at.auto.black / .orange). Each its draft (LOAF BREAKER PERSO custom-black / custom-orange) and its
   atelier branch (custom-build-black / custom-build-orange, loaf.yml `CB`; the atelier's two cards, atelier.js AT_CU:
   BLACK falls back on custom-build, perso/custom's), its memory breaks on breaks/#custom-black / #custom-orange
   (#custom the BLACK's). There (17 Dec 2026, FLEXOR: "si je suis sur le lien custom auto black ... que ça me note les breaks qui
