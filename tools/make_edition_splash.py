@@ -21,53 +21,67 @@ SRC = Image.open(os.path.join(ROOT, 'art', 'loaf_breaker.webp')).convert('RGBA')
 W, H = SRC.size
 LT = 893           # the lettering's first row (the face ends at 886)
 
-def piece(poly, erase=(), outline=()):
-    """the source inside poly (x,y list), cropped to its box; erase: polygons made transparent"""
-    m = Image.new('L', SRC.size, 0)
+# each letter's own pixels: its light fill (separate from the others' inside their black outlines) seeds it, and every
+# pixel of the lettering (outlines, spikes, halftone) goes to the nearest seed: no straight cut through a spike
+_a = np.array(SRC)
+_L = _a[..., 0] * .3 + _a[..., 1] * .59 + _a[..., 2] * .11
+_band = np.zeros(_a.shape[:2], bool)
+_band[LT:1196] = True
+_lab, _n = ndimage.label((_L > 55) & (_a[..., 3] > 200) & _band)
+_NAMES = ['LOAF', 'B', 'R1', 'E1', 'A', 'K', 'E2', 'R2']
+_EDGE = [505, 608, 690, 773, 848, 918, 1005, 1e9]      # (a fill's centre x: the letter it is)
+_seed = np.zeros(_a.shape[:2], np.int8)
+for i, sl in enumerate(ndimage.find_objects(_lab)):
+    m = _lab[sl] == i + 1
+    if m.sum() < 300:
+        continue
+    cx = sl[1].start + np.nonzero(m)[1].mean()
+    _seed[sl][m] = 1 + next(j for j, e in enumerate(_EDGE) if cx < e)
+_ix = ndimage.distance_transform_edt(_seed == 0, return_distances=False, return_indices=True)
+SEG = _seed[_ix[0], _ix[1]] * ((_a[..., 3] > 0) & _band)
+
+def piece(letters, poly=None, erase=(), outline=()):
+    """the letters named (their own pixels), within poly if given, cropped to their box; erase: polygons made
+    transparent; erase and outline: where a cut gets a dark outline again"""
+    mm = np.isin(SEG, [1 + _NAMES.index(n) for n in letters])
+    m = Image.new('L', SRC.size, 255 if poly is None else 0)
     d = ImageDraw.Draw(m)
-    d.polygon(poly, fill=255)
+    if poly is not None:
+        d.polygon(poly, fill=255)
     for e in erase:
         d.polygon(e, fill=0)
-    a = np.array(SRC)
-    mm = np.array(m) > 0
+    a = _a.copy()
+    whole = mm.copy()
+    mm &= np.array(m) > 0
     om = Image.new('L', SRC.size, 0)
     od = ImageDraw.Draw(om)
     for e in list(erase) + list(outline):
         od.polygon(e, fill=255)
-    cut = (a[..., 3] > 40) & ~mm & (np.array(om) > 0)   # what the mask took off the letters
-    near = np.zeros_like(cut)
-    for dy in range(-4, 5):                  # (the letters' pixels within 4 px of a cut: a new outline)
-        for dx in range(-4, 5):
-            if dx * dx + dy * dy <= 16:
-                near |= np.roll(np.roll(cut, dy, 0), dx, 1)
-    edge = near & mm & (a[..., 3] > 40)
+    cut = whole & ~mm & (a[..., 3] > 40) & (np.array(om) > 0)   # what the cut took off the letter
+    near = ndimage.binary_dilation(cut, iterations=3)
+    edge = near & mm & (a[..., 3] > 40)       # (the letter's pixels within 3 px of a cut: a new outline)
     a[edge, 0:3] = (a[edge, 0:3] * 0.12).astype(np.uint8)
     a[..., 3] = (a[..., 3].astype(int) * mm).astype(np.uint8)
-    lab, n = ndimage.label(a[..., 3] > 8)     # (the letters' own bodies: slivers of the neighbours cut off at the edges out)
+    lab, n = ndimage.label(a[..., 3] > 120)   # (bits left alone by a cut, a neighbour's crumbs: out)
     if n > 1:
         sz = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
         keep = np.zeros(n + 1, bool)
         keep[1:] = sz >= sz.max() * 0.08
-        a[~keep[lab], 3] = 0
+        a[~ndimage.binary_dilation(keep[lab], iterations=2), 3] = 0
     im = Image.fromarray(a)
     bb = im.getbbox()
     return im.crop((bb[0], LT, bb[2], 1195)), bb[0]
 
-def box(x0, x1, y0=LT, y1=1195):
-    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-
-LOAF, _ = piece(box(160, 508))
-BREAKER, _ = piece(box(508, 1110))
-# K: from its stem's left outline to before E's stem
-KP = [(845, LT), (918, LT), (918, 1195), (845, 1195)]
-K, _ = piece(KP)
-KER, _ = piece([(845, LT), (1110, LT), (1110, 1195), (845, 1195)])
-BREAK, _ = piece([(508, LT), (918, LT), (918, 1195), (508, 1195)])
+LOAF, _ = piece(['LOAF'])
+K, _ = piece(['K'])
+KER, _ = piece(['K', 'E2', 'R2'])
+BREAK, _ = piece(['B', 'R1', 'E1', 'A', 'K'])
 # I: K's stem alone (its arms and leg cut away right of the stem)
-I, _ = piece([(845, LT), (896, LT), (896, 962), (887, 975), (887, 1140), (900, 1195), (845, 1195)],
-             outline=[[(887, 960), (918, 960), (918, 1195), (887, 1195)]])
+I, _ = piece(['K'], [(800, LT), (896, LT), (896, 962), (887, 975), (887, 1140), (900, 1195), (800, 1195)],
+             outline=[[(887, 960), (960, 960), (960, 1195), (887, 1195)]])
 # C: E without its middle arm
-C, _ = piece([(918, LT), (996, LT), (996, 990), (1004, 1000), (1004, 1195), (918, 1195)], erase=[[(955, 1015), (962, 1009), (1004, 1009), (1004, 1046), (972, 1046), (958, 1055), (955, 1047)]])
+C, _ = piece(['E2'], erase=[[(962, 1012), (1010, 1012), (1010, 1046), (976, 1046), (964, 1057),
+                            (962, 1057)]])
 
 def line(parts, gaps):
     w = sum(p.width for p in parts) + sum(gaps)
@@ -99,6 +113,6 @@ def full(lines, gaps, out):
 def scaled(im, f):
     return im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
 
-full([line([LOAF, K, I, C, KER], [34, 3, 6, -4])], [6], os.path.join(ROOT, 'art', 'loaf_kicker.webp'))
-LB = piece(box(160, 1110))[0]
+full([line([LOAF, K, I, C, KER], [34, -2, 0, -16])], [6], os.path.join(ROOT, 'art', 'loaf_kicker.webp'))
+LB = piece(_NAMES)[0]
 full([scaled(LB, 0.70), scaled(BREAK, 0.56)], [4, -6], os.path.join(ROOT, 'art', 'loaf_breaker_break.webp'))
