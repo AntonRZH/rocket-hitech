@@ -647,7 +647,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   and roll-backs included (proposed to him first, what each frees), so new functions fit; and get back to six built-in
   breaks (five since DETEST went), maybe faster ones (FLEXOR to pick, from 9 Dec 2026; 17 Dec 2026, the bank
   Huffman-coded: ~25.2 KB left, a sixth break of 205-220 BPM fits with more than 1 KB to spare, 195-200 with less,
-  one of 175 needs 2.5-3.4 KB more). Not to propose
+  one of 175 needs 2.5-3.4 KB more; his choosing page, 18 Dec 2026: https://claude.ai/artifact/RxwMjUNN5LpJy95Ji7ERc6,
+  store `choix/sixieme`: pick, name, keep, keepNames, room, at; its data.json from the measured choice.json, `room`
+  to set again when the room changes; nothing added before he picks). Not to propose
   again (FLEXOR, 9 Dec 2026: "non pour tes pistes"): the Studio's SysEx, the splash, FONT_B, MOTION.
 - Room, FLEXOR's standing go (9 Dec 2026: "ok pour que tu me demande pour des trucs similaires, pourquoi pas retourner
   en arrière sur certaines choses si ça nous fait gagner de la place"): when room runs short, propose (and ask before
