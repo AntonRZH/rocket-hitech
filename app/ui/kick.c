@@ -1308,7 +1308,7 @@ static void lu_picture(void)
     lu_tenths(h, "LUFS", t);
     text_in(0, 18, 240, 26, t, h <= -999 || old ? C_GRAY : C_WHITE, 2, 0);
     t[0] = 0;
-    text_cat(t, old ? "MEASURING ..." : "THE KICK AS HEARD, ONE BEAT");
+    text_cat(t, !old ? "THE KICK AS HEARD, ONE BEAT" : lu_on & LU_WAIT ? "MEASURED AT THE NEXT STOP" : "MEASURING ...");
     text_in(0, 45, 240, 11, t, C_GRAY, 1, 0);
 #define LU_X(v) (12 + ((v) - LU_TMIN) * 216 / (LU_TMAX - LU_TMIN))
     cv_rect(12, y, 216, 8, C_BLOCK);
