@@ -85,7 +85,7 @@ const atAfter = async (midi, ui) => {
   if (!atCuK) return;
   const k = atCuK;
   if (!$("atcauto-" + k).checked) { ui.say(`CUSTOM ${k.toUpperCase()} installée.`); return; }
-  ui.say(`CUSTOM ${k.toUpperCase()} installée. Étape 2 : ses breaks en mémoire, la page BREAKS s'ouvre et les envoie…`);
+  ui.say(`CUSTOM ${k.toUpperCase()} installée. Étape 2 : ses breaks en mémoire, la page BREAKS s'ouvre et te demande de confirmer l'envoi…`);
   setTimeout(() => { location.href = "../breaks/#custom-" + k + "-auto"; }, 3500);
 };
 if (APP) { const own = APP.after; APP.after = async (m, u, st) => { if (own) await own(m, u, st); await atAfter(m, u); }; }
@@ -127,7 +127,7 @@ for (const k of Object.keys(AT_CU)) {
   $("atcload-" + k).addEventListener("click", async () => {
     try {
       const c = await atCustomFile(k); await atTake(new File([c.raw], c.name));
-      if (image) { atCuK = k; atSay(`CUSTOM ${k.toUpperCase()} prête (${c.name}). Appuie sur Install` + ($("atcauto-" + k).checked ? " : le firmware, puis ses breaks en mémoire, tout seuls." : ".")); }
+      if (image) { atCuK = k; atSay(`CUSTOM ${k.toUpperCase()} prête (${c.name}). Appuie sur Install` + ($("atcauto-" + k).checked ? " : le firmware, puis la page BREAKS pour ses breaks en mémoire (tu confirmes l'envoi)." : ".")); }
     }
     catch (e) { atSay(`${nm} : ${e && e.message || e}`, true); }
   });
