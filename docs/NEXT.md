@@ -10,5 +10,8 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   pattern's kicks out on this tab), ADD (on top of them); key 16 a single kick at once. K1 LATCH ON: a key pressed keeps
   its rhythm once let go, on every page, until it is pressed again (or STOP). The white keys' lights: in REPLACE keys
   1, 3, 5 ... 15 softly lit as marks, and the key playing (held or latched) fully lit in every mode.
+- HOME in two pages (EXPERT): page 1 PERFORM and KICKS; press HOME twice quickly for page 2 (GENERATOR, SPLIT,
+  SPLIT+, CHAOS, CHAOS+, SHRED, BRK SEQ), and twice again to come back. HOME, and HOME held + SELECT, go round the
+  page's own tabs.
 - Lighter on the CPU, nothing heard or seen changed: the effects, the kick and the ARP cost less (a heavy live set about
   10 % of the audio's time less), so FX BYPASSED comes later; the screen's frames about half the work.

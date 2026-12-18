@@ -1002,6 +1002,23 @@ static uint8_t lb_hw_sel;               /* (0.9.79: the VST's core: SELECT turne
  * SHRED (PG_CHAOS, ui.chpg 0..2), 7 BRK SEQ (chpg 3, EXPERT; 4 Dec 2026, FLEXOR: "remets le séquenceur de break ... dans le menu home ... tout à la fin";
  * after SPLIT 1-2 Dec, PATTERN's tab 3 Dec); HOME and SELECT (the VST) go round them, the TUTORIAL the first three */
 #define HOME_N 9u                        /* (18 Dec 2026, a TEST: 8 KICKS, PG_HOME with ui.hkick) */
+/* HOME's two pages (18 Dec 2026, FLEXOR: "dans Home ... surtout le perform et l'onglet ... kicks ... tout ce qui est
+ * split plus, chaos plus, shred, séquenceur de break ... quelque part d'autre"; his pick of three, "l'option où on
+ * double-clique sur Home"): EXPERT, page 1 PERFORM KICKS (0, 8), page 2 GENERATOR .. BRK SEQ (1..7); HOME (and HOME +
+ * SELECT) goes round the page's own tabs, HOME twice within HM_DBL_MS the other page, on the tab it was left on
+ * (hm_last). BEGINNER, the TUTORIAL and the VST one round as before; the host simulator too (home_flat: its scenarios,
+ * the host command home_pages 1 the FM-1's way), its tabs drawn by page all the same. */
+#define HM_DBL_MS 350u
+#if LB_BIG
+#define HM_BIG 1u
+#else
+#define HM_BIG 0u
+#endif
+static uint8_t home_flat;
+static uint8_t hm_last[2] = {0u, 1u}, hm_from = 0xFFu;
+static uint32_t hm_t;
+static uint32_t home_pg(uint32_t p) { return p >= 1u && p <= 7u; }
+static uint32_t home_paged(void) { return !HM_BIG && !NOVICE && !tut_on() && !home_flat; }
 static uint32_t home_pos(void)
 {
     return ui.page == PG_HOME ? (ui.hkick ? 8u : 0u) : ui.page == PG_GEN ? 1u : ui.page == PG_SPLIT ? 2u + (ui.sppg & 1u) :
@@ -1016,9 +1033,11 @@ static void home_go(uint32_t p)
 }
 static uint32_t home_next(uint32_t p, int32_t d)
 {
-    uint32_t k;
+    uint32_t k, g = home_pg(p), pg = home_paged();
     for (k = 0; k < HOME_N; k++) {
         p = (p + (d > 0 ? 1u : HOME_N - 1u)) % HOME_N;
+        if (pg && home_pg(p) != g)       /* (EXPERT: the page's own tabs) */
+            continue;
         if (!(NOVICE && ((p >= 2u && p <= 6u) || p == 8u)) && !(tut_on() && ((p >= 2u && p <= 6u) || p == 8u)))   /* (the TUTORIAL: PERFORM,
                                           * GENERATOR, BRK SEQ) */   /* (5 Dec 2026, FLEXOR: BEGINNER PERFORM,
                                           * GENERATOR, BRK SEQ as presets; SPLIT, CHAOS, CHAOS+, SHRED: EXPERT) */
@@ -2232,7 +2251,20 @@ static void input(void)
     }
     if (bdn & 1u << B_HOME)
         ui.home_t = now;                 /* (LOAF BREAKER: held 0.35 s on PERFORM / GENERATOR: the CDJ view) */
-    if (bdn & 1u << B_HOME) {            /* HOME: PERFORM; again (let go alone), GENERATOR, and back */
+    if (bdn & 1u << B_HOME && home_paged() && hm_t && now - hm_t < HM_DBL_MS) {   /* (18 Dec 2026: HOME twice: the
+                                          * other page, on its last tab; this one kept on the tab the first press found) */
+        uint32_t o = hm_from == 0xFFu ? 0u : home_pg(hm_from);
+        if (hm_from != 0xFFu)
+            hm_last[o] = hm_from;
+        home_go(hm_last[o ^ 1u]);
+        hm_t = 0u;
+        ui.home_hold = 1u;
+        ui.home_combo = 1u;              /* (its release: no next tab) */
+        ui.redraw |= RG_HEAD | RG_FOOT | RG_BLOCKS;
+        page_say();
+    } else if (bdn & 1u << B_HOME) {     /* HOME: PERFORM; again (let go alone), GENERATOR, and back */
+        hm_t = now | 1u;
+        hm_from = HOME_PG(ui.page) ? (uint8_t)home_pos() : 0xFFu;
         tut_home++;                      /* (the TUTORIAL's count; its HOME step on PERFORM: it stays) */
         if (HOME_PG(ui.page)) {          /* (TEST: HOME is PERFORM and GENERATOR; SETTINGS 0.9.2-0.9.55,
                                           * SYSTEM's since; SPLIT, EXPERT, 0.9.71) */
@@ -3106,9 +3138,14 @@ static void draw_tabs(void)
         static const char *const HS[9] = {"PERFORM", "GEN", "SPLIT", "SPL+", "CHAOS", "CHS+", "SHRED", "BRK SEQ", "KICKS"};   /* (the room) */
         static const char *const HB[3] = {"PERFORM", "GENERATOR", "BRK SEQ"};   /* (5 Dec 2026, FLEXOR: BEGINNER, BRK SEQ
                                           * its presets; no SPLIT, CHAOS, CHAOS+, SHRED) */
+        static const char *const H1[2] = {"PERFORM", "KICKS"};   /* (18 Dec 2026: page 1; page 2 GENERATOR .. BRK SEQ) */
         int32_t at = (int32_t)home_pos();
         if (NOVICE)
             tabs_row(x, HB, 0, 3u, at >= 2 ? 2 : at);   /* (BRK SEQ: home_pos 7) */
+        else if (!HM_BIG && !tut_on() && home_pg((uint32_t)at))
+            tabs_row(x, HS + 1, HE + 1, 7u, at - 1);
+        else if (!HM_BIG && !tut_on())
+            tabs_row(x, H1, H1, 2u, at == 8);
         else
             tabs_row(x, HS, HE, HOME_N, at);
     }
@@ -3688,6 +3725,8 @@ void app_ui_init(void)
     ui.ppage = PP_PRESET_PAGE;           /* (29 Nov 2026, FLEXOR: the drums open on their PRESET tab, as the kick on P) */
 #if !(defined(PLAT_HOST) && !defined(PLAT_WEB) && !LB_BIG)
     ui.seqv = SV_BAR;                    /* (29 Nov 2026, a TEST: SEQ opens on BAR; the simulator's scenarios on the grid) */
+#else
+    home_flat = 1u;                      /* (18 Dec 2026: the simulator's scenarios, written on HOME's one round) */
 #endif
 #if CH_LOGO
     if (splash_t <= 1u)                  /* LOAF BREAKER: the splash stays (no clock when it was drawn: from now) */
@@ -6117,6 +6156,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         brk_sync((uint32_t)atoi(a), 0.0f);
         return 1;
     }
+    if (!strcmp(cmd, "home_pages")) {    /* home_pages 1: HOME's two pages as on the FM-1 (its double click); 0 one round */
+        home_flat = (uint8_t)!atoi(a);
+        return 1;
+    }
     if (!strcmp(cmd, "layout_0961")) {   /* layout_0961: the black keys as FLEXOR LAYOUT was 0.9.61-0.9.77 (R8 R16 R32 ARP
                                           * ARP(RISE) TRI X4 X2 SUB DST KIL, no SEL layer, REC records), as CUSTOM: the
                                           * scenarios written on it */
@@ -6380,8 +6423,8 @@ int app_expect(const char *what, int *got)
                                     "lane_hat", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
                                     "ovl_on", "ovl_last", "ovl_latch", "roll_pitch_x10", "demo", "fx_page",
                                     "mb_solo", "mb_thr_low", "mb_slot2_thr_low", "trk_on", "trk_pos", "fx_p1", "kfx_fa", "kfx", "knotes", "comp", "knfn", "half_on", "intensity", "kpage", "t_type", "t_screech", "drop_style", "selk1", "selk3_fn", "khits", "trk_cur", "trk_it", "fx_type", "mb_kick", "mb_pre", "fill", "kbass1", "accel", "trk_from", "arp_fx", "arp_amt", "arp_more", "arp_thru", "ovl_rate", "kpreset", "aud_d", "kslot", "dirty", "brk_lvl", "kick_vol", "sfx_on", "sel_lock", "kick_dj", "csub", "kmorph", "kmorph_to", "ktune", "pbig", "playing", "kbar1", "kbar2", "kbar3", "selk1_fn", "selk4_fn", "kdrop", "ter_off", "terror", "mpage", "pgrp", "grp_dirty", "piano", "pcur", "hvn1", "hvn2", "hvn3", "minst", "mel_vol", "einst", "kpre", "kl_mode", "kl_note", "kl_src", "kl_end", "ab", "kview", "ksect", "wstyle", "kfocus", "rst_cool", "tut", "ezoom", "kv_ms", "beat", "lane_mask", "swing", "drop_bars", "ppre", "pfx", "pdirt", "proom", "lane_steps", "fx_scene", "keasy", "subdrv", "seq_brk", "brkview", "bk_pre", "bk_fn", "bk_key", "frz_len", "opage", "auto_save", "bhalf", "wiped", "skin", "bstut", "bgapm", "pads", "padlat", "fthru", "key", "key_n", "klen0", "rdiv0", "n_user", "n_breaks", "brk_dj", "rthru", "drv_off", "sub_off", "tok", "gate", "arp_bits", "bk_arpfx", "kit", "psmp", "kx2on", "selk", "swcat", "swval", "swfx", "building", "wslayer", "klen15", "kdec15", "broll", "stut", "fxwet", "tempo10", "kitsel", "kit0kick", "vthru", "dafter",
-                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact"};
-    int v[387];
+                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos"};
+    int v[388];
     uint32_t i;
     v[0] = ui.page;
     v[1] = ui.gpage;
@@ -6858,6 +6901,7 @@ int app_expect(const char *what, int *got)
     v[384] = (int)lu_freed;              /* (the measures dropped as lb_bu_buf was wanted: a group parked, a restore) */
     v[385] = (int)kk_ref;                /* (HOME › KICKS: the white keys lit as marks, a bit a key) */
     v[386] = kk_act + 1;                 /* (the key lit as playing, 1..16, 0 none) */
+    v[387] = HOME_PG(ui.page) ? (int)home_pos() + 1 : 0;   /* (HOME's tab, 1 PERFORM .. 9 KICKS; 0 not HOME) */
     v[341] = (int)xb_skips;              /* (the first kicks after KIL CROSS left whole) */
     v[340] = (int)dspare();              /* (D SPARE: 0 OFF, 1 SNARE, 2 HAT, 3 SN+HAT, 4 RAISED) */
     v[329] = set2.bc[2];                 /* (5 Dec 2026: SHRED's EVERY, 7 OFF) */

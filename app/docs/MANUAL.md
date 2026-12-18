@@ -170,7 +170,7 @@ Each page button is a **domain**, named on the screen:
 
 | Button | Page | Its tabs (SELECT) |
 | --- | --- | --- |
-| HOME | **LIVE**, the main page | PERFORM, GEN (GENERATOR), SPLIT, SPLIT+ (SPL+), CHAOS, CHAOS+ (CHS+), SHRED, BRK SEQ; BEGINNER: PERFORM, GENERATOR, BRK SEQ (§4) |
+| HOME | **LIVE**, the main page | Page 1: PERFORM, KICKS; HOME twice, page 2: GEN (GENERATOR), SPLIT, SPLIT+ (SPL+), CHAOS, CHAOS+ (CHS+), SHRED, BRK SEQ; BEGINNER: PERFORM, GENERATOR, BRK SEQ (§4) |
 | EDIT | **SOUNDS** | The kick's sections: P, ATTACK, BODY, TAIL, DIST, EQ, FX1, FX2, MORE (§9); EDIT again: the snare, the hat, the clap, the kick (§10) |
 | SEQ | **PATTERN** (the row starts with the pattern's name, P1+BP1) | BAR, LANE, FULL, STEP, GROOVE (§7) |
 | ENV | **SONG** | TRACKS, PLAY, DROP, BUILD, BUILD BRK, DROP BANK, CHAIN, BRK CHAIN (§8) |
@@ -240,7 +240,10 @@ PRINT, a step written on STEP. Again: redo.
 
 ## 4. HOME: playing the break
 
-**HOME** is the main page. Its tabs, HOME again going to the next (or **HOME held + SELECT**, both ways):
+**HOME** is the main page. In EXPERT its tabs are on two pages: **page 1** PERFORM and KICKS, the keys played live;
+**page 2** GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED and BRK SEQ, how the break rearranges. **HOME** again goes to
+the page's next tab (**HOME held + SELECT** both ways, within the page); **HOME twice quickly** goes to the other page,
+on the tab you left it on. In BEGINNER, one page: PERFORM, GENERATOR, BRK SEQ.
 
 | Tab | What it is for | Mode |
 | --- | --- | --- |
@@ -1521,7 +1524,8 @@ the plugin's track (channel 16) and the plugin's MIDI out back to the FM-1 for t
 | REC + SELECT | BREAK TIME, any page |
 | REC + PRESETS | On BRK SEQ: a preset loaded into the BP pattern |
 | HOME held | PERFORM's view: waveform / slices |
-| HOME held + SELECT | HOME's tabs |
+| HOME held + SELECT | HOME's tabs (the page's) |
+| HOME twice | HOME's other page (EXPERT) |
 | HOME + PLAY | Back to bar 1 |
 | LFO held + K1–K4 | BREAK, KICK, PERC levels and the FX fader, any page |
 | FX held | Every effect to 0 % or back to 100 % |

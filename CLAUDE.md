@@ -225,6 +225,15 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   avoir un repère ... sur le keys only ... la touche latchée qui reste allumée"): main.c leds() on kick_keys_page():
   REPLACE keys 1 3 .. 15 at the middle level (`kk_ref`), the key playing (kr_key, else kr_lat) lit in every mode
   (`kk_act`); probes kkref kkact.
+  HOME's two pages (18 Dec 2026, FLEXOR: "dans Home ... surtout le perform et l'onglet ... kicks ... split plus, chaos
+  plus, shred, séquenceur de break ... quelque part d'autre"; his pick of three: "l'option où on double-clique sur
+  Home"; "on garde le truc où je reste appuyé sur Home et je peux naviguer avec Select"): EXPERT, page 1 PERFORM KICKS
+  (home_pos 0, 8), page 2 GEN .. BRK SEQ (1..7, main.c `home_pg`); HOME and HOME + SELECT round the page's tabs
+  (home_next), HOME twice within `HM_DBL_MS` 350 the other page on its last tab (`hm_last`, `hm_from`, `hm_t`;
+  `home_paged`); tabs_row draws the page's. BEGINNER, the TUTORIAL and the VST (`HM_BIG`) one round as before; the host
+  simulator too (`home_flat`, its scenarios written on the one round; host command `home_pages 1` the FM-1's way), its
+  tabs drawn by page all the same. Probe hpos; scenario homepages (in CI). Next (FLEXOR to validate): KICKS' held-key
+  settings, kept with SAVE and each key its own.
   Image 561,404 B (+2,164 B). FLEXOR's mock-up page: https://claude.ai/artifact/8btW4XXJXNLGerpYw2eQAK
   (store `choix/kickkeys`: where, look, source, rec, knobs, rhythms, note; not chosen yet). FLEXOR to say: keep, the
   look, the rhythms, saved or not, the VST.

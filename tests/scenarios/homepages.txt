@@ -1,0 +1,63 @@
+# LOAF BREAKER (18 Dec 2026, FLEXOR: "dans Home ... surtout le perform et l'onglet ... kicks ... l'option où on
+# double-clique sur Home"; "on garde le truc où je reste appuyé sur Home et je peux naviguer avec Select"): HOME's two
+# pages, EXPERT: page 1 PERFORM KICKS, page 2 GENERATOR SPLIT SPLIT+ CHAOS CHAOS+ SHRED BRK SEQ. HOME goes round the
+# page's tabs, HOME + SELECT too; HOME twice the other page, on the tab it was left on. (The simulator's other scenarios
+# keep HOME's one round: home_pages 1 here.)
+#   app/build/host/loaf-breaker_host tests/scenarios/homepages.txt app/build/scenarios
+wait 4200
+home_pages 1
+expect hpos 1
+shot homepages_p1.png
+tap HOME
+wait 500
+expect hpos 9   # (KICKS)
+tap HOME
+wait 500
+expect hpos 1   # (PERFORM again: page 1 has two tabs)
+tap HOME
+wait 100
+tap HOME
+wait 500
+expect hpos 2   # (twice: page 2, GENERATOR)
+shot homepages_p2.png
+tap HOME
+wait 500
+expect hpos 3   # (SPLIT)
+press HOME
+wait 100
+turn SELECT 2 10
+wait 200
+release HOME
+wait 400
+expect hpos 5   # (HOME + SELECT: CHAOS, within page 2)
+press HOME
+wait 100
+turn SELECT -5 10
+wait 200
+release HOME
+wait 400
+expect hpos 7   # (round page 2 alone: CHAOS back past GENERATOR to SHRED)
+tap HOME
+wait 100
+tap HOME
+wait 500
+expect hpos 1   # (twice: page 1, PERFORM)
+tap HOME
+wait 100
+tap HOME
+wait 500
+expect hpos 7   # (twice: page 2 on SHRED, as it was left)
+tap EDIT
+wait 400
+expect hpos 0
+tap HOME
+wait 100
+tap HOME
+wait 500
+expect hpos 7   # (from another page: HOME PERFORM, twice page 2)
+tap HOME
+wait 500
+tap HOME
+wait 500
+expect hpos 2   # (SHRED, BRK SEQ, GENERATOR: one at a time, no page change)
+home_pages 0
