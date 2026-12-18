@@ -17,7 +17,9 @@ by building the image with it out, one at a time over every UI function the opti
 with a body, the largest first), kept when the image got smaller with the ones before it: -1,408 B, the same code
 otherwise (main loop only: never one the audio path, the second core or the RAM code reaches; never a per-pixel or
 per-bit helper: ac_bit, -32 B, left inlined in the splash's decoder). A name no longer in the code does nothing; with
-the code changed a lot, measure again (the image with and without each).
+the code changed a lot, measure again (the image with and without each). 18 Dec 2026 (room2): the 487 the optimiser
+inlined, each out alone, then the nine that shrank the image added one at a time: brk_mb_db24 .. draw_vinyl, -256 B
+(brk_mb_knee_db and draw_fx left: with the others they gained nothing).
 
   size_pass.py IN.ll OUT.ll [UNIT]
 """
@@ -33,7 +35,8 @@ ALLOCA = re.compile(r"= alloca \[(\d+) x (i8|i16|i32|i64|float|%[\w.]+)\]")
 WIDTH = {"i8": 1, "i16": 2, "i32": 4, "i64": 8, "float": 4}
 OUT_TOO = {"edx_sysex", "draw_wave", "edx_vedit", "chain_picture", "draw_help", "chain_land", "ctl_input", "edx_bank",
            "chain_poll", "fx_slice_col", "bk_more_turn", "fx_reset", "bk_more_value", "bmx_from_fx", "bch_bars_of",
-           "kfx_mem_put", "seq_rows", "rst_confirm", "chaos_print", "clk_mul", "sl_kick", "kx2_at", "fxm_f"}
+           "kfx_mem_put", "seq_rows", "rst_confirm", "chaos_print", "clk_mul", "sl_kick", "kx2_at", "fxm_f",
+           "brk_mb_db24", "chain_name", "apply_flush", "sv_dim", "draw_perc_big", "draw_split", "draw_vinyl"}
 
 
 def main():
