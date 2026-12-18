@@ -124,7 +124,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   One page for both (17 Dec 2026, FLEXOR: "tout sélectionner sur une seule page ... cliquer sur orange ou black. On va
   d'abord faire les breaks du firmware ... la mémoire, je la gérerai sur la page break"): the artifact
   WPKGthZ9Kxb3MYwaNqCvc4 is the firmware's breaks alone, BLACK and ORANGE side by side (each its strip and gauge, core
-  329,060 B + 180 B a break), each library break a BLACK and an ORANGE button (both allowed, tagged), one save writing
+  329,060 B + 180 B a break; since the bank is Huffman-coded, 17 Dec 2026, a break takes ~0.92 of its plain bytes and
+  the core is about 332,400 B: the CUSTOM BLACK's eight 555,832 B, the gauge on plain bytes showing ~17 KB less room
+  than there is, to set again on the page), each library break a BLACK and an ORANGE button (both allowed, tagged), one save writing
   each changed doc by `update` (files, names, bytes, machine, at): its `mem` / `memNames` left as they were. The memory
   breaks are FLEXOR's, step by step on the BREAKS page (BLACK first, then he gives the data, then ORANGE): at a
   "custom", CUSTOM*_MEM.txt from what he gives, not from the store's `mem`.
@@ -264,7 +266,7 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   breaker-vst). Its pictures in the VST's base colours, skin LOAF LORD (26 Nov 2026, FLEXOR), the sequencer its
   link preview (vst.html's og:image / twitter:image). Public docs checked against these notes the same day (README, landing, MANUAL, QUICKSTART, controlmap,
   breaks/ READMEs, SUBMIT, fmhub.json): keep them in step when a control moves.
-- The split (21 Nov 2026, 0.9.71, FLEXOR, from CHOPPAH 1.5 / 1.5.1, with profikid's go-ahead (taken out a few hours, the branch `split`, until he agreed); his choices: HOME's third tab, EXPERT only, the white keys the split's own): PG_SPLIT (common.c, after PG_HSET; `HOME_PG`), global.c `split_value` / `split_turn` / `draw_split`, main.c `split_key` (a white key latched its half: brk_half) and `break_turn` (ALGORITHM: B with bar 2 latched) until 0.9.73 (FLEXOR: "je reste bloqué sur un seul loop", "aucun verrouillage": both gone, the loop always A + B, ALGORITHM A's break, B K2's; brk.c's half kept, never set); brk.c CHOPPAH's two key lanes (`kl[]`, `lv`, `lane_for`, `fold`, `half_on`; LOAF's DECAY and BREAK TIME's `bsl` kept), brk_break_t.split; app.c `split_on`, `split_b_of`, `bar_decode`, `split_slices`, `split_load` (A's bar, B's repitched, both in pcm_a), each break A its own split since 0.9.72 (FLEXOR: "chaque break a un split indépendant en mémoire", OFF by hand only): `kx2.sp[24]` (SP_TAG2 0x5C, in the KITS' old bytes; bit 7 on, bits 0-4 B + 1, bits 5-6 the bars; `sp_get` / `sp_put` / `split_on_of` / `split_bars_of`; 0.9.71's one split, SP_TAG 0x5B and split / split_b / split_bars, read once into the break it was saved on) and its own keys `kx2.wks[24][16]` (appended; `wk_row`, rows 25..48; wk's row 24 unused since); a break change clears the latched half (break_ask); screen.c `hdr_brk_name` "A+B"; probes split split_at half half_ask layer split_b; engine test test_split; scenario split. RAM 97,900 of 98,304 after it; then (0.9.71, FLEXOR: "comment libérer de la ram", his choice) the dub line 0.55 s (CH_DUB_LEN 24256: 3/8 down to 123 BPM, 0.70 s before), the drums' room (perc.c rm_c / rm_a, brk_math.h `BRK_POOL`) and the kicks' FX sections (`kfxm`) in the pool: RAM 88,012 of 98,304, pool 336,724 of 344,064.
+- The split (21 Nov 2026, 0.9.71, FLEXOR, from CHOPPAH 1.5 / 1.5.1, with profikid's go-ahead (taken out a few hours, the branch `split`, until he agreed); his choices: HOME's third tab, EXPERT only, the white keys the split's own): PG_SPLIT (common.c, after PG_HSET; `HOME_PG`), global.c `split_value` / `split_turn` / `draw_split`, main.c `split_key` (a white key latched its half: brk_half) and `break_turn` (ALGORITHM: B with bar 2 latched) until 0.9.73 (FLEXOR: "je reste bloqué sur un seul loop", "aucun verrouillage": both gone, the loop always A + B, ALGORITHM A's break, B K2's; brk.c's half kept, never set); brk.c CHOPPAH's two key lanes (`kl[]`, `lv`, `lane_for`, `fold`, `half_on`; LOAF's DECAY and BREAK TIME's `bsl` kept), brk_break_t.split; app.c `split_on`, `split_b_of`, `bar_decode` (gone 17 Dec 2026: split_head / split_tail since the gapless split), `split_slices`, `split_load` (A's bar, B's repitched, both in pcm_a), each break A its own split since 0.9.72 (FLEXOR: "chaque break a un split indépendant en mémoire", OFF by hand only): `kx2.sp[24]` (SP_TAG2 0x5C, in the KITS' old bytes; bit 7 on, bits 0-4 B + 1, bits 5-6 the bars; `sp_get` / `sp_put` / `split_on_of` / `split_bars_of`; 0.9.71's one split, SP_TAG 0x5B and split / split_b / split_bars, read once into the break it was saved on) and its own keys `kx2.wks[24][16]` (appended; `wk_row`, rows 25..48; wk's row 24 unused since); a break change clears the latched half (break_ask); screen.c `hdr_brk_name` "A+B"; probes split split_at half half_ask layer split_b; engine test test_split; scenario split. RAM 97,900 of 98,304 after it; then (0.9.71, FLEXOR: "comment libérer de la ram", his choice) the dub line 0.55 s (CH_DUB_LEN 24256: 3/8 down to 123 BPM, 0.70 s before), the drums' room (perc.c rm_c / rm_a, brk_math.h `BRK_POOL`) and the kicks' FX sections (`kfxm`) in the pool: RAM 88,012 of 98,304, pool 336,724 of 344,064.
 - CHAOS (24 Nov 2026, 0.9.75, FLEXOR: "un mathcore lite ... pour rajouter du chaos", the break, not the drums): HOME's last tab (PG_CHAOS, after SPLIT; BEGINNER too; HOME passes over it while the TUTORIAL runs: `tut_on`), global.c `chaos_value` / `chaos_turn` / `draw_chaos`; brk.c `brk_auto_roles` (CHOPPAH's MATHCORE Slice Map, `mc_auto_roles`, MPL: credited) into brk_break_t.roles at every break_load (the split's too), `brk_chaos` (packed: amount, MATH N, rolls, seed) applied in on_step after the generator: `ch_swap` (another slice of the same role), reverse from 50, ratchet ×3 snares / ×2 hats, MATH's q (each bar's first N 16ths), seeded by the loop step (`ch_hash`: the same chaos every loop); kx2.ch_tag / chaos[4] (CH_TAG 0xC4, in rsv4), `chaos_push`; RESET ALL off. Probes chaos cmath crolls cseed rkick rsnare rhat; test_chaos; scenario chaos. Image 555,440 B, RAM 90,172.
 - CHS (24 Nov 2026, 0.9.76, FLEXOR: "une nouvelle assignation de touche noire avec un on / off pour le chaos"): `BKF_CHS`, last in BKF_* (a press: HOME › CHAOS off, its settings kept, then on; on with nothing set, CHAOS 40; lit while CHAOS is heard), CUSTOM / SEL BLACK / REC only; kx2.ch_sw (CH_SW 0xE0 | 1 off, rsv4's first byte; anything else on), app.c `chaos_off` in chaos_push; a CHAOS knob turned turns it on; RESET ALL on. Probe chsw; scenario chskey (and the scenarios turning K3 left of R8 one more). Image 555,856 B.
 - SPL (25 Nov 2026, 0.9.78, FLEXOR: "rajoute une touche noire split on / off"): `BKF_SPL`, last in BKF_* (after CHS): a press, the break playing's split (HOME › SPLIT K1, kx2.sp SP_ON) on or off, its B and bars kept (no B yet: the next break, as SPLIT shows it), the break again at the next bar (break_ask); lit while on (`split_on`); a break past WK_NB: NOT ON THIS BREAK. CUSTOM / SEL BLACK / REC; scenario splkey (and the scenarios turning K3 left of R8, or REC's list, one more). FLEXOR LAYOUT remade (0.9.78, FLEXOR, on https://claude.ai/artifact/DVMkj5gTUY7xE9uHSZwkiV, store `layout/flexor`: keys[12], sel[12], arp[12], note): R8 R16 R32 DUB ARP(RISE) TRI X4 X2 ARP(CHOP) CHS KIL, REC VNL; its own SEL layer, key 4 ARP, 5 GAT, 6 FLT, 7 RND, 8 FRZ, 9 SUB, 10 DST, REC KBR: app.c `FLX_SEL` / `FLX_REC`, read by selb_fn / rec_fn / rec_key_on while FLEXOR LAYOUT is in use (nothing of the player's overwritten: his SEL BLACK and REC stay for the other layouts; K1 passing over FLEXOR LAYOUT changes nothing); edited there (SEL BLACK, the REC key, K3), ovl.c `bk_custom_of` makes a CUSTOM of all of it first; flexor_lay_fix sets keys 5 and 9's ARP effects once (FLAY_TAG 0x5C) and when picked. Scenarios on the 0.9.61-0.9.77 layout start with the host's `layout_0961`; flexlay checks the new one. On FLEXOR LAYOUT REC plays VINYL BREAK: it no longer records (his choice).
@@ -559,12 +561,36 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
 - The split's decode halved (10 Dec 2026, FLEXOR: "le split ... va vers le FX bypass, overload ... alléger ça sans
   impacter la qualité"; "juste calculé différemment, oui"): IMA ADPCM reads forwards only, so a split's bar 2 (A's or
   B's) was reached by decoding bar 1 and throwing it away. tools/prep_breaks.py writes into bank_data.h CH_BANK_MID
-  (each ADPCM slot's data_off, its second bar's first sample bar_from(s, 1), the decoder's pred | index << 16; flash,
-  no RAM: a RAM cache cost 288 B, over the 3,072 B spare), app.c `aq_get` reads it in bar_decode, split_head_step,
-  split_tail_step and glide_need (the lead then a bar shorter); the player's breaks (flash zones) the old way. The
+  (each ADPCM slot's data_off, its second bar's first sample bar_from(s, 1), the decoder's pred | index << 16, and
+  since 17 Dec 2026 the bit it begins at from data_off: four columns; flash, no RAM: a RAM cache cost 288 B, over the
+  3,072 B spare), app.c `rd_set` (`aq_get` until 17 Dec 2026) reads it in split_head, split_tail_begin and glide_need
+  (the lead then a bar shorter); the player's breaks (flash zones) the old way. The
   strip's wave (wave_step) one pass fewer: the peaks in the bands' first pass. Bit for bit: every scenario's shots and
   wavs identical to before (a split on bar 2 across break changes too). Not done: smaller GL_CHUNK writes (begun
   earlier, the old first bar's slices called late would hear the new break sooner).
+- The bank Huffman-coded (17 Dec 2026, room for functions, nothing heard or seen changed: the long-term goal below):
+  the bank built into the image (bank_data.h CH_BANK, `--header`) keeps each slot's IMA ADPCM nibbles in one canonical
+  Huffman code made from the whole bank's own nibble counts (tools/prep_breaks.py `huf_bank`: codes of 3 to 6 bits,
+  ~3.66 bits a sample for 4, each break -7.7 to -9.4 %; a slot that wouldn't gain stays plain), its bits from each
+  byte's lowest, a byte more after the last code (the reader looks one ahead: data_len the coded bytes and that one);
+  a coded slot's rsv has BANK_HUF (brk_bank.h, bit 1; bit 0 PCM16); the decoder's table CH_BANK_HUF (64 B of flash,
+  CH_BANK_HUF_W 6 = adpcm.h ADPCM_HUF_W, asserted in app.c: the next 6 bits, the first lowest -> nibble | its
+  length << 4); CH_BANK_MID's fourth column the bit bar 2 begins at. Every read of a slot is a reader, dsp adpcm.c
+  `adpcm_read(st, &p, huf, dst, n)` (dst 0: decoded and let go; st.rsv ADPCM_HUF | the bit in the byte): app.c
+  `rd_set` puts one on a slot's start or its bar 2 (CH_BANK_MID), `bank_huf` says coded (CH_BANK's slots only: the
+  player's zones, the VST's bank (lb_bank_ptr, PCM16), the drum kit, -o's bank.bin and the site's library stay plain,
+  build_bank's), bank_check's least data_len for a coded one len / 8 + 1; IMAGE_CAPACITY counts the coded bank.
+  bar_decode out (dead since the gapless split; the compiler had dropped it already: 0 B). The same int16 samples bit
+  for bit: every slot of the public and the CUSTOM BLACK banks, whole and in random chunks, from the start and from
+  bar 2 (17.8 M samples, a harness against the plain bank); the engine test (adpcm_read against adpcm_decode, plain
+  and coded, from the middle too); every CI scenario's shots, wavs and logs; glide_holes; the CUSTOM's scenario and 48
+  of its glide changes; the VST core's coretest. On the FM-1 a sample costs fewer instructions than before (pi32v2's
+  loops: coded 37 and 4 a byte taken in, 38.8 on the bank; plain 34; adpcm_decode 41), so GL_CHUNK (12,288 a frame)
+  and glide_need's lead stay; on the host a glide frame 786k -> 685k instructions, break_load 12.8 M -> 13.1 M (its
+  decode +7 %: the main loop's; the VST reads its own PCM16 bank). Image 569,784 -> 556,344 B (CH_BANK 163,376 ->
+  149,493 B): ~25.2 KB left; CUSTOM BLACK 575,932 -> 555,832 B (~25.7 KB left); SRAM free (3,284 B; the CUSTOM 21,424)
+  and RAM code (35,968 B; 27,952) as before. A sixth break: two bars at ~200 BPM coded ~24.4 KB with its slot (fits),
+  at 175 ~27.9 KB (~2.7 KB more room needed).
 - A slice of the new break's second bar during the glide (16 Dec 2026: 28-57 ms of silence ~16 ms into the new loop in
   ~1-3 % of the gapless changes, no key pressed: FILL, CHAOS, SHRED, BRK SEQ's PICK, SEQ's break lane, a key or a roll
   called a slice of bar 2 on the loop's first steps while glide_poll still wrote it, brk_guard silent there; it can't be
@@ -613,8 +639,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   avoir peur de revenir sur des trucs, afin d'essayer d'espacer et de pouvoir rajouter des fonctions, et aussi
   probablement de rajouter au moins un break pour revenir jusqu'à 6"): keep looking for flash to free, simplifications
   and roll-backs included (proposed to him first, what each frees), so new functions fit; and get back to six built-in
-  breaks (five since DETEST went), maybe faster ones (FLEXOR to pick, from 9 Dec 2026). Not to propose again (FLEXOR,
-  9 Dec 2026: "non pour tes pistes"): the Studio's SysEx, the splash, FONT_B, MOTION.
+  breaks (five since DETEST went), maybe faster ones (FLEXOR to pick, from 9 Dec 2026; 17 Dec 2026, the bank
+  Huffman-coded: ~25.2 KB left, a sixth break of ~200 BPM fits, one of 175 needs ~2.7 KB more). Not to propose
+  again (FLEXOR, 9 Dec 2026: "non pour tes pistes"): the Studio's SysEx, the splash, FONT_B, MOTION.
 - Room, FLEXOR's standing go (9 Dec 2026: "ok pour que tu me demande pour des trucs similaires, pourquoi pas retourner
   en arrière sur certaines choses si ça nous fait gagner de la place"): when room runs short, propose (and ask before
   doing) simpler views, features rolled back or taken out, with what each frees. Done: DETEST 175 out of the bank
@@ -1618,7 +1645,11 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   own DRIVE and MIX, after the DISTOs) gone; a kick saved from it reads untagged. The PRE EQ's bells skip a flat band
   (kc_t `pq_on`; bit for bit). Image 564,216 B. The VST (LB_BIG, 128 breaks, 192 since 15 Dec 2026: the library past 128; its saves of 128 remapped by app.c kx2_load / kfxm_load, lb_old): kfxm past PLAT_STORE_MAX, its rest in OBJ_KFXMB (app.c
   kfxm_save / kfxm_load; the FM-1 one object as ever); the VST's fm1sync translates kfxm's splits and kwv to the FM-1's
-  24 breaks and back, its .lbkick carry kwv. Not in VST-X yet. FLEXOR to
+  24 breaks and back, its .lbkick carry kwv. Not in VST-X yet. Its curves kept whole (17 Dec 2026): half of each
+  symmetric one stored (the same values read, -2.6 KB of flash) was tried and left out: on the FM-1 a curve's read
+  goes from 28 instructions to 42-52 in every form tried (a sample reads two: +4-7 % of a WT kick's voice, where the
+  overload sheds the FX) and kv_run_ram (.ram_text, SRAM) 120 to 418 B longer, with 212 B of SRAM over the spare;
+  on the host +0.2 %. FLEXOR to
   say: keep, the curves by ear, and the Sub Lab's GROWL / HIGH TAME and the kick menu audit (the same page).
 - The overload and the kick (9 Dec 2026, FLEXOR: "souvent en overload, donc FX bypassed ... beaucoup d'effets sur le
   kick ... le cœur de ce que j'utilise ... ce qui consomme le plus"): measured on the host (callgrind, a kick as his:
@@ -1844,7 +1875,8 @@ files before it define. `app/dsp/*.c` are separate `o2` units (brk, brk_fx, kick
 - Flash: the app slot is 581,564 B (`APP_SLOT` 0x8DFBC in base/tools/fm1pkg_make.py: not 581 KiB); 577,288 B used at
   0.192 with a 357 KB bank; 561,424 B at 0.220 (9 breaks); 568,492 B at 0.225 (the drums' extras): **~13 KB left**. **580,660 B at 0.9.26 (the latches and FILTER's THRU): ~0.9 KB left; 581,312 B at 0.9.30 (GLO EFFECTS' cards): 252 B left; then AMEN15 174 out (FLEXOR): 554,144 B with the drums' 64 steps and VINYL BREAK's platter (its face 2 KB, app/face_data.h from tools/make_face.py): ~27 KB left; RAM 96,396 of 98,304; .ram_text 17,200 of 32,768. 556,928 B at 0.9.32 (the player's breaks in two zones, TERROR and SPINE): ~24.6 KB left; 557,160 B with KICK 7-8 TERROR, SPINE; 540,896 B at 0.9.34 with FLEXOR's five breaks (9, 282.3 KB): ~40 KB left; 573,120 B with his sixth, OBEDIENC165 (10, 313.8 KB): ~8.2 KB left; 560,368 B at 0.9.37 with THINK at 16 kHz (breaks.txt NAME `16000Hz`, a line's own rate; FLEXOR): ~20.7 KB left; 556,144 B at 0.9.38 with SHUFFLE 190 for OBEDIENC165: ~24.8 KB left; RAM 96,508; .ram_text 17,400. 557,312 B at 0.9.39 (the eleven built-in kicks): ~24.2 KB left; 529,044 B at 0.9.40 with AKIRA 190 out (9 breaks, 269.8 KB): ~51.3 KB left; 555,956 B at 0.9.43 (10 breaks, 296.1 KB: THINK out, FOCUZ and TIMES in): ~25.6 KB left; 573,148 B at 0.9.45 (TOK, TAIL GATE, the ARP keys, the drum samples): ~8.4 KB left; RAM 97,372 of 98,304; 573,832 B at 0.9.48 (X2): ~7.7 KB left; 574,520 B at 0.9.49 (SEL KEYS): ~7 KB left; 576,524 B at 0.9.50 (SEL WHITE): ~5 KB left; 578,052 B with ARP › SETTINGS and the keys' DECAY: ~3.5 KB left; RAM 97,436; 578,736 B with SONG › BREAK: ~2.8 KB left; 552,240 B with DETEST and TIMES out, BANGPHS 155 in (9 breaks): ~28.6 KB left. LFO held + K4: the FX fader (0.9.50, FLEXOR), the FX page's tabs FX MIX nn%.**
   RAM .data+.bss 93,292 of 98,304 B at 0.225 (the drums' room, 5.8 KB of 16-bit lines, is in RAM): ~5 KB left; the
-  pool has ~10.8 KB (it could take the room's lines). The break bank (`CH_BANK`) is most of it.
+  pool has ~10.8 KB (it could take the room's lines). The break bank (`CH_BANK`) is most of it (Huffman-coded since
+  17 Dec 2026: 149,493 B for the five; image 556,344 B, ~25.2 KB left; SRAM free 3,284 B of the 3,072 kept spare).
   New features are welcome before 1.0 (FLEXOR, 11 Nov 2026: "not that close to 1.0, I want to perfect the firmware");
   anything big needs something taken out first (ask FLEXOR what).
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
@@ -1858,7 +1890,7 @@ files before it define. `app/dsp/*.c` are separate `o2` units (brk, brk_fx, kick
   the canvas is 240×60 (`APP_CANVAS_PX`), so draw in strips of ≤ 60 rows (draw_fx / draw_key draw two bands).
 - Breaks: `breaks/breaks.txt` (paths relative to `breaks/`) marks with `*` the WAVs built into the firmware;
   `./build.sh` regenerates `app/bank_data.h` (never commit it, never edit it). The bank has 400 KB (`IMAGE_CAPACITY`
-  in `tools/prep_breaks.py`) and 16 slots, a break at most `CH_PCM_MAX` 106,496 samples (pool ~326 of 344 KB). The breaks are the bank's only: brk_synth is the no-bank fallback (and
+  in `tools/prep_breaks.py`, the bank as built into the image: Huffman-coded since 17 Dec 2026) and 16 slots, a break at most `CH_PCM_MAX` 106,496 samples (pool ~326 of 344 KB). The breaks are the bank's only: brk_synth is the no-bank fallback (and
   the tests'). The player's own breaks (0.9.32, FLEXOR, from CHOPPAH 1.4's custom break): two banks (zones, `CU_ZB`, `CU_MAX` 4 each, FLEXOR 14 Nov 2026): zone 0 0x93000 (XDATA0 + the data area up to OBJ_KLAB, 35 sectors, 140 KB), zone 1 0xE5000 (XDATA1, 23 sectors, 92 KB), five to seven breaks; in XDATA never "AT" at a sector's 0xF06 (the update loader's record: the page's `atFix`, the FM-1's `cu_at_ok`); a 0.9.32 TEST's bank at 0x97000 (`CU_OLD`) read until zone 0 is written, written whole over USB SysEx from the site's BREAKS page (`app/site/breaks.html` -> breaks/, its library breaks/lib/ made by `tools/break_lib.py` from breaks.txt's 70 at site build; `app_sysex` in ui/main.c, the canvas as scratch); present, they come AFTER the bank's, zone 0's then zone 1's (`slot_of`, `n_user`, `n_uz`, `n_bank`: saved break numbers keep theirs); tests/custom_break.sh and tests/page_parity.sh in CI. FLEXOR: no hiding of the built-in ones. The breaks stay 2 bars (32 steps; a one-bar break plays twice, LO-FI 165 was one in 0.196-0.199).
 - Releases are automatic: every push to `loaf` is a release. Numbers A.B.C since 12 Nov 2026 (FLEXOR: "on passe en
   0.9.1"): the last `loaf-vA.B.C` tag's patch + 1 (`scripts/loaf_version.sh next`), or `./LOAF_FROM` if higher
