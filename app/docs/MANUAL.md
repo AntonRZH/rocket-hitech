@@ -961,6 +961,10 @@ white. Under it, the section's parts; at the foot, the part's four knobs as larg
   (the knobs as bars, the four drums' shapes).
 - **EDIT**: the next sound: SNARE, HAT, CLAP, KICK.
 - **Stopped**, white keys 1–4 play the kick, snare, hat and clap once, to hear them.
+- **Playing**, the white keys play the kicks (a TEST, from a player's idea): held, keys 1–15 put a rhythm in place of the
+  pattern's kicks from the next 16th (1 4/4, 2 1/8, 3 1/16, 4 1/8T, 5 HALF, 6 1 7, 7 1 7 11, 8 1 3 7 11, 9 1 7 11 15,
+  10 1 11, 11 1 4 7 10 13, 12 1 4 7 9 12 15, 13 OFFBEAT, 14 1 2 5 9 13, 15 4/4 + FILL); let go, the pattern's again.
+  Key 16 plays one kick at once, stopped too. The black keys as everywhere.
 
 ![The KICK menu: ATTACK's CLICK in RGB](img/kick-attack.png "The KICK menu") ![P: the built-in kicks](img/kick-preset.png "P")
 

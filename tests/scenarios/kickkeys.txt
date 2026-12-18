@@ -1,0 +1,42 @@
+# LOAF BREAKER (18 Dec 2026, a TEST, issue #10): on the KICK menu, playing, white keys 1-15 held play the kicks in a
+# rhythm instead of the pattern's (1 4/4, 2 1/8, 3 1/16, 4 1/8T, 5 HALF, 6 1 7, ... 15 4/4 + FILL), key 16 one kick at
+# once (stopped too; not counted in khits: kick_hit, not a step's). 1/8T is TRI's roll, three a beat. Here the pattern has no kick: every kick heard is the keys'.
+#   app/build/host/loaf-breaker_host tests/scenarios/kickkeys.txt app/build/scenarios
+wait 4200
+tap EDIT
+wait 300
+expect page 4
+key w15 down
+wait 60
+key w15 up
+wait 100
+expect_msg ONE SHOT
+tap PLAY
+wait 1300
+expect khits 0
+key w0 down
+wait 1300
+key w0 up
+expect khits 4
+wait 1300
+expect khits 0
+key w2 down
+wait 1300
+key w2 up
+expect khits 14
+key w4 down
+wait 1300
+key w4 up
+expect khits 2
+key w3 down
+wait 1300
+key w3 up
+expect khits 11
+shot kickkeys.png
+key w15 down
+wait 60
+key w15 up
+wait 100
+expect_msg ONE SHOT
+expect khits 0
+tap PLAY

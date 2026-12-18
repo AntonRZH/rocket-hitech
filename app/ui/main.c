@@ -800,6 +800,31 @@ static int drum_hear_key(uint32_t i)    /* (white key i plays a drum to hear it:
     return i < NDR_UI && (ui.page == PG_KICK || KEQ_PG || IS_KFX() || IS_PERC) && !playing_now();   /* (NDR_UI: the
                                           * CUSTOM has no snare, hat or clap: its keys 2-4 play slices) */
 }
+/* (18 Dec 2026, a TEST, issue #10, a player: "make the kick page like the home page but ... the kicks play when a key
+ * is held down"; FLEXOR: "j'aimerais faire un test"): on the KICK menu (its EQ and FX parts too), playing, white keys
+ * 1-15 held play the kicks in a rhythm instead of the pattern's (from the next 16th, as a roll; let go: the pattern's
+ * again; several held: the last pressed, then the highest), key 16 one kick at once (stopped too, to play by hand).
+ * Stopped, keys 1-4 still hear the drums. The black keys as everywhere. A bit a 16th of the bar; 0: TRI's triplets */
+static const uint16_t KR_MASK[15] = {0x1111u, 0x5555u, 0xFFFFu, 0u, 0x0101u, 0x0041u, 0x0441u, 0x0445u, 0x4441u,
+                                     0x0401u, 0x1249u, 0x4949u, 0x4444u, 0x1113u, 0xD111u};
+static const char *const KR_NAME[15] = {"4/4", "1/8", "1/16", "1/8T", "HALF", "1 7", "1 7 11", "1 3 7 11",
+                                        "1 7 11 15", "1 11", "1 4 7 10 13", "1 4 7 9 12 15", "OFFBEAT", "1 2 5 9 13",
+                                        "4/4 + FILL"};
+static int8_t kr_key = -1;
+static int kick_keys_page(void) { return ui.page == PG_KICK || KEQ_PG || IS_KFX(); }
+static void kick_keys_poll(uint32_t keys)   /* (each frame, after the white keys: the rhythm held, or none) */
+{
+    uint32_t i, on = kick_keys_page() && playing_now();
+    if (!on || kr_key < 0 || !(keys >> WK[kr_key] & 1u)) {
+        kr_key = -1;
+        if (on)
+            for (i = 0; i < 15u; i++)
+                if (keys >> WK[i] & 1u)
+                    kr_key = (int8_t)i;
+    }
+    kick_rhy = kr_key < 0 ? 0u : KR_MASK[kr_key];
+    kick_rtri = (uint8_t)(kr_key >= 0 && !KR_MASK[kr_key]);
+}
 static int bk_knobs_held(void)           /* (0.9.57, FLEXOR: a black key held whose effect has knobs: they win over
                                           * SEL + K1-K4, on the foot and on the knobs) */
 {
@@ -1621,6 +1646,21 @@ static void input(void)
     for (i = 0; i < 16u; i++) {          /* white keys: slices, or a page's own */
         if (ui.page == PG_OVL)
             continue;
+        if (kick_keys_page() && (i == 15u || playing_now())) {   /* (18 Dec 2026, issue #10: the KICK menu's keys) */
+            if (kdn >> WK[i] & 1u) {
+                if (i == 15u) {
+                    midi_drum(DR_KICK);
+                    app_say("KICK", "ONE SHOT");
+                    ui.aud_t = now;      /* (its card lit, as the keys stopped) */
+                    ui.aud_d = 0u;
+                    ui.redraw |= RG_BLOCKS;
+                } else {
+                    kr_key = (int8_t)i;
+                    app_say("KICKS", KR_NAME[i]);
+                }
+            }
+            continue;
+        }
         if (drum_hear_key(i)) {          /* LOAF BREAKER: the KICK menu (big or classic, its EQ and FX parts too) and the
                                           * drums' pages (big or classic), stopped: keys 1-5 play the KICK, SNARE, HAT,
                                           * CLAP once each (to hear them); playing, they play slices as ever */
@@ -1708,6 +1748,7 @@ static void input(void)
         if (kup >> WK[i] & 1u)
             brk_key((int)i, 0);
     }
+    kick_keys_poll(keys);
     if (ui.key_focus >= 0 && (!slices_page() || !(keys >> WK[ui.key_focus] & 1u))) {
         ui.key_focus = -1;               /* let go: the lowest key still held loops (as in the engine), or none */
         if (slices_page())

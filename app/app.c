@@ -2883,6 +2883,10 @@ static volatile uint8_t kick_x2;         /* LOAF BREAKER (0.9.48, FLEXOR): bit 0
                                           * kicks in 8th-note triplets (three a beat, from the next beat) instead */
 static volatile uint8_t kick_ovl;        /* (0.9.55, FLEXOR: the same three as ARP effects, KICK X2 X4 TRI: their bits, ovl.c's
                                           * ovl_push; the render takes kick_x2 | kick_ovl) */
+static volatile uint16_t kick_rhy;       /* (18 Dec 2026, a TEST, issue #10, FLEXOR: "j'aimerais faire un test"): a white key
+                                          * held on the KICK menu, playing: the kicks this rhythm instead of the pattern's,
+                                          * a bit a 16th of the bar (main.c's KR_MASK); 0 none */
+static volatile uint8_t kick_rtri;       /* (the same, its 8th-note triplets: TRI's roll) */
 /* (14 Dec 2026, FLEXOR: "il peut y en avoir qu'un seul latché à la fois"): X2, X4 or TRI latched on turns off the other
  * two that were latched on (their LATCH setting kept, as if the keys were swapped); one held without LATCH untouched */
 static void x2_solo(uint32_t q)
@@ -4871,7 +4875,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * waiting for a step) */
             static uint8_t kr_seen;
             uint32_t kxm = (uint32_t)kick_x2 | kick_ovl;   /* (0.9.55: the black keys' and the ARP's) */
-            uint32_t krp = kroll ? kroll : kxm & 4u ? 4u : 0u;   /* (0.9.55: TRI, a roll of its own, 4) */
+            uint32_t krp = kroll ? kroll : (kxm & 4u || kick_rtri) ? 4u : 0u;   /* (0.9.55: TRI, a roll of its own, 4;
+                                          * 18 Dec 2026: the KICK menu's triplet key too) */
+            const uint32_t krm = kick_rhy;   /* (18 Dec 2026, issue #10: a white key's rhythm, the pattern's kicks out) */
             {                            /* LOAF BREAKER: three clicks: a build from the next bar (none: the drop
                                           * at this bar's end), or (building) the drop at the bar */
                 static uint8_t seen;
@@ -4986,7 +4992,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 uint32_t w = 0u, d, bar = idx[k] >> 4 & 3u;
                 for (d = DR_SNARE; d < NDRUMS; d++)   /* (LOAF BREAKER: every drum, its bar) */
                     w |= (uint32_t)(drum_now[d][bar] >> s & 1u) << (d - 1u);
-                if (drum_now[DR_KICK][bar] >> s & 1u && !krp) {   /* (a KICK ROLL: its hits instead) */
+                if (krm) {               /* (18 Dec 2026, issue #10: the held key's rhythm, the last kick's note) */
+                    if (krm >> s & 1u && !krp && nk < 8u) {
+                        kpm[nk] = x2_pm;
+                        ka[nk++] = off[k];
+                    }
+                } else if (drum_now[DR_KICK][bar] >> s & 1u && !krp) {   /* (a KICK ROLL: its hits instead) */
                     const pat_t *pp = &pats.p[set.pattern % NPAT];   /* (its note: this step of its bar) */
                     uint32_t ks = (bar % drum_bars(pp, DR_KICK)) * 16u + s;
                     int32_t kn = kick_note(pp, ks);
