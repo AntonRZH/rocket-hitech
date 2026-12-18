@@ -597,6 +597,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   and BUCK 120 (the slowest: a new FM-1 would start on it) leave 5-11 KB; NEWDAY 95's line is refused as it stands (2
   bars are 111,634 samples, over CH_PCM_MAX; at the library's 21,035 Hz, 23.9 KB over). The image is the bank's growth
   + 16 B a CH_BANK_MID row + -14 .. +12 B (the alignment after CH_BANK, the LZMA-packed RAM code): build to know.
+  With the LEVEL fix (18 Dec 2026, +2,896 B: image 559,240 B, ~22.3 KB left): two bars at 220 BPM leave 60-332 B
+  (under the 1 KB to spare), at 205-215 they are 0.4-1.6 KB over, 195-200 2.0-2.7 KB, 190 3.1-3.3 KB, 175 4.9-6.3 KB;
+  the one-bar ONBREAK 172, DISTORT 173 and LO-FI 165 leave 7.5-8.2 KB, BUCK 120 2.1 KB.
 - A slice of the new break's second bar during the glide (16 Dec 2026: 28-57 ms of silence ~16 ms into the new loop in
   ~1-3 % of the gapless changes, no key pressed: FILL, CHAOS, SHRED, BRK SEQ's PICK, SEQ's break lane, a key or a roll
   called a slice of bar 2 on the loop's first steps while glide_poll still wrote it, brk_guard silent there; it can't be
@@ -647,7 +650,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   and roll-backs included (proposed to him first, what each frees), so new functions fit; and get back to six built-in
   breaks (five since DETEST went), maybe faster ones (FLEXOR to pick, from 9 Dec 2026; 17 Dec 2026, the bank
   Huffman-coded: ~25.2 KB left, a sixth break of 205-220 BPM fits with more than 1 KB to spare, 195-200 with less,
-  one of 175 needs 2.5-3.4 KB more; his choosing page, 18 Dec 2026: https://claude.ai/artifact/RxwMjUNN5LpJy95Ji7ERc6,
+  one of 175 needs 2.5-3.4 KB more; 18 Dec 2026, the LEVEL fix (+2.9 KB): ~22.3 KB left, the one-bar ones with 1 KB
+  to spare, the 220s with 60-332 B, the 175s 4.9-6.3 KB over; his choosing page, 18 Dec 2026:
+  https://claude.ai/artifact/RxwMjUNN5LpJy95Ji7ERc6,
   store `choix/sixieme`: pick, name, keep, keepNames, room, at; its data.json from the measured choice.json, `room`
   to set again when the room changes; nothing added before he picks). Not to propose
   again (FLEXOR, 9 Dec 2026: "non pour tes pistes"): the Studio's SysEx, the splash, FONT_B, MOTION.
@@ -1736,8 +1741,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   the limiter, its peaks); breaks and kick share the scale (a kick at -12 about as loud as a break). Probes klu klu1
   klutrim klutgt kluall luon lubegun kabsig luclash luneed lufreed; host commands expect_msg, lu_step N, ext_tempo X10,
   kick_part P; scenarios kickloud levelslice levelall; tests/engine/fuzz_engine.c's level part (the line in pieces
-  against one piece, bit for bit); tools/soak_wide.py's LEVEL (--no-level: the script as before). Image 572,680 B, SRAM
-  free 3,284 B (the CUSTOM BLACK SPLASH SFX VINYL 578,748 B). Not in VST-X (its own engine).
+  against one piece, bit for bit); tools/soak_wide.py's LEVEL (--no-level: the script as before). Image 572,680 B on
+  c10bf64 (+2,896 B: lu_run 902, lu_done 376, lu_line 210, kick_hear 200, input() 188 ...), 559,240 B with the
+  Huffman-coded bank (merged 18 Dec 2026), SRAM free 3,284 B (the CUSTOM BLACK SPLASH SFX VINYL 578,748 B, 558,668 B
+  merged). Not in VST-X (its own engine).
 - The rolls never cut (15 Dec 2026, FLEXOR: "des micro coupures en utilisant les touches noires de rolls", SMTHC4 and
   others): dsp brk.c voice_start_in: a start never cuts the louder voice still fading (a tapped roll's last repeat a sample
   before the step it ends on overwrote it at full: a click and 1 ms of nothing, ~2-4 % of short taps at 230 HALF);
@@ -1911,7 +1918,8 @@ files before it define. `app/dsp/*.c` are separate `o2` units (brk, brk_fx, kick
   0.192 with a 357 KB bank; 561,424 B at 0.220 (9 breaks); 568,492 B at 0.225 (the drums' extras): **~13 KB left**. **580,660 B at 0.9.26 (the latches and FILTER's THRU): ~0.9 KB left; 581,312 B at 0.9.30 (GLO EFFECTS' cards): 252 B left; then AMEN15 174 out (FLEXOR): 554,144 B with the drums' 64 steps and VINYL BREAK's platter (its face 2 KB, app/face_data.h from tools/make_face.py): ~27 KB left; RAM 96,396 of 98,304; .ram_text 17,200 of 32,768. 556,928 B at 0.9.32 (the player's breaks in two zones, TERROR and SPINE): ~24.6 KB left; 557,160 B with KICK 7-8 TERROR, SPINE; 540,896 B at 0.9.34 with FLEXOR's five breaks (9, 282.3 KB): ~40 KB left; 573,120 B with his sixth, OBEDIENC165 (10, 313.8 KB): ~8.2 KB left; 560,368 B at 0.9.37 with THINK at 16 kHz (breaks.txt NAME `16000Hz`, a line's own rate; FLEXOR): ~20.7 KB left; 556,144 B at 0.9.38 with SHUFFLE 190 for OBEDIENC165: ~24.8 KB left; RAM 96,508; .ram_text 17,400. 557,312 B at 0.9.39 (the eleven built-in kicks): ~24.2 KB left; 529,044 B at 0.9.40 with AKIRA 190 out (9 breaks, 269.8 KB): ~51.3 KB left; 555,956 B at 0.9.43 (10 breaks, 296.1 KB: THINK out, FOCUZ and TIMES in): ~25.6 KB left; 573,148 B at 0.9.45 (TOK, TAIL GATE, the ARP keys, the drum samples): ~8.4 KB left; RAM 97,372 of 98,304; 573,832 B at 0.9.48 (X2): ~7.7 KB left; 574,520 B at 0.9.49 (SEL KEYS): ~7 KB left; 576,524 B at 0.9.50 (SEL WHITE): ~5 KB left; 578,052 B with ARP › SETTINGS and the keys' DECAY: ~3.5 KB left; RAM 97,436; 578,736 B with SONG › BREAK: ~2.8 KB left; 552,240 B with DETEST and TIMES out, BANGPHS 155 in (9 breaks): ~28.6 KB left. LFO held + K4: the FX fader (0.9.50, FLEXOR), the FX page's tabs FX MIX nn%.**
   RAM .data+.bss 93,292 of 98,304 B at 0.225 (the drums' room, 5.8 KB of 16-bit lines, is in RAM): ~5 KB left; the
   pool has ~10.8 KB (it could take the room's lines). The break bank (`CH_BANK`) is most of it (Huffman-coded since
-  17 Dec 2026: 149,493 B for the five; image 556,344 B, ~25.2 KB left; SRAM free 3,284 B of the 3,072 kept spare).
+  17 Dec 2026: 149,493 B for the five; image 556,344 B, ~25.2 KB left; 559,240 B with the LEVEL fix of 18 Dec 2026,
+  ~22.3 KB left; SRAM free 3,284 B of the 3,072 kept spare).
   New features are welcome before 1.0 (FLEXOR, 11 Nov 2026: "not that close to 1.0, I want to perfect the firmware");
   anything big needs something taken out first (ask FLEXOR what).
   Block-rate engine code is `BRK_COLD` (built for size) and calls the shared maths (`brk_exp2f_c` and the like,
