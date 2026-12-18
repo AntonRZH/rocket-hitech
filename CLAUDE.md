@@ -221,6 +221,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   app.c `kk_lat` (RAM only) OFF / ON, `kr_lat` the latched key: a press latches it (main.c's key loop), the same key
   again unlatches, held keys play nothing more; the rhythm on every page (kick_keys_poll: kick_rmode while kr_lat);
   STOP, K2 OFF, LATCH OFF end it; draw_kkeys frames the latched tile. Scenario kickkeys (kickkeys_latch.png).
+  The white keys' LEDs (18 Dec 2026, FLEXOR: "en replace ... la première est allumée, la deuxième est éteinte ... pour
+  avoir un repère ... sur le keys only ... la touche latchée qui reste allumée"): main.c leds() on kick_keys_page():
+  REPLACE keys 1 3 .. 15 at the middle level (`kk_ref`), the key playing (kr_key, else kr_lat) lit in every mode
+  (`kk_act`); probes kkref kkact.
   Image 561,404 B (+2,164 B). FLEXOR's mock-up page: https://claude.ai/artifact/8btW4XXJXNLGerpYw2eQAK
   (store `choix/kickkeys`: where, look, source, rec, knobs, rhythms, note; not chosen yet). FLEXOR to say: keep, the
   look, the rhythms, saved or not, the VST.

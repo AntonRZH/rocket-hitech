@@ -98,8 +98,10 @@ wait 200
 expect_msg KEYS ONLY
 wait 1300
 expect khits 0
+expect kkref 0   # (KEYS ONLY: no marks, the key playing alone lit)
 key w5 down
 wait 1300
+expect kkact 6
 key w5 up
 expect khits 2
 turn K2 1 10
@@ -122,6 +124,8 @@ wait 200
 turn K1 1 10
 wait 200
 expect_msg LATCH
+expect kkref 21845   # (REPLACE: keys 1 3 5 .. 15 lit as marks, mid)
+expect kkact 0
 tap PLAY
 wait 1300
 expect khits 4
@@ -129,6 +133,7 @@ key w4 down
 wait 30
 key w4 up
 expect_msg KICKS LATCHED
+expect kkact 5   # (the latched key lit)
 wait 1300
 expect khits 2   # (HALF: 1 and 9, let go)
 shot kickkeys_latch.png
@@ -137,6 +142,7 @@ wait 30
 key w4 up
 expect_msg UNLATCHED
 wait 1300
+expect kkact 0
 expect khits 4   # (unlatched: the pattern's at once)
 key w5 down
 wait 30
