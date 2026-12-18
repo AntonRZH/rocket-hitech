@@ -4009,7 +4009,8 @@ void app_frame(void)
             dirty_t = 0u;
         else if (!dirty_t)
             dirty_t = now | 1u;
-        else if (now - dirty_t >= 60000u && !st.playing && now - stop_t >= AS_REST && !ui.lobo_t) {
+        else if (now - dirty_t >= 60000u && !st.playing && now - stop_t >= AS_REST && !ui.lobo_t &&
+                 !lu_all) {              /* (18 Dec 2026: nor during KICK › MORE › LEVEL's MATCH ALL: its end first) */
             int ok = store_all();
             set_dirty = 0u;
             dirty_t = 0u;
@@ -4591,9 +4592,10 @@ static int ed_sysex(uint32_t cmd, const uint8_t *u, uint32_t len)
     uint32_t k = 0u, s, j;
     char t[24];
     if (cmd == 9u && len >= 2u) {        /* ED_ACT */
-        if (u[0] == 1u)
+        if (u[0] == 1u) {
+            lu_all_stop();               /* (18 Dec 2026: LEVEL's MATCH ALL going on: stopped first, then this kick) */
             kick_mem_go(u[1] % KICK_MEMS);
-        else if (u[0] == 2u)
+        } else if (u[0] == 2u)
             u[1] ? perc_hit((u[1] - 1u) % 3u) : kick_hit();
         else if (u[0] == 3u) {
             int ok = store_all();
