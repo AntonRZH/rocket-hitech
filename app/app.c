@@ -5472,12 +5472,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * under full scale */
             static float cenv;
             float thr = -0.36f * (float)(set.comp > 100u ? 100u : set.comp), sl = 1.0f - 1.0f / COMP_RATIO[set.comp_ratio & 7u];
-            float ca = 1.0f / (1.0f + att_ms(set.comp_att) * 44.1f), cr = 1.0f / (1.0f + rel_ms(set.comp_rel) * 44.1f);
+            float ck[2], ce = cenv;      /* (18 Dec 2026: the level held through the block; the release's and the
+                                          * attack's factors read from a pair, as the compiler made the choice of the two
+                                          * a division a sample; |l|, |r| by their sign bits: the same values) */
             float mk = -thr * sl * 0.5f, gmax = 0.0f;
+            ck[0] = 1.0f / (1.0f + rel_ms(set.comp_rel) * 44.1f);
+            ck[1] = 1.0f / (1.0f + att_ms(set.comp_att) * 44.1f);
             for (i = 0; i < m; i++) {
-                float a = brk_absf(l[i]) > brk_absf(r[i]) ? brk_absf(l[i]) : brk_absf(r[i]), over, gr, g;
-                cenv += (a - cenv) * (a > cenv ? ca : cr);
-                over = cenv > 1e-5f ? 6.0206f * brk_log2f(cenv) - thr : -1.0f;
+                float al = brk_fabsf(l[i]), ar = brk_fabsf(r[i]), a = al > ar ? al : ar, over, gr, g;
+                ce += (a - ce) * ck[a > ce];
+                over = ce > 1e-5f ? 6.0206f * brk_log2f(ce) - thr : -1.0f;
                 gr = over > 0.0f ? over * sl : 0.0f;
                 if (gr > gmax)
                     gmax = gr;
@@ -5485,6 +5489,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 l[i] *= g;               /* (held under full scale by the limiter after) */
                 r[i] *= g;
             }
+            cenv = ce;
             comp_gr = gmax > comp_gr * 0.97f ? gmax : comp_gr * 0.97f;
         } else
             comp_gr = 0.0f;
