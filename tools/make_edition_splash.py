@@ -16,6 +16,7 @@ import os
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
 from scipy import ndimage
+from scipy.spatial import cKDTree
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = Image.open(os.path.join(ROOT, 'art', 'loaf_breaker.webp')).convert('RGBA')
 W, H = SRC.size
@@ -103,7 +104,7 @@ C, _ = piece(['E2'], outline=[ZONE_KE], erase=[[(962, 1012), (1010, 1012), (1010
 
 EYES = [(473, 377), (727, 390)]
 
-def grit(face, seed=7):
+def grit(face, seed=7, cracks=True):
     """the editions' LOAF LORD (18 Dec 2026, FLEXOR: "un air un peu agressif, sombre, gritty"): face RGBA (W x 887),
     darker and harder, frowning (a shadow slanting down to the nose over each eye), its stare harder, two cracks in
     the crust, grain and specks, a vignette"""
@@ -137,7 +138,7 @@ def grit(face, seed=7):
     cl = Image.new('L', (w, h), 0)
     dc, dl = ImageDraw.Draw(cr), ImageDraw.Draw(cl)
     starts = [(372, 210, 0.9), (880, 230, 2.3)]
-    for sx, sy, ang in starts:
+    for sx, sy, ang in (starts if cracks else []):
         x, y, A = sx, sy, ang
         n = int(rnd.integers(14, 24))
         for i in range(n):
@@ -170,6 +171,61 @@ def grit(face, seed=7):
     out = np.dstack([L, L, L, a[..., 3]]).astype(np.uint8)
     return Image.fromarray(out, 'RGBA')
 
+def shatter(face, cx=640, cy=250, seed=5):
+    """LOAF BREAKER BREAK's LOAF LORD shattered (18 Dec 2026, FLEXOR: "un shattered loaf lord"): broken from a blow on
+    the forehead into shards (Voronoi cells round it, their borders a little jagged), each flung out from it and
+    turned a little, a gap between them, a lit edge and a dark one"""
+    rnd = np.random.default_rng(seed)
+    a = np.array(face)
+    h, w = a.shape[:2]
+    pts = [(cx, cy)]
+    for ring, (r, n) in enumerate([(130, 5), (300, 8), (520, 10)]):
+        off = rnd.uniform(0, 2 * np.pi)
+        for k in range(n):
+            t = off + 2 * np.pi * k / n + rnd.normal(0, 0.12)
+            rr = r * rnd.uniform(0.8, 1.15)
+            pts.append((cx + np.cos(t) * rr, cy + np.sin(t) * rr * 1.05))
+    pts = np.array(pts)
+    yy, xx = np.mgrid[0:h, 0:w]
+    # jagged borders: the lookup point wobbles
+    jx = ndimage.gaussian_filter(rnd.normal(0, 1, (h, w)), 3) * 12
+    jy = ndimage.gaussian_filter(rnd.normal(0, 1, (h, w)), 3) * 12
+    _, lab = cKDTree(pts).query(np.dstack([xx + jx, yy + jy]).reshape(-1, 2))
+    lab = lab.reshape(h, w)
+    out = np.zeros_like(a)
+    alpha = a[..., 3] > 30
+    for i, (px, py) in enumerate(pts):
+        m = (lab == i) & alpha
+        if m.sum() < 50:
+            continue
+        m = ndimage.binary_erosion(m, iterations=2)           # (the gaps between the shards)
+        if not m.any():
+            continue
+        dx, dy = px - cx, py - cy
+        d = np.hypot(dx, dy) + 1e-6
+        push = 3 + 0.05 * d                                    # (flung out from the blow, the outer ones further)
+        tx, ty = dx / d * push, dy / d * push
+        ang = rnd.normal(0, 1.6) * min(1, d / 250)
+        sh = a.copy()
+        sh[~m] = 0
+        # a lit edge on the side facing the light (top left), dark on the other
+        edge = m & ~ndimage.binary_erosion(m, iterations=3)
+        ex = ndimage.sobel(m.astype(float), 1); ey = ndimage.sobel(m.astype(float), 0)
+        lit = edge & ((ex + ey) > 0)
+        dark = edge & ~lit
+        rgb = sh[..., :3].astype(float)
+        rgb[lit] = np.minimum(255, rgb[lit] * 0.6 + 110)
+        rgb[dark] *= 0.25
+        sh[..., :3] = rgb.astype(np.uint8)
+        im = Image.fromarray(sh)
+        ys, xs = np.nonzero(m)
+        ccx, ccy = xs.mean(), ys.mean()
+        im = im.rotate(ang, resample=Image.BICUBIC, center=(ccx, ccy), translate=(tx, ty))
+        out_im = Image.fromarray(out)
+        out_im.alpha_composite(im)
+        out = np.array(out_im)
+    return Image.fromarray(out)
+
 
 def line(parts, gaps):
     w = sum(p.width for p in parts) + sum(gaps)
@@ -180,8 +236,10 @@ def line(parts, gaps):
         x += p.width + (gaps[i] if i < len(gaps) else 0)
     return im
 
-def full(lines, gaps, out):
-    face = grit(SRC.crop((0, 0, W, 887)))
+def full(lines, gaps, out, broken=False):
+    face = grit(SRC.crop((0, 0, W, 887)), cracks=not broken)
+    if broken:
+        face = shatter(face)
     h = 887 + sum(gaps) + sum(l.height for l in lines)
     im = Image.new('RGBA', (W, h), (0, 0, 0, 0))
     im.alpha_composite(face, (0, 0))
@@ -203,4 +261,5 @@ def scaled(im, f):
 
 full([line([LOAF, K, I, C, KER], [34, -2, 0, -16])], [6], os.path.join(ROOT, 'art', 'loaf_kicker.webp'))
 LB = piece(_NAMES)[0]
-full([scaled(LB, 0.70), scaled(BREAK, 0.56)], [4, -6], os.path.join(ROOT, 'art', 'loaf_breaker_break.webp'))
+full([scaled(LB, 0.70), scaled(BREAK, 0.56)], [4, -6], os.path.join(ROOT, 'art', 'loaf_breaker_break.webp'),
+     broken=True)
