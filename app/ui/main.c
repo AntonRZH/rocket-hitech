@@ -359,7 +359,7 @@ static void knob_turn(int k, int32_t d)
         else                             /* GLOUPI BREAKS: the kick's SUB decay (EDIT's; CHOPPAH: COMPLEXITY, on
                                           * GENERATOR alone now); 0.9.86: the knob function ARP › HOME K4 gives it */
         {
-            sk_home = 1u;                /* (17 Dec 2026, FLEXOR: SUB DECAY there 2.5 times faster, 5 % a detent) */
+            sk_home = 1u;                /* (17 Dec 2026, FLEXOR: SUB DECAY there twice as fast, 4 % a detent (18 Dec: 2.5, 5 %, before)) */
             selk_turn(home_k4(), 0, d);
             sk_home = 0u;
         }

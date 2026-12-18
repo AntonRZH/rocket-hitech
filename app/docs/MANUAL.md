@@ -273,7 +273,7 @@ HOME again for the waveform. SYSTEM › DISPLAY sets the view, its colours and i
 | K1 GATE | Cuts every slice short: 50 % sounds half of each slice, down to 5 % for staccato chops; at the top, OFF |
 | K2 BRK FLT | The break's DJ filter: left a low-pass, right a high-pass, OFF in the middle. The drums stay full on top |
 | K3 DRUM FLT | The same filter on the kick, snare, hat and clap |
-| K4 SUB DECAY | The kick's SUB length, 5 % a detent (2.5 times quicker than elsewhere); or any knob function you give it on ARP › HOME K4 (§6) |
+| K4 SUB DECAY | The kick's SUB length, 4 % a detent (twice as quick as elsewhere); or any knob function you give it on ARP › HOME K4 (§6) |
 
 ### The breaks
 
