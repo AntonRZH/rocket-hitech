@@ -207,27 +207,35 @@ static inline float pcm_at(const brk_break_t *b, int32_t i)
 }
 
 /* 4-point Hermite (PRD E-1) */
-static inline float hermite(const brk_break_t *b, float pos)
+static inline __attribute__((always_inline)) float herm4(float xm1, float x0, float x1, float x2, float t)
 {
-    int32_t i = (int32_t)pos, glo = p_glo, ghi = p_ghi;
-    float t = pos - (float)i, xm1, x0, x1, x2;
-    if (i >= 1 && i - 1 >= glo && i + 2 < ghi && (uint32_t)i + 2u < b->len) {   /* (16 Dec 2026: the four inside the
-                                          * break and its guard, read straight: pcm_at's own values, four checks fewer) */
-        const int16_t *q = b->pcm + i;
-        xm1 = (float)q[-1];
-        x0 = (float)q[0];
-        x1 = (float)q[1];
-        x2 = (float)q[2];
-    } else {
-        xm1 = pcm_at(b, i - 1);
-        x0 = pcm_at(b, i);
-        x1 = pcm_at(b, i + 1);
-        x2 = pcm_at(b, i + 2);
-    }
     float c1 = 0.5f * (x1 - xm1);
     float c2 = xm1 - 2.5f * x0 + 2.0f * x1 - 0.5f * x2;
     float c3 = 0.5f * (x2 - xm1) + 1.5f * (x0 - x1);
     return ((c3 * t + c2) * t + c1) * t + x0;
+}
+BRK_COLD static float hermite_far(const brk_break_t *b, int32_t i, float t)   /* (at the break's ends or its guard:
+                                          * pcm_at's four, in this order) */
+{
+    float xm1 = pcm_at(b, i - 1), x0 = pcm_at(b, i), x1 = pcm_at(b, i + 1), x2 = pcm_at(b, i + 2);
+    return herm4(xm1, x0, x1, x2, t);
+}
+static inline __attribute__((always_inline)) float hermite(const brk_break_t *b, float pos)   /* (18 Dec 2026: in its
+                                          * voice's code, no call a sample; the ends a call of their own) */
+{
+    int32_t i = (int32_t)pos, glo = p_glo, ghi = p_ghi;
+    float t = pos - (float)i;
+    if (i >= 1 && i - 1 >= glo && i + 2 < ghi && (uint32_t)i + 2u < b->len) {   /* (16 Dec 2026: the four inside the
+                                          * break and its guard, read straight: pcm_at's own values, four checks fewer) */
+        const int16_t *q = b->pcm + i;
+        return herm4((float)q[-1], (float)q[0], (float)q[1], (float)q[2], t);
+    }
+    return hermite_far(b, i, t);
+}
+static __attribute__((noinline)) float hermite_call(const brk_break_t *b, float pos)   /* (KEEP LENGTH's grains: the
+                                          * same sample, a call) */
+{
+    return hermite(b, pos);
 }
 
 static float step_len(void)              /* a 16th at the tempo, in samples */
@@ -1429,7 +1437,7 @@ static inline float grain_at(const brk_break_t *b, float p)   /* (round the brea
         p -= n;
     else if (p < 0.0f)
         p += n;
-    return hermite(b, p);
+    return hermite_call(b, p);
 }
 
 /* one sample of a voice: inc its speed, pf the pitch to read it at (1: as it runs). KEEP LENGTH with a pitch: two
