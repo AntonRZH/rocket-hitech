@@ -171,10 +171,14 @@ def grit(face, seed=7, cracks=True):
     out = np.dstack([L, L, L, a[..., 3]]).astype(np.uint8)
     return Image.fromarray(out, 'RGBA')
 
-def shatter(face, cx=612, cy=455, seed=5):
-    """LOAF BREAKER BREAK's LOAF LORD shattered (18 Dec 2026, FLEXOR: "un shattered loaf lord"): broken from a blow in
-    the middle of the face into shards (Voronoi cells round it, their borders a little jagged), each flung out from it and
-    turned a little, a gap between them, a lit edge and a dark one"""
+MARGIN = 60
+
+def shatter(face, cx=612, cy=455, seed=5, spread=0.085, tilt=4.0):
+    """LOAF BREAKER BREAK's LOAF LORD shattered (18 Dec 2026, FLEXOR: "un shattered loaf lord", "plus un éclat au
+    centre", "que l'image s'écarte là où il y a une fissure, que si je reconstituais les morceaux je reconstitue
+    l'image"): broken from a blow in the middle of the face into shards (Voronoi cells round it, their borders a little
+    jagged), each moved straight out from the blow (spread x its distance) and turned a few degrees its own way (FLEXOR: "pas
+    tout à fait orientés dans le même sens"), every pixel kept: the gaps are the moves alone. The picture comes back taller (MARGIN rows under it for the shards pushed down)."""
     rnd = np.random.default_rng(seed)
     a = np.array(face)
     h, w = a.shape[:2]
@@ -187,44 +191,29 @@ def shatter(face, cx=612, cy=455, seed=5):
             pts.append((cx + np.cos(t) * rr, cy + np.sin(t) * rr * 1.05))
     pts = np.array(pts)
     yy, xx = np.mgrid[0:h, 0:w]
-    # jagged borders: the lookup point wobbles
-    jx = ndimage.gaussian_filter(rnd.normal(0, 1, (h, w)), 3) * 12
+    jx = ndimage.gaussian_filter(rnd.normal(0, 1, (h, w)), 3) * 12     # (jagged borders: the lookup point wobbles)
     jy = ndimage.gaussian_filter(rnd.normal(0, 1, (h, w)), 3) * 12
     _, lab = cKDTree(pts).query(np.dstack([xx + jx, yy + jy]).reshape(-1, 2))
     lab = lab.reshape(h, w)
-    out = np.zeros_like(a)
-    alpha = a[..., 3] > 30
-    for i, (px, py) in enumerate(pts):
-        m = (lab == i) & alpha
-        if m.sum() < 50:
-            continue
-        m = ndimage.binary_erosion(m, iterations=2)           # (the gaps between the shards)
+    out = Image.new('RGBA', (w, h + MARGIN), (0, 0, 0, 0))
+    for i in range(len(pts)):
+        m = (lab == i) & (a[..., 3] > 0)
         if not m.any():
             continue
-        dx, dy = px - cx, py - cy
-        d = np.hypot(dx, dy) + 1e-6
-        push = 3 + 0.05 * d                                    # (flung out from the blow, the outer ones further)
-        tx, ty = dx / d * push, dy / d * push
-        ang = rnd.normal(0, 1.6) * min(1, d / 250)
-        sh = a.copy()
-        sh[~m] = 0
-        # a lit edge on the side facing the light (top left), dark on the other
-        edge = m & ~ndimage.binary_erosion(m, iterations=3)
-        ex = ndimage.sobel(m.astype(float), 1); ey = ndimage.sobel(m.astype(float), 0)
-        lit = edge & ((ex + ey) > 0)
-        dark = edge & ~lit
-        rgb = sh[..., :3].astype(float)
-        rgb[lit] = np.minimum(255, rgb[lit] * 0.6 + 110)
-        rgb[dark] *= 0.25
-        sh[..., :3] = rgb.astype(np.uint8)
-        im = Image.fromarray(sh)
         ys, xs = np.nonzero(m)
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        sh = a[y0:y1, x0:x1].copy()
+        sh[~m[y0:y1, x0:x1]] = 0
         ccx, ccy = xs.mean(), ys.mean()
-        im = im.rotate(ang, resample=Image.BICUBIC, center=(ccx, ccy), translate=(tx, ty))
-        out_im = Image.fromarray(out)
-        out_im.alpha_composite(im)
-        out = np.array(out_im)
-    return Image.fromarray(out)
+        dx, dy = ccx - cx, ccy - cy
+        d = np.hypot(dx, dy)
+        ang = rnd.normal(0, tilt) * min(1.0, 0.35 + d / 300)   # (each its own way, the outer ones more)
+        im = Image.fromarray(sh).rotate(ang, resample=Image.BICUBIC, expand=True)
+        # (the shard's centre moved out from the blow, the turned shard centred on it)
+        px = ccx + dx * spread - im.width / 2
+        py = ccy + dy * spread - im.height / 2
+        out.alpha_composite(im, (int(round(px)), int(round(py))))
+    return out
 
 
 def line(parts, gaps):
@@ -238,12 +227,14 @@ def line(parts, gaps):
 
 def full(lines, gaps, out, broken=False):
     face = grit(SRC.crop((0, 0, W, 887)), cracks=not broken)
+    fh = 887
     if broken:
         face = shatter(face)
-    h = 887 + sum(gaps) + sum(l.height for l in lines)
-    im = Image.new('RGBA', (W, h), (0, 0, 0, 0))
+        fh = int(np.nonzero(np.array(face)[..., 3].max(1) > 40)[0][-1]) + 1   # (the shards' last row)
+    h = fh + sum(gaps) + sum(l.height for l in lines)
+    im = Image.new('RGBA', (W, max(h, face.height)), (0, 0, 0, 0))
     im.alpha_composite(face, (0, 0))
-    y = 887 + gaps[0]
+    y = fh + gaps[0]
     tops = []
     for i, l in enumerate(lines):
         tops.append(y)
