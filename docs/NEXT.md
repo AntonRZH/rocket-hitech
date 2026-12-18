@@ -9,7 +9,8 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   held plays its rhythm instead of the pattern's kicks: 4/4, 1/8, 1/16, 1/8T, HALF, 1 7, 1 7 11 ...), KEYS ONLY (the
   pattern's kicks out on this tab), ADD (on top of them); key 16 a single kick at once. K1 LATCH ON: a key pressed keeps
   its rhythm once let go, on every page, until it is pressed again (or STOP). The white keys' lights: in REPLACE keys
-  1, 3, 5 ... 15 softly lit as marks, and the key playing (held or latched) fully lit in every mode.
+  1, 3, 5 ... 15 fully lit and 2, 4 ... 16 off as marks, the key playing (held or latched) blinking; in KEYS ONLY
+  and ADD the key playing fully lit.
 - HOME in two pages (EXPERT): page 1 PERFORM and KICKS; press HOME twice quickly for page 2 (GENERATOR, SPLIT,
   SPLIT+, CHAOS, CHAOS+, SHRED, BRK SEQ), and twice again to come back. HOME, and HOME held + SELECT, go round the
   page's own tabs.

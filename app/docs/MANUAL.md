@@ -506,8 +506,8 @@ PERFORM). Its sixteen tiles are the keys, each with its rhythm in sixteen dots.
 - **K1 LATCH**: **OFF** (a rhythm while its key is held), **ON** (a key pressed keeps its rhythm once let go, on every
   page; another key changes it, the same key again ends it, so do STOP, LATCH OFF and KICK KEYS OFF). Not kept at a
   restart (OFF).
-- **The lights**: in REPLACE, keys 1, 3, 5 … 15 glow at the middle level, a mark to find a key by; in every mode the
-  key playing (held or latched) is fully lit.
+- **The lights**: in REPLACE, keys 1, 3, 5 … 15 fully lit and 2, 4 … 16 off, a mark to find a key by; the key
+  playing (held or latched) blinks in REPLACE and is fully lit in KEYS ONLY and ADD.
 - K3, K4 and the black keys as on PERFORM.
 
 ## 5. The black keys

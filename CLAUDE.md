@@ -107,7 +107,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   splash "A.B.C ORANGE" (loaf.yml's SHOW). Installed in one go (16 Dec 2026, FLEXOR: "que ça me mette tous les breaks que j'ai
   choisis en firmware et en mémoire ... fluide"): a CUSTOM card's file installed, atelier.js's after hook (chained after
   install_app's LOAF LORD confetti on the installer's APP) opens ../breaks/#custom-black-auto / -orange-auto, which finds the
-  restarting FM-1 (every 3 s, a minute), fills the list and sends it; none chosen, nothing sent. Only with the card's
+  restarting FM-1 (every 3 s, a minute), fills the list and asks (Oui, envoyer / Pas maintenant, 18 Dec 2026, FLEXOR:
+  "une invite de confirmation"); none chosen, nothing asked. Only with the card's
   box ticked (18 Dec 2026, FLEXOR: "si j'ai pas coché ce truc ... ça ne me redirige pas"): atelier.js `atcauto-K`, off
   to start, kept in that browser (localStorage lb.at.auto.black / .orange). Each its draft (LOAF BREAKER PERSO custom-black / custom-orange) and its
   atelier branch (custom-build-black / custom-build-orange, loaf.yml `CB`; the atelier's two cards, atelier.js AT_CU:
@@ -225,8 +226,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   STOP, K2 OFF, LATCH OFF end it; draw_kkeys frames the latched tile. Scenario kickkeys (kickkeys_latch.png).
   The white keys' LEDs (18 Dec 2026, FLEXOR: "en replace ... la première est allumée, la deuxième est éteinte ... pour
   avoir un repère ... sur le keys only ... la touche latchée qui reste allumée"): main.c leds() on kick_keys_page():
-  REPLACE keys 1 3 .. 15 at the middle level (`kk_ref`), the key playing (kr_key, else kr_lat) lit in every mode
-  (`kk_act`); probes kkref kkact.
+  REPLACE keys 1 3 .. 15 lit (`kk_ref`) and 2 4 .. 16 off, no glow (`kk_off`; FLEXOR, the same day: "moins allumer
+  ... plus allumer les autres ... un effet 1-2, 1-2"), the key playing (kr_key, else kr_lat) blinking there (125 ms),
+  lit in KEYS ONLY and ADD (`kk_act`); probes kkref kkact kkoff.
   HOME's two pages (18 Dec 2026, FLEXOR: "dans Home ... surtout le perform et l'onglet ... kicks ... split plus, chaos
   plus, shred, séquenceur de break ... quelque part d'autre"; his pick of three: "l'option où on double-clique sur
   Home"; "on garde le truc où je reste appuyé sur Home et je peux naviguer avec Select"): EXPERT, page 1 PERFORM KICKS

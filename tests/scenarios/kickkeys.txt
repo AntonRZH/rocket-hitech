@@ -99,6 +99,7 @@ expect_msg KEYS ONLY
 wait 1300
 expect khits 0
 expect kkref 0   # (KEYS ONLY: no marks, the key playing alone lit)
+expect kkoff 0
 key w5 down
 wait 1300
 expect kkact 6
@@ -124,7 +125,8 @@ wait 200
 turn K1 1 10
 wait 200
 expect_msg LATCH
-expect kkref 21845   # (REPLACE: keys 1 3 5 .. 15 lit as marks, mid)
+expect kkref 21845   # (REPLACE: keys 1 3 5 .. 15 lit as marks)
+expect kkoff 8   # (2 4 .. 16 off, no glow: "un effet 1-2")
 expect kkact 0
 tap PLAY
 wait 1300
