@@ -139,6 +139,40 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   each changed doc by `update` (files, names, bytes, machine, at): its `mem` / `memNames` left as they were. The memory
   breaks are FLEXOR's, step by step on the BREAKS page (BLACK first, then he gives the data, then ORANGE): at a
   "custom", CUSTOM*_MEM.txt from what he gives, not from the store's `mem`.
+- **LOAF KICKER and LOAF BREAKER BREAK** (18 Dec 2026, FLEXOR: "le but va être de me créer un workflow de live ... de
+  pouvoir d'un côté profiter de toutes les touches noires et blanches et pareil de l'autre côté ... ce qui sert uniquement
+  au break devra être enlevé dans la partie kick"; "LOAF BREAKER sera l'expérience complète ... la seule ... disponible
+  publiquement"; "pousser le moteur de kick ... le transformer ... LOAF KICKER servira à ça"): FLEXOR's two personal
+  editions, one FM-1 a mixer channel, both extensions of the CUSTOM (LB_CUSTOM 1 too: what it leaves out stays out),
+  never on loaf, the site or the VST. app/lb_custom.h `LB_KICKER` / `LB_BREAK` (0 on dev), `LB_NOBRK` / `LB_NOKICK`;
+  the CUSTOM's cuts by kind `LB_CUT_DRUMS` / `LB_CUT_WT` / `LB_CUT_MOTION` (CUSTOM && !KICKER: KICKER keeps the
+  drums, the WT tables and MOTION). tools/custom_commit.py KICKER SPLASH SFX (no break built in: build.sh then makes no
+  bank_data.h, the synthesised break the clock, never heard) and BREAK SPLASH SFX VINYL (CUSTOM.txt's breaks, the
+  BLACK's); branches perso/kicker, perso/break (force-pushed, the draft "LOAF BREAKER PERSO kicker / break", the splash
+  "A.B.C KICKER / BREAK", the atelier's cards from custom-build-kicker / -break; loaf.yml SHOW, CB), their CI
+  tests/scenarios/kicker.txt / break.txt and LC_SC=kicker / break tools/layout_check.sh. Rebuilt with each TEST when
+  it adds something to them (FLEXOR). LOAF KICKER v1: the break muted after brk_render (app_render), HOME is KICKS
+  (and DISPLAY; pb_note forces ui.hkick), opens there, its white keys the kicks wherever they'd be the slices
+  (main.c kick_keys_page; the KICK menu and drums stopped hear the drums first), KICK KEYS never OFF, ALGORITHM the
+  kick memory (break_turn), the header the kick (hdr_brk_name), the strip the mix's scope as HOME's CDJ view
+  (screen.c draw_wave, scope_on always), a new pattern four to the floor (pat_defaults), no STEP, BUILD BRK, BRK CHAIN,
+  BRK MIX, CROSS, SEQ's break row, BP in the header; the black keys (app.c BK_LAY / FLX_SEL / FLX_RL under LB_NOBRK)
+  KIL X2 X4 TRI DRV DST SDR XSB PEQ NTE ARP (BOOM), SEL HRM SCR SCK D+ WRK DEN PNC GRT CLK SUB MOT, REC KCK SNR HAT CLP
+  KDR KSN KHH KCP; BK_GRID without the break's row. Image 390,000 B (~190 KB for the kick to grow). LOAF BREAKER BREAK
+  v1: kick_render skipped (its lane, ka, still what DUCK, BREAK MIX's ON KICK / ON 5+13 / KICK PLAYS follow: a silent
+  "ghost" kick), EDIT the break's page, no KICKS, KICK KEYS, CROSS (main.c ed_out filters pb_list, pb_tabs,
+  home_next; pb_has: a page left empty, no 1/2 mark, no flip); black keys R8 R16 R32 DUB ARP REV FRZ HLF ARP CHS KBR,
+  SEL GAT FLT RND VNL SPL SHR BSQ BTM BMX, REC KCK KIL X2 X4 TRI (the ghost lane); BK_GRID without SCULPT and the kick's
+  sound switches. Image 568,088 B. No WHAT'S NEW in either (news_up). Next (FLEXOR): the ghost kick's options, the
+  kick engine pushed further in KICKER, the two talking over USB (his report).
+- KICK KEYS **CHAIN** (18 Dec 2026, FLEXOR: "une fonction qui permette ... de chain les patterns ... si j'appuie sur
+  1, 3, 5, 7 ... ces patterns à la suite ... que 4 en même temps"): HOME › KICKS K2's fifth (KK_ORD OFF REPLACE ADD
+  KEYS ONLY CHAIN; kx2.kkb_rsv[0] bit 2, tag mask 0xF8: an older firmware reads REPLACE), public and editions: keys
+  1-15 pressed join app.c `kk_chn` (KK_CN 4, RAM; again: out), playing a bar each in turn from the first's next 16th,
+  round, replacing the pattern's kicks on every page: the render's `kick_rch` / `kick_rcn` / `kick_rcg` (restart) /
+  `kick_rci` (the one playing), each step's rhythm from it (its 1/8T through kick_rtri from the main loop); draw_kkeys
+  frames the chain's tiles with their place 1-4, the one playing lit blinking, its key blinking. Probe kkchain (keys x
+  10 + the one playing); scenario kickkeys (kickkeys_chain.png).
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its

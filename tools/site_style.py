@@ -258,6 +258,18 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <p>Une fois installée, <strong>ses breaks en mémoire</strong> :
       <a href="../breaks/#custom-orange">la page BREAKS en mode CUSTOM ORANGE</a>, connecte la FM-1 orange et appuie sur Send.</p>
   </div>
+  <div class="atcustom atc-kicker">
+    <p><strong><span class="atdot" style="background:#ff4848"></span>LOAF KICKER</strong> (ta machine à kick, sur sa
+      voie de la table) : <span id="atcinfo-kicker">recherche…</span></p>
+    <p><button type="button" id="atcload-kicker" disabled>Charger pour installer</button>
+      <button type="button" id="atcdown-kicker" disabled>Télécharger le .fwsc</button></p>
+  </div>
+  <div class="atcustom atc-break">
+    <p><strong><span class="atdot" style="background:#ffb438"></span>LOAF BREAKER BREAK</strong> (ta machine à
+      breaks, les breaks de la CUSTOM BLACK) : <span id="atcinfo-break">recherche…</span></p>
+    <p><button type="button" id="atcload-break" disabled>Charger pour installer</button>
+      <button type="button" id="atcdown-break" disabled>Télécharger le .fwsc</button></p>
+  </div>
   <div id="atdrop" class="atdrop">
     <p><strong>Glisse ici un .fwsc</strong> (ou le .zip d'une build GitHub)</p>
     <p><label for="atfile" class="sr">Fichier du firmware</label><input type="file" id="atfile" accept=".fwsc,.zip"></p>
@@ -272,6 +284,8 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <li><strong>Tes CUSTOM</strong> : les deux cadres ci-dessus (les dernières builds de <code>perso/custom-black</code> et
       <code>perso/custom-orange</code>), ou <a data-at="/releases" target="_blank" rel="noopener">Releases</a>, les
       brouillons « LOAF BREAKER PERSO custom-black » et « custom-orange » (connecté à GitHub).</li>
+    <li><strong>LOAF KICKER et LOAF BREAKER BREAK</strong> : leurs cadres ci-dessus (<code>perso/kicker</code>,
+      <code>perso/break</code>), ou les brouillons « LOAF BREAKER PERSO kicker » et « break ».</li>
     <li><strong>Une ancienne version</strong> : <a data-at="/releases" target="_blank" rel="noopener">Releases</a>,
       loaf-breaker-A.B.C.fwsc.</li>
   </ul>"""

@@ -6,7 +6,7 @@
 #include "brk_math.h"
 #include "adpcm.h"
 #include "../lb_custom.h"
-#if LB_CUSTOM                            /* (FLEXOR's CUSTOM: no drums; .ram_text is kept whole, so not there) */
+#if LB_CUT_DRUMS                            /* (FLEXOR's CUSTOM: no drums; .ram_text is kept whole, so not there) */
 #define PERC_RAM
 #else
 #define PERC_RAM BRK_RAM

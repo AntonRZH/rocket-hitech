@@ -37,7 +37,7 @@ static uint32_t rm_t, rm_click_t;
 static uint32_t rec_mod(void) { return rec_bk() && (rm_hold || rm_lock); }
 static const uint8_t OP_ORD[9] = {0u, 1u, 2u, 7u, 8u, 3u, 4u, 5u, 6u};   /* (ARP's tabs in order: REC BLK and REC ASN
                                           * after SEL BLK, shown in REC MODE BLACK KEYS only) */
-#if LB_CUSTOM                            /* (CUSTOM: no MOTION, nor M SET: their tabs 5 and 6, the last two) */
+#if LB_CUT_MOTION                            /* (CUSTOM: no MOTION, nor M SET: their tabs 5 and 6, the last two) */
 #define OP_N(r) ((r) ? 7u : 5u)
 #else
 #define OP_N(r) ((r) ? 9u : 7u)
@@ -377,12 +377,13 @@ static void knob_turn(int k, int32_t d)
             selk_turn(SK_GATE, 0, d);
         else if (k == EN_K2 && ui.hkick) {   /* (18 Dec 2026, a TEST: KICKS, the keys' kicks on or off) */
             int32_t p = 0;
-            while (p < 3 && KK_ORD[p] != kk_mode)   /* (FLEXOR: OFF, REPLACE, ADD, KEYS ONLY) */
+            while (p < 4 && KK_ORD[p] != kk_mode)   /* (FLEXOR: OFF, REPLACE, ADD, KEYS ONLY, CHAIN) */
                 p++;
-            kx2.kkb_rsv[0] = (uint8_t)(KKM_TAG | KK_ORD[clamp(p + (d > 0 ? 1 : -1), 0, 3)]);
+            kx2.kkb_rsv[0] = (uint8_t)(KKM_TAG | KK_ORD[clamp(p + (d > 0 ? 1 : -1), LB_NOBRK ? 1 : 0, 4)]);
             set_dirty = 1u;
             app_say("KICK KEYS", kk_mode == 1u ? "REPLACE WHILE HELD" : kk_mode == 2u ? "KEYS ONLY, NO SEQ" :
-                    kk_mode == 3u ? "ADDED TO THE SEQ" : "OFF: THE SLICES");
+                    kk_mode == 3u ? "ADDED TO THE SEQ" : kk_mode == 4u ? "CHAIN: UP TO 4 KEYS, A BAR EACH" :
+                    "OFF: THE SLICES");
             ui.redraw |= RG_BLOCKS | RG_FOOT;
         } else if (k == EN_K2)           /* the break's DJ filter (LOAF BREAKER: a low-pass alone) */
             brk_flt_turn(d);             /* (LOAF BREAKER: a low-pass alone, pads.c) */
@@ -419,7 +420,7 @@ static void knob_turn(int k, int32_t d)
 /* EDIT: the drum ui.einst's sound (the kick's page, or the snare's or the hat's) */
 static void edit_open(void)
 {
-    if (LB_CUSTOM)                       /* (the CUSTOM: no drums, the kick alone) */
+    if (LB_CUT_DRUMS)                       /* (the CUSTOM: no drums, the kick alone) */
         ui.einst = 0u;
     ui.page = ui.einst ? PG_PERC : PG_KICK;
     ui.redraw |= RG_FOOT | RG_BLOCKS;
@@ -438,6 +439,11 @@ static void break_ask(uint32_t i);
  * half latched any more, so ALGORITHM always A) */
 static void break_turn(int32_t d)
 {
+#if LB_NOBRK                             /* (LOAF KICKER: ALGORITHM the kick memory, where it was the break) */
+    kick_mem_turn(d);
+    ui.redraw |= RG_HEAD;
+    return;
+#endif
     if (playing_now()) {                 /* (9 Dec 2026: browsed, the names alone; asked when ALGORITHM rests, break_poll) */
         brk_pick = (int16_t)bord_step(brk_pick >= 0 ? (uint32_t)brk_pick : set.brk, d);
         brk_pick_t = plat_ms();
@@ -843,7 +849,16 @@ static int drum_hear_key(uint32_t i)    /* (white key i plays a drum to hear it:
  * rhythm (app.c KR_MASK; from the next 16th, as a roll; several held: the last pressed, then the highest), REPLACE the
  * pattern's kicks while held, KEYS ONLY the pattern's kicks out on this tab, ADD on top of them; key 16 one kick at
  * once (stopped, every key one kick). OFF: the keys the slices, as PERFORM. The black keys as everywhere */
+#if LB_NOBRK                             /* (LOAF KICKER: wherever the keys would play slices, they play the kicks; the
+                                          * KICK menu and the drums' pages stopped hear the drums first, as ever) */
+static int kick_keys_page(void)
+{
+    return (ui.page == PG_HOME && ui.hkick) ||
+           (slices_page() && !((ui.page == PG_KICK || KEQ_PG || IS_KFX() || IS_PERC) && !playing_now()));
+}
+#else
 static int kick_keys_page(void) { return ui.page == PG_HOME && ui.hkick && kk_mode; }
+#endif
 static uint32_t kk_ref;                  /* (HOME › KICKS: the white keys lit as marks, bit i key i + 1; probe kkref) */
 static int8_t kk_act = -1;               /* (and the one lit as playing, 0..15, -1 none; probe kkact) */
 static uint32_t kk_off;                  /* (REPLACE: the keys between the marks, no glow either: FLEXOR "un effet 1-2") */
@@ -943,6 +958,27 @@ static void kick_keys_poll(uint32_t keys)   /* (each frame, after the white keys
                     kr_key = (int8_t)i;
     }
     kkb_fix();                           /* (18 Dec 2026: the banks, BASE + 4) */
+    if (kk_mode == 4u) {                 /* (18 Dec 2026, CHAIN: its keys a bar each, on every page; the keys held
+                                          * nothing more) */
+        static uint8_t was, wn;
+        uint32_t n = pl ? kk_cn : 0u;
+        kr_key = -1;
+        kr_lat = -1;
+        for (i = 0; i < kk_cn; i++)
+            kick_rch[i] = (uint16_t)kr_mask((uint32_t)kk_chn[i]);
+        if (n && (!was || !wn))          /* (PLAY, or a first key: from its first) */
+            kick_rcg++;
+        was = (uint8_t)pl;
+        wn = (uint8_t)n;
+        kick_rcn = (uint8_t)n;
+        r = n ? kk_chn[kick_rci % n] : -1;
+        kick_rhy = 0u;
+        kick_rtri = (uint8_t)(r >= 0 && kr_tri((uint32_t)r));
+        kick_rmode = 0u;                 /* (in place of the pattern's kicks) */
+        return;
+    }
+    kick_rcn = 0u;
+    kk_cn = 0u;                          /* (K2 off CHAIN: the chain gone) */
     r = kr_key >= 0 ? kr_key : kr_lat;
     kick_rhy = (uint16_t)(r < 0 ? 0u : kr_mask((uint32_t)r));
     kick_rtri = (uint8_t)(r >= 0 && kr_tri((uint32_t)r));
@@ -1093,7 +1129,8 @@ static uint8_t news_drawn;
 static uint32_t pb_paged(void);
 static uint32_t news_up(void)
 {
-    return set2.news < NEWS_V && pb_paged() && set.tut != 0xFDu && !ui.intro && !ui.lobo_t && !ctl_on;
+    return !LB_NOBRK && !LB_NOKICK && set2.news < NEWS_V && pb_paged() && set.tut != 0xFDu && !ui.intro && !ui.lobo_t &&
+           !ctl_on;                      /* (the editions: their own pages, not the public's news) */
 }
 static void news_done(void)
 {
@@ -1201,12 +1238,14 @@ static void home_go(uint32_t p)
     ui.sppg = (uint8_t)(p == 3u);
     ui.chpg = (uint8_t)(p == 7u ? 3u : p >= 4u && p <= 6u ? p - 4u : 0u);   /* (8, KICKS: PG_HOME) */
 }
+enum { PB_NONE, PB_HOME, PB_SEQ, PB_ENV, PB_LFO, PB_GLO, PB_ARP, PB_N };
+static int ed_out(uint32_t dm, uint32_t t);
 static uint32_t home_next(uint32_t p, int32_t d)
 {
     uint32_t k;
     for (k = 0; k < HOME_N; k++) {
         p = (p + (d > 0 ? 1u : HOME_N - 1u)) % HOME_N;
-        if (!(NOVICE && p >= 2u && p <= 6u) && !(tut_on() && ((p >= 2u && p <= 6u) || p == 8u)))   /* (18 Dec 2026,
+        if (!(NOVICE && p >= 2u && p <= 6u) && !(tut_on() && ((p >= 2u && p <= 6u) || p == 8u)) && !ed_out(PB_HOME, p))   /* (18 Dec 2026,
                                           * FLEXOR: "le truc pour les kicks ... dans le mode débutant": KICKS too) */   /* (the TUTORIAL: PERFORM,
                                           * GENERATOR, BRK SEQ) */   /* (5 Dec 2026, FLEXOR: BEGINNER PERFORM,
                                           * GENERATOR, BRK SEQ as presets; SPLIT, CHAOS, CHAOS+, SHRED: EXPERT) */
@@ -1230,7 +1269,6 @@ static uint32_t home_next(uint32_t p, int32_t d)
  * M SET. FX and EDIT as before (FX again HOME). BEGINNER, the TUTORIAL, the VST one page as before; the host simulator
  * too (home_flat: its scenarios; home_pages 1 the FM-1's way), its tabs drawn by page all the same. */
 static const char *dom_name(void);
-enum { PB_NONE, PB_HOME, PB_SEQ, PB_ENV, PB_LFO, PB_GLO, PB_ARP, PB_N };
 static uint8_t pb_last[PB_N][2] = {{0u, 0u}, {0u, 3u}, {0u, 10u}, {2u, 0u}, {0u, 4u}, {0u, GLO_HSET}, {0u, 3u}};
 static uint32_t pb_split(void) { return !HM_BIG && !NOVICE && !tut_on(); }   /* (the tabs drawn by page) */
 static uint32_t pb_paged(void) { return pb_split() && !home_flat; }   /* (a button again: its other page) */
@@ -1274,6 +1312,20 @@ static uint32_t pb_side(uint32_t dm, uint32_t t)   /* (0 the first page, 1 the s
     }
     return 0u;
 }
+static int ed_out(uint32_t dm, uint32_t t)   /* (18 Dec 2026: a tab the edition leaves out) */
+{
+#if LB_NOBRK                             /* (LOAF KICKER: HOME the KICKS and DISPLAY; no STEP, BUILD BRK, BRK CHAIN, BRK
+                                          * MIX, CROSS) */
+    return (dm == PB_HOME && t != 8u && t != 9u) || (dm == PB_SEQ && t == 3u) || (dm == PB_ENV && (t == 6u || t == 9u)) ||
+           (dm == PB_LFO && t >= 5u);
+#elif LB_NOKICK                          /* (LOAF BREAKER BREAK: no KICKS, KICK KEYS, CROSS) */
+    return (dm == PB_HOME && t == 8u) || (dm == PB_SEQ && t == 10u) || (dm == PB_LFO && t == 6u);
+#else
+    (void)dm;
+    (void)t;
+    return 0;
+#endif
+}
 static uint32_t pb_list(uint32_t dm, uint8_t *o)   /* (the domain's tabs in order, both pages) */
 {
     uint32_t n = 0u, i;
@@ -1307,6 +1359,15 @@ static uint32_t pb_list(uint32_t dm, uint8_t *o)   /* (the domain's tabs in orde
             o[n++] = (uint8_t)op_at(i);
         break;
     }
+#if LB_NOBRK || LB_NOKICK
+    {
+        uint32_t m = 0u;
+        for (i = 0; i < n; i++)
+            if (!ed_out(dm, o[i]))
+                o[m++] = o[i];
+        n = m;
+    }
+#endif
     return n;
 }
 static void pb_go(uint32_t dm, uint32_t t)
@@ -1324,6 +1385,12 @@ static void pb_go(uint32_t dm, uint32_t t)
 }
 static void pb_note(void)                /* (each frame: the tab shown, its page's place to come back to) */
 {
+#if LB_NOBRK                             /* (LOAF KICKER: HOME is KICKS, however it was reached) */
+    if (ui.page == PG_HOME && !ui.hkick) {
+        ui.hkick = 1u;
+        ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT | RG_WAVE;
+    }
+#endif
     uint32_t dm = pb_dom(), t;
     if (dm >= PB_HOME && pb_split()) {
         t = pb_tab(dm);
@@ -1355,11 +1422,22 @@ static void pb_turn(int32_t d)           /* SELECT: the page's own tabs, round *
     }
     pb_go(dm, o[i % n]);
 }
+static uint32_t pb_has(uint32_t dm, uint32_t s)   /* (a tab on page s: an edition may leave one page empty) */
+{
+    uint8_t o[16];
+    uint32_t n = pb_list(dm, o), i;
+    for (i = 0; i < n; i++)
+        if (pb_side(dm, o[i]) == s)
+            return 1u;
+    return 0u;
+}
 static void pb_flip(void)                /* a page's button again: its other page, on the tab it was left on */
 {
     uint32_t dm = pb_dom(), s;
     pb_note();
     s = pb_side(dm, pb_tab(dm)) ^ 1u;
+    if ((LB_NOBRK || LB_NOKICK) && !pb_has(dm, s))   /* (an edition's page left empty: none to flip to) */
+        return;
     pb_go(dm, pb_first(dm, s, pb_last[dm][s]));
     app_say(dom_name(), s ? "PAGE 2/2" : "PAGE 1/2");
 }
@@ -1499,13 +1577,13 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     if (k >= EN_K1 && k <= EN_K4 && btn & 1u << B_SEL && !bk_knobs_held()) {   /* LOAF BREAKER: SEL + K1 DUCK, K2 TERROR 2, K3 COMP
                                       * (was LIMIT), K4 TERROR, on any page: its amount (its settings: ENV's KNOB) */
         selk_turn(selk_fn((uint32_t)(k - EN_K1)), 0, d);
-        if (!LB_CUSTOM)
+        if (!LB_CUT_MOTION)
             mo_rec((uint32_t)(k - EN_K1));   /* (0.9.85: MOTION's REC on, playing: written into the pattern's motion) */
         ui.redraw |= RG_FOOT;        /* (the foot shows them: SEL held or locked) */
         return;
     }
     if (k == EN_SELECT && !NOVICE && (ui.page == PG_KICK || KEQ_PG || IS_KFX())) {
-        if (!LB_CUSTOM && ((d > 0 && ui.ksect % KSECTS == KSECTS - 1u) || (d < 0 && ui.ksect % KSECTS == 0u))) {
+        if (!LB_CUT_DRUMS && ((d > 0 && ui.ksect % KSECTS == KSECTS - 1u) || (d < 0 && ui.ksect % KSECTS == 0u))) {
             ui.einst = d > 0 ? DR_SNARE : DR_CLAP;   /* (29 Nov 2026, FLEXOR: "quand je vais tout à droite et que je
                                       * passe du dernier un cran vers la droite, ça aille en fait sur le snare ... ensuite
                                       * le hi-hat et le clap de la même façon": past the KICK's last tab, the SNARE's
@@ -1664,7 +1742,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
                                       * the break there) */
         else if (ui.page == PG_OVL && ui.opage == 6u)
             ;                        /* (0.9.86: M SET, nothing) */
-        else if (!LB_CUSTOM && ui.page == PG_OVL && ui.opage == 5u)
+        else if (!LB_CUT_MOTION && ui.page == PG_OVL && ui.opage == 5u)
             mo_turn(2, d);
         else if (ui.page == PG_OVL && ui.opage == 4u)
             hk_fam_turn(d);          /* (0.9.86: HOME K4, ALGORITHM a family on) */
@@ -2042,6 +2120,22 @@ static void input(void)
                             "ONE SHOT ON THE BEAT");
                     ui.aud_t = now;
                     ui.aud_d = 0u;
+                    ui.redraw |= RG_BLOCKS;
+                } else if (kk_mode == 4u && i < 15u) {   /* (18 Dec 2026, CHAIN: the key joins the chain, or leaves it) */
+                    uint32_t j, f = KK_CN;
+                    for (j = 0; j < kk_cn; j++)
+                        if (kk_chn[j] == (int8_t)i)
+                            f = j;
+                    if (f < KK_CN) {
+                        for (j = f; j + 1u < kk_cn; j++)
+                            kk_chn[j] = kk_chn[j + 1u];
+                        kk_cn--;
+                        app_say("CHAIN", kk_cn ? "KEY OUT" : "EMPTY");
+                    } else if (kk_cn < KK_CN) {
+                        kk_chn[kk_cn++] = (int8_t)i;
+                        app_say(kk_cn == 1u ? "CHAIN FROM" : "CHAIN THEN", kr_name_s(i));
+                    } else
+                        app_say("CHAIN", "FULL: 4 KEYS");
                     ui.redraw |= RG_BLOCKS;
                 } else if (i == 15u || !playing_now()) {
                     midi_drum(DR_KICK);
@@ -2676,13 +2770,18 @@ static void input(void)
                                           * ...). SEL + EDIT: the next source: KICK, DRUMS, BREAK (0.201; the MELODY
                                           * out in 0.209) */
         int kickp = ui.page == PG_KICK || KEQ_PG || IS_KFX();
-        if (btn & 1u << B_SEL) {
+        if (LB_NOKICK)                   /* (LOAF BREAKER BREAK: no kick to edit: EDIT the break's page) */
+            global_part(GP_BREAK);
+        else if (btn & 1u << B_SEL) {
             ui.pbig = (uint8_t)!ui.kclassic;   /* (the drums in the view the kick has) */
-            if (kickp && LB_CUSTOM)     /* (the CUSTOM: KICK, BREAK) */
+            if (kickp && LB_CUT_DRUMS)     /* (the CUSTOM: KICK, BREAK) */
                 global_part(GP_BREAK);
             else if (kickp) {
                 ui.einst = DR_SNARE;
                 edit_open();
+            } else if (IS_PERC && LB_NOBRK) {   /* (LOAF KICKER: KICK, DRUMS round, no break) */
+                ui.einst = 0u;
+                kick_open();
             } else if (IS_PERC)
                 global_part(GP_BREAK);
             else if (ui.page == PG_GLOBAL && ui.gpage == GP_BREAK) {
@@ -2741,7 +2840,7 @@ static void input(void)
         if (ui.edit_hold == 1u && !NOVICE && ui.einst >= DR_CLAP && IS_PERC)
             kick_open();                 /* (LOAF BREAKER, 0.266, FLEXOR: EXPERT, EDIT goes round the sounds, KICK SNARE
                                           * HAT CLAP; SELECT the KICK's sections. After the CLAP, the KICK) */
-        else if (!LB_CUSTOM && ui.edit_hold == 1u && (IS_PERC || !NOVICE)) {   /* (a drum: the next one; EXPERT's
+        else if (!LB_CUT_DRUMS && ui.edit_hold == 1u && (IS_PERC || !NOVICE)) {   /* (a drum: the next one; EXPERT's
                                           * KICK: the SNARE; BEGINNER, SNARE HAT CLAP round, FLEXOR 0.227) */
             ui.einst = (uint8_t)(NOT_PERC ? DR_SNARE : ui.einst >= DR_CLAP ? DR_SNARE : ui.einst + 1u);
             ui.pbig = (uint8_t)!ui.kclassic;   /* (in the view the kick has) */
@@ -3131,6 +3230,11 @@ static void leds(void)
                                           * key playing (held or latched) lit in KEYS ONLY and ADD, blinking in REPLACE
                                           * (lit, it would be one more mark) */
         int32_t a = kr_key >= 0 ? kr_key : kr_lat;
+        if (kk_mode == 4u) {             /* (CHAIN: its keys lit, the one playing blinking) */
+            for (i = 0; i < kk_cn; i++)
+                k |= 1u << WK[kk_chn[i]];
+            a = kick_rcn ? kk_chn[kick_rci % kick_rcn] : -1;
+        }
         if (kk_mode == 1u)
             for (i = 0; i < 16u; i += 2u)
                 kk_ref |= 1u << i;
@@ -3144,7 +3248,7 @@ static void leds(void)
             uint32_t bit = 1u << WK[a];
             kk_act = (int8_t)a;
             k &= ~bit, kk_off &= ~bit;
-            if (kk_mode != 1u || (plat_ms() / 125u & 1u))
+            if ((kk_mode != 1u && kk_mode != 4u) || (plat_ms() / 125u & 1u))
                 k |= bit;
             else
                 kk_off |= bit;
@@ -3327,7 +3431,7 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
         } else if (i == 2)               /* GLOUPI BREAKS: the kick's filter (SEQ's K2 the same) */
             kick_flt_text(t);
         else if (i == 1 && ui.hkick)     /* (18 Dec 2026: KICKS's K2) */
-            text_cat(t, KK_NAME[kk_mode & 3u]);
+            text_cat(t, KK_NAME[kk_mode % 5u]);
         else if (i == 1)                 /* the break's DJ filter (LOAF BREAKER: a low-pass) */
             brk_flt_text(t);
         else                             /* GLOUPI BREAKS: the kick's SUB decay; 0.9.86 ARP › HOME K4's function */
@@ -3483,8 +3587,21 @@ static void pb_tabs(int32_t x, uint32_t dm, const uint8_t *code, const char *con
         return;
     }
     s = pb_side(dm, code[on]);
+#if LB_NOBRK || LB_NOKICK
+    if (!pb_has(dm, s ^ 1u)) {           /* (an edition: one page, no mark) */
+        for (i = 0; i < n; i++)
+            if (!ed_out(dm, code[i])) {
+                if ((int32_t)i == on)
+                    o = (int32_t)m;
+                a[m] = nm[i];
+                b[m++] = lg ? lg[i] : 0;
+            }
+        tabs_row(x, a, lg ? b : 0, m, o);
+        return;
+    }
+#endif
     for (i = 0; i < n; i++)
-        if (pb_side(dm, code[i]) == s) {
+        if (pb_side(dm, code[i]) == s && !ed_out(dm, code[i])) {
             if ((int32_t)i == on)
                 o = (int32_t)m;
             a[m] = nm[i];
@@ -3647,7 +3764,7 @@ static void draw_tabs(void)
             text_cat(pn, ">");
         text_cat(ps, pn + 1);
         pl_name(set2.pl_cur % PL_WHEEL, bp);
-        if (!NOVICE) {               /* (BEGINNER: no BRK SEQ, the pattern alone) */
+        if (!NOVICE && !LB_NOBRK) {  /* (BEGINNER: no BRK SEQ, the pattern alone; LOAF KICKER none) */
             text_cat(pn, "+");
             text_cat(pn, bp);
             text_cat(ps, set2.pl_cur % PL_WHEEL < PL_PATS ? "+" : "+PRE");   /* (no room: a preset's name left out) */
@@ -3664,27 +3781,35 @@ static void draw_tabs(void)
             nm[4] = lg[4] = "STEP";
             nm[5] = "GRV";
             lg[5] = "GROOVE";
+            uint32_t nt = 6u;
+            int32_t on = (int32_t)pat_tab_pos() + 1;
+#if LB_NOBRK                             /* (LOAF KICKER: no STEP, the break's step entry) */
+            nm[4] = nm[5];
+            lg[4] = lg[5];
+            nt = 5u;
+            on = on == 5 ? 4 : on;
+#endif
             {                            /* (all in full when they fit; else the pattern's in full, the rest short) */
                 int32_t w = 0;
-                for (i = 0; i < 6u; i++)
+                for (i = 0; i < nt; i++)
                     w += text_w(&FONT_T, i ? lg[i] : pn);
                 if (TABS_R - x - 7 - w < 32) {
                     w = text_w(&FONT_T, pn) - text_w(&FONT_T, ps);
-                    for (i = 0; i < 6u; i++)
+                    for (i = 0; i < nt; i++)
                         w += text_w(&FONT_T, nm[i]);
                     if (TABS_R - x - 7 - w >= 16)
                         nm[0] = pn;
                 }
             }
-            if (pb_split())
+            if (pb_split() && !LB_NOKICK)   /* (LOAF BREAKER BREAK: no KICK KEYS page, no mark) */
                 tabs_r = PB_MX - 3;
             if (ui.seqv == SV_KK) {      /* (18 Dec 2026: page 2, KICK KEYS) */
                 static const char *const KK1[1] = {"KICK KEYS"};
                 tabs_row(x, KK1, KK1, 1u, 0);
             } else
-                tabs_row(x, nm, lg, 6u, (int32_t)pat_tab_pos() + 1);   /* (P1+BP1 BAR LANE FULL STEP GROOVE; BEGINNER
+                tabs_row(x, nm, lg, nt, on);   /* (P1+BP1 BAR LANE FULL STEP GROOVE; BEGINNER
                                           * P1 alone first) */
-            if (pb_split()) {
+            if (pb_split() && !LB_NOKICK) {
                 tabs_r = 238;
                 pb_mark(ui.seqv == SV_KK);
             }
@@ -4077,7 +4202,7 @@ static void draw_foot(const brk_status_t *st)
     if (ed && !ui.sel_foot && ui.shown < 0 && foot_pad() < 0 && !ui.x2_focus && !ui.kil_focus) {
         if (ui.page == PG_KICK)          /* (the part's knobs: its cards, as large as they were) */
             kick_cards();
-        else if (!LB_CUSTOM)
+        else if (!LB_CUT_DRUMS)
             perc_cards();
         return;
     }
@@ -4734,7 +4859,16 @@ void app_frame(void)
         ui.last_keys = ui.keys;
         ui.redraw |= RG_BLOCKS;
     }
-    scope_on = (uint8_t)(ui.page == PG_HOME || ui.page == PG_GEN || ui.page == PG_KICK ||
+#if LB_NOBRK                             /* (LOAF KICKER: the strip is the scope, every page; drawn as it moves) */
+    {
+        static uint32_t sw;
+        if (scope_w != sw) {
+            sw = scope_w;
+            ui.redraw |= RG_WAVE;
+        }
+    }
+#endif
+    scope_on = (uint8_t)(LB_NOBRK || ui.page == PG_HOME || ui.page == PG_GEN || ui.page == PG_KICK ||
                          (ed_live_t && plat_ms() - ed_live_t < 1500u));   /* (0.9.43: the editor's LIVE view) */   /* (LOAF BREAKER: the
                                           * scrolling wave's work in the render, only where it shows) */
     if (pl_next < PL_WHEEL || bch_run >= 0) {   /* (POLY: a pattern asked, in at the bar's end; a BRK CHAIN's bars) */
@@ -4855,10 +4989,10 @@ void app_frame(void)
         if (RST_ON)
             ui.redraw |= RG_BLOCKS | RG_FOOT;
     }
-    if (!LB_CUSTOM)
+    if (!LB_CUT_MOTION)
         mo_frame(&st);                   /* (0.9.85: the pattern's MOTION, a step at a time) */
     kv_poll();                           /* (0.9.83: the kick's and the drums' pictures, a slice further a frame) */
-    if (!LB_CUSTOM)
+    if (!LB_CUT_DRUMS)
         pw_poll();
     if (ui.page == PG_KICK && !ui.kclassic && kscope_hit && now - ui.kscope_drawn >= 200u && st.playing) {
         ui.kscope_drawn = now;           /* (TEST: the KICK menu's live kick, redrawn as it sounds) */
@@ -6328,7 +6462,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         lcd_sync();
         ui.redraw |= RG_ALL;
         len = unpack7(p + 4, n - 4u > 700u ? 700u : n - 4u, u);
-        return LB_CUSTOM ? 0 : kit_sysex(cmd, u, len);   /* (the CUSTOM: no drums, no kit) */
+        return LB_CUT_DRUMS ? 0 : kit_sysex(cmd, u, len);   /* (the CUSTOM: no drums, no kit) */
     }
     if (z >= CU_NZ)
         return 0;
@@ -6907,8 +7041,8 @@ int app_expect(const char *what, int *got)
                                     "lane_hat", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
                                     "ovl_on", "ovl_last", "ovl_latch", "roll_pitch_x10", "demo", "fx_page",
                                     "mb_solo", "mb_thr_low", "mb_slot2_thr_low", "trk_on", "trk_pos", "fx_p1", "kfx_fa", "kfx", "knotes", "comp", "knfn", "half_on", "intensity", "kpage", "t_type", "t_screech", "drop_style", "selk1", "selk3_fn", "khits", "trk_cur", "trk_it", "fx_type", "mb_kick", "mb_pre", "fill", "kbass1", "accel", "trk_from", "arp_fx", "arp_amt", "arp_more", "arp_thru", "ovl_rate", "kpreset", "aud_d", "kslot", "dirty", "brk_lvl", "kick_vol", "sfx_on", "sel_lock", "kick_dj", "csub", "kmorph", "kmorph_to", "ktune", "pbig", "playing", "kbar1", "kbar2", "kbar3", "selk1_fn", "selk4_fn", "kdrop", "ter_off", "terror", "mpage", "pgrp", "grp_dirty", "piano", "pcur", "hvn1", "hvn2", "hvn3", "minst", "mel_vol", "einst", "kpre", "kl_mode", "kl_note", "kl_src", "kl_end", "ab", "kview", "ksect", "wstyle", "kfocus", "rst_cool", "tut", "ezoom", "kv_ms", "beat", "lane_mask", "swing", "drop_bars", "ppre", "pfx", "pdirt", "proom", "lane_steps", "fx_scene", "keasy", "subdrv", "seq_brk", "brkview", "bk_pre", "bk_fn", "bk_key", "frz_len", "opage", "auto_save", "bhalf", "wiped", "skin", "bstut", "bgapm", "pads", "padlat", "fthru", "key", "key_n", "klen0", "rdiv0", "n_user", "n_breaks", "brk_dj", "rthru", "drv_off", "sub_off", "tok", "gate", "arp_bits", "bk_arpfx", "kit", "psmp", "kx2on", "selk", "swcat", "swval", "swfx", "building", "wslayer", "klen15", "kdec15", "broll", "stut", "fxwet", "tempo10", "kitsel", "kit0kick", "vthru", "dafter",
-                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos", "kkoff", "k16", "k16dn", "pbs", "news", "kksel", "kkedit", "kkm", "kktri", "kkmode"};
-    int v[398];
+                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos", "kkoff", "k16", "k16dn", "pbs", "news", "kksel", "kkedit", "kkm", "kktri", "kkmode", "kkchain"};
+    int v[399];
     uint32_t i;
     v[0] = ui.page;
     v[1] = ui.gpage;
@@ -7398,6 +7532,8 @@ int app_expect(const char *what, int *got)
     v[395] = (int)kr_mask(ui.kk_edit % 15u);   /* (its steps, a bit a 16th; key 16: key 1's) */
     v[396] = (int)kr_tri(ui.kk_edit % 15u);
     v[397] = (int)kk_mode;
+    v[398] = (int)kk_cn * 10 + (kick_rcn ? (int)(kick_rci % kick_rcn) + 1 : 0);   /* (CHAIN: keys x 10 + the one
+                                          * playing, 1..4; 0 none) */
     v[341] = (int)xb_skips;              /* (the first kicks after KIL CROSS left whole) */
     v[340] = (int)dspare();              /* (D SPARE: 0 OFF, 1 SNARE, 2 HAT, 3 SN+HAT, 4 RAISED) */
     v[329] = set2.bc[2];                 /* (5 Dec 2026: SHRED's EVERY, 7 OFF) */

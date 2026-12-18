@@ -253,3 +253,50 @@ key w2 up
 expect khits 15   # (ADD under KIL: the key's 1/16 whole, the pattern's steps among them)
 key b10 up
 tap PLAY
+# (18 Dec 2026, FLEXOR: "chain les patterns ... si j'appuie sur 1, 3, 5, 7 ... à la suite ... que 4 en même temps"):
+# K2 CHAIN, keys 1-15 pressed join the chain (a key again leaves it, 4 at most), playing a bar each in turn, round
+turn K2 1 10
+wait 100
+turn K2 1 10
+wait 100
+expect kkmode 4
+expect_msg CHAIN
+key w4 down
+wait 30
+key w4 up
+key w0 down
+wait 30
+key w0 up
+expect kkchain 20   # (two keys, stopped: none playing)
+key w2 down
+wait 30
+key w2 up
+key w6 down
+wait 30
+key w6 up
+key w8 down
+wait 30
+key w8 up
+expect_msg FULL
+expect kkchain 40
+key w2 down
+wait 30
+key w2 up
+key w6 down
+wait 30
+key w6 up
+expect kkchain 20   # (5 and 1 left, in that order)
+tap PLAY
+wait 600
+expect kkchain 21   # (HALF, the first, its bar)
+expect khits 1
+wait 1500
+expect kkchain 22   # (then 4/4)
+shot kickkeys_chain.png
+wait 1400
+expect kkchain 21   # (round)
+tap PLAY
+wait 200
+turn K2 -1 10
+wait 100
+expect kkchain 0   # (K2 off CHAIN: the chain gone)

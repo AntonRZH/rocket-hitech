@@ -1,0 +1,41 @@
+# LOAF BREAKER BREAK (18 Dec 2026, FLEXOR's break machine: app/lb_custom.h LB_CUSTOM 1, LB_BREAK 1, CUSTOM BLACK's
+# breaks): its CI runs this. The break heard, the kick never (its lane kept: what DUCK and BREAK MIX follow), EDIT the
+# break's page, no KICKS on HOME, no KICK KEYS on SEQ, the black keys' break layout; no crash.
+#   app/build/host/loaf-breaker_host tests/scenarios/break.txt app/build/scenarios
+home_pages 1
+wait 300
+wait 4200
+tap PLAY
+wait 200
+peakreset
+wait 1500
+expect playing 1
+expect peak_db_min -30
+shot break_home.png
+tap HOME
+wait 300
+expect page 12
+shot break_home2.png
+tap EDIT
+wait 400
+expect page 3
+shot break_edit.png
+tap SEQ
+wait 300
+expect page 6
+shot break_seq.png
+tap SEQ
+wait 300
+tap ARP
+wait 300
+turn SELECT 1 10
+wait 300
+shot break_black.png
+tap LFO
+wait 300
+tap LFO
+wait 300
+shot break_mix2.png
+tap HOME
+wait 300
+expect playing 1

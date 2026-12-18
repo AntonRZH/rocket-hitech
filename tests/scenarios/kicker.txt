@@ -1,0 +1,67 @@
+# LOAF KICKER (18 Dec 2026, FLEXOR's kick machine: app/lb_custom.h LB_CUSTOM 1, LB_KICKER 1, no break built in): its CI
+# runs this. The start, HOME the KICKS (the white keys the kicks everywhere, never OFF), the break never heard (the kick
+# alone), ALGORITHM the kick memory, EDIT KICK and the drums, SEQ, the black keys' layout; no crash.
+#   app/build/host/loaf-breaker_host tests/scenarios/kicker.txt app/build/scenarios
+home_pages 1
+wait 300
+wait 4200
+expect page 0
+expect kkmode 1
+shot kicker_home.png
+tap PLAY
+wait 200
+peakreset
+wait 1500
+expect playing 1
+expect peak_db_min -30
+key w4 down
+wait 600
+key w4 up
+wait 300
+shot kicker_keys.png
+turn K2 -1 10
+wait 200
+expect kkmode 1
+turn ALGO 1 10
+wait 400
+expect kslot 4
+shot kicker_algo.png
+tap EDIT
+wait 400
+expect page 4
+shot kicker_kick.png
+press SEL
+tap EDIT
+release SEL
+wait 300
+shot kicker_drums.png
+press SEL
+tap EDIT
+release SEL
+wait 300
+expect page 4
+tap SEQ
+wait 300
+expect page 6
+shot kicker_seq.png
+tap ARP
+wait 300
+turn SELECT 1 10
+wait 300
+shot kicker_black.png
+tap LFO
+wait 300
+tap LFO
+wait 300
+shot kicker_mix2.png
+tap HOME
+wait 300
+expect page 0
+tap HOME
+wait 300
+expect page 11
+shot kicker_display.png
+tap HOME
+wait 300
+expect page 0
+expect playing 1

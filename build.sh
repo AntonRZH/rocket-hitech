@@ -19,6 +19,11 @@ PY="${PYTHON:-python3}"
 
 bank() {   # the breaks marked * in breaks/breaks.txt -> app/bank_data.h (built into the firmware and the emulator)
     [ -f breaks/breaks.txt ] || return 0
+    if ! grep -q '^\*' breaks/breaks.txt; then   # (18 Dec 2026: LOAF KICKER, no break built in: the synthesised one, its clock)
+        rm -f app/bank_data.h
+        echo "build.sh: no break built in"
+        return 0
+    fi
     if [ "$1" = force ] || [ ! -f app/bank_data.h ] ||
        [ -n "$(find breaks tools/prep_breaks.py -newer app/bank_data.h \( -name '*.wav' -o -name breaks.txt -o -name prep_breaks.py \) | head -1)" ]; then
         echo "build.sh: the break bank, from breaks/breaks.txt"

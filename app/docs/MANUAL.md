@@ -520,7 +520,12 @@ PERFORM), its last in BEGINNER. Its sixteen tiles are the keys, each with its rh
 
 - **K2 KICK KEYS**: **OFF** (the keys play the slices, as PERFORM), **REPLACE** (a key held: its rhythm instead of the
   pattern's kicks, from the next 16th; let go, the pattern's again), **ADD** (the keys' kicks on top of the pattern's),
-  **KEYS ONLY** (on this tab the pattern's kicks are out: only the keys'). REPLACE to start; kept with SAVE.
+  **KEYS ONLY** (on this tab the pattern's kicks are out: only the keys'), **CHAIN** (below). REPLACE to start; kept
+  with SAVE.
+- **CHAIN**: press keys 1–15 one after the other (four at most): playing, each one's rhythm plays a bar, in the order
+  pressed, then round again, in place of the pattern's kicks and on every page. Each tile in the chain shows its place
+  (1–4); the one playing blinks, on its tile and its key. A key in the chain pressed again leaves it. Stopped, the
+  chain waits; at PLAY it starts from its first. K2 off CHAIN empties it.
 - **Keys 1–15**, playing: 1 4/4, 2 1/8, 3 1/16, 4 1/8T, 5 HALF, 6 1 7, 7 1 7 11, 8 1 3 7 11, 9 1 7 11 15, 10 1 11,
   11 1 4 7 10 13, 12 1 4 7 9 12 15, 13 OFFBEAT, 14 1 2 5 9 13, 15 4/4 + FILL. Several held: the last pressed.
 - **Key 16** plays one kick, to play by hand; stopped, every key plays one kick. Held, its own knobs (kept with SAVE):

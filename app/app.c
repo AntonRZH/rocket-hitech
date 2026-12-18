@@ -290,6 +290,20 @@ enum { BKP_CHOPPAH, BKP_FLEXOR, BKP_CUSTOM, BKP_N };
                                           * HALF FAST, 2 Dec 2026: HALF with BRK SEQ in the tempo's 16ths, as before
                                           * 0.9.110; bit 0 the half time itself, so an older firmware reads it as HALF; 2
                                           * DOUBLE, 13 Dec 2026, read as NORMAL there) */
+#if LB_NOBRK                             /* (18 Dec 2026, FLEXOR: LOAF KICKER, "profiter de toutes les touches noires et
+                                          * blanches": the kick's live switches alone, both presets; its SEL layer the
+                                          * sculpt, its REC the drums) */
+static const uint8_t BK_LAY[2][11] = {{BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKF_DRV, BKF_DST, BKF_SDR, BKF_XSB, BKF_PEQ,
+                                       BKF_NTE, BKF_ARP},
+                                      {BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKF_DRV, BKF_DST, BKF_SDR, BKF_XSB, BKF_PEQ,
+                                       BKF_NTE, BKF_ARP}};
+#elif LB_NOKICK                          /* (LOAF BREAKER BREAK: the break's alone; SEL its pages' switches, REC the
+                                          * silent kick lane's: KCK writes it, KIL X2 X4 TRI move what DUCK follows) */
+static const uint8_t BK_LAY[2][11] = {{PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_DUB, BKF_ARP, PAD_REVERSE, PAD_FREEZE,
+                                       PAD_HALF, BKF_ARP, BKF_CHS, BKF_KBR},
+                                      {PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_DUB, BKF_ARP, PAD_REVERSE, PAD_FREEZE,
+                                       PAD_HALF, BKF_ARP, BKF_CHS, BKF_KBR}};
+#else
 static const uint8_t BK_LAY[2][11] = {{PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_REVERSE, PAD_FREEZE, PAD_HALF,
                                        PAD_TAPESTOP, PAD_GATE, PAD_RANDOM, PAD_FILTER, PAD_DUB},
                                       {PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_DUB, BKF_ARP, BKF_TRI,
@@ -302,9 +316,21 @@ static const uint8_t BK_LAY[2][11] = {{PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_RE
                                           * key 4 ARP, 5 ARP RISE (its own effect, flexor_lay_fix), 6 KICK TRIPLETS, 7
                                           * KICKS X4, 8 KICKS X2; REC KILL BREAK; 0.9.53-0.9.57: VNL GAT FLT ARP ARP from key
                                           * 4; 0.9.26-0.9.52: RND HLF FLT ARP VNL) */
+#endif
 /* (0.9.78, FLEXOR) FLEXOR LAYOUT's SEL layer (1 + BKF_*, 0 the key's own) and its REC key, part of the preset: read
  * while it is in use (selb_fn, recb_fn), the player's own SEL BLACK and REC kept for the other layouts;
  * edited on FLEXOR LAYOUT, they become a CUSTOM's (ovl.c bk_custom_of). Keys 1-11 */
+#if LB_NOBRK
+static const uint8_t FLX_SEL[11] = {1u + BKF_HRM, 1u + BKF_SCR, 1u + BKF_SCK, 1u + BKF_DPL, 1u + BKF_WRK, 1u + BKF_DEN,
+                                    1u + BKF_PNC, 1u + BKF_GRT, 1u + BKF_CLK, 1u + BKF_SUB, 1u + BKF_MOT};
+static const uint8_t FLX_RL[11] = {1u + BKF_KCK, 1u + BKF_SNR, 1u + BKF_HAT, 1u + BKF_CLP, 1u + BKF_KDR, 1u + BKF_KSN,
+                                   1u + BKF_KHH, 1u + BKF_KCP, 0u, 0u, 0u};
+#elif LB_NOKICK
+static const uint8_t FLX_SEL[11] = {1u + PAD_GATE, 1u + PAD_FILTER, 1u + PAD_RANDOM, 1u + PAD_TAPESTOP, 1u + BKF_SPL,
+                                    1u + BKF_BRC, 1u + BKF_PLY, 1u + BKF_BTM, 1u + BKF_BMX, 0u, 0u};
+static const uint8_t FLX_RL[11] = {1u + BKF_KCK, 1u + BKF_KIL, 1u + BKF_X2, 1u + BKF_X4, 1u + BKF_TRI, 0u, 0u, 0u, 0u,
+                                   0u, 0u};
+#else
 static const uint8_t FLX_SEL[11] = {0u, 0u, 0u, 1u + BKF_ARP, 1u + PAD_REVERSE, 1u + PAD_FILTER, 1u + PAD_FILTER,
                                     1u + PAD_RANDOM, 1u + PAD_GATE, 1u + PAD_TAPESTOP, 0u};   /* (0.9.93, FLEXOR, on
                                           * https://claude.ai/artifact/DXWx8YDeebqUcxRAc3PwRG, store preset/flexor: alone
@@ -313,6 +339,7 @@ static const uint8_t FLX_SEL[11] = {0u, 0u, 0u, 1u + BKF_ARP, 1u + PAD_REVERSE, 
 static const uint8_t FLX_RL[11] = {0u, 0u, 0u, 1u + BKF_SPL, 1u + BKF_CHS, 1u + BKF_PEQ, 1u + BKF_XSB, 1u + BKF_DRV,
                                    1u + BKF_DST, 1u + BKF_KBR, 0u};   /* (0.9.93: its REC layer; REC + K1-K4 the player's
                                           * own, none set: FLEXOR, "tout à assigner soi-même") */
+#endif
 #define BK_PLAT 15u                      /* (bk[15]: 0xA0 | the LATCH bits of REVERSE, FREEZE, GATE, RANDOM (their K4),
                                           * 0.9.26, FLEXOR; tagged: an older save's byte there the STAB's leftover) */
 #define BK_FTHRU 16u                     /* (bk[16]: 0xC0 | the FILTER key's THRU, its K4: 0 BREAK, 1 DRUMS, 2 BOTH) */
@@ -1970,7 +1997,7 @@ static void kick_apply(void)
  * second core (fm1.toml cpu2, cpu2_fallback; fm1-base's plat_cpu2_*, Melodee's and X0X's start), made while this core
  * makes the kick; handed back, or done here when it is off, gave up or dropped the job. Off: SYSTEM › SETUP PRESETS
  * 2ND CORE (set2.cpu1), at the next power-on */
-#if defined(FM1B_CPU2) && FM1B_CPU2 && !LB_CUSTOM   /* (the CUSTOM: no drums for the second core) */
+#if defined(FM1B_CPU2) && FM1B_CPU2 && !LB_CUT_DRUMS   /* (the CUSTOM: no drums for the second core) */
 #define CPU2_ON 1
 #else
 #define CPU2_ON 0
@@ -1985,7 +2012,7 @@ static uint8_t pj_on;
 static void perc_job(uint32_t a)
 {
     (void)a;
-#if LB_CUSTOM                            /* (the CUSTOM: no snare, hat or clap: the drums' buffer silent) */
+#if LB_CUT_DRUMS                            /* (the CUSTOM: no snare, hat or clap: the drums' buffer silent) */
     {
         uint32_t i;
         for (i = 0; i < pj.n; i++)
@@ -2029,7 +2056,7 @@ static void perc_apply(void)             /* all the drums' voices for the engine
 {
     perc_t pa;
     uint32_t k;
-    if (LB_CUSTOM)
+    if (LB_CUT_DRUMS)
         return;
     for (k = 0; k < PERC_VOICES; k++)
         pa.v[k] = *perc_voice(k);
@@ -2592,7 +2619,7 @@ static kick_wv_t *kwv_at(uint32_t k) { return &kfxm.kwv[k % KICK_MEMS]; }
 static uint32_t dt_table(void)
 {
     const kick_wv_t *w = kwv_at(set.kslot);
-#if LB_CUSTOM
+#if LB_CUT_WT
     return 0u * (uint32_t)KICK_WV_ON(w);  /* (the CUSTOM: CLASSIC alone) */
 #else
     return KICK_WV_ON(w) ? (uint32_t)(w->tag & 15u) : 0u;
@@ -2919,10 +2946,32 @@ static volatile uint8_t kick_rmode;      /* (the same: 0 a held key's rhythm rep
  * le paramètre sauvegardé"): HOME › KICKS's K2, 0 OFF (the keys the slices), 1 REPLACE, 2 KEYS ONLY, 3 ADD; saved in
  * kx2.kkb_rsv[0] (KKM_TAG | it; untagged, a new FM-1, an older save, RESET ALL: REPLACE) */
 #define KKM_TAG 0xC0u
-static uint32_t kk_mode_of(void) { return (kx2.kkb_rsv[0] & 0xFCu) == KKM_TAG ? kx2.kkb_rsv[0] & 3u : 1u; }
+static uint32_t kk_mode_of(void)
+{
+    uint32_t m = (kx2.kkb_rsv[0] & 0xF8u) == KKM_TAG ? kx2.kkb_rsv[0] & 7u : 1u;   /* (4 CHAIN, 18 Dec 2026: bit 2;
+                                          * an older firmware reads it as REPLACE) */
+    m = m > 4u ? 1u : m;
+#if LB_NOBRK                             /* (LOAF KICKER: the white keys always the kicks, never OFF) */
+    m = m ? m : 1u;
+#endif
+    return m;
+}
 #define kk_mode kk_mode_of()
-static const char *const KK_NAME[4] = {"OFF", "REPLACE", "KEYS ONLY", "ADD"};
-static const uint8_t KK_ORD[4] = {0u, 1u, 3u, 2u};   /* (18 Dec 2026, FLEXOR: K2's order OFF, REPLACE, ADD, KEYS ONLY) */
+static const char *const KK_NAME[5] = {"OFF", "REPLACE", "KEYS ONLY", "ADD", "CHAIN"};
+static const uint8_t KK_ORD[5] = {0u, 1u, 3u, 2u, 4u};   /* (18 Dec 2026, FLEXOR: K2's order OFF, REPLACE, ADD, KEYS ONLY,
+                                          * CHAIN) */
+/* (18 Dec 2026, FLEXOR: "une fonction qui permette ... de chain les patterns ... si j'appuie sur 1, 3, 5, 7 ... ces
+ * patterns à la suite ... le premier qui joue, ou le carré ... clignote, et ensuite les autres ... dans l'ordre dans
+ * lequel je les ai appuyés ... que 4 en même temps"): K2 CHAIN, keys 1-15 pressed join the chain (up to KK_CN 4, a key
+ * again leaves it); playing, each a bar in turn, round, from the first's next 16th, in place of the pattern's kicks, on
+ * every page. RAM only (kept across a stop: it starts again from its first at PLAY) */
+#define KK_CN 4u
+static int8_t kk_chn[KK_CN];             /* (the chain's keys 0..14 in the order pressed) */
+static uint8_t kk_cn;                    /* (how many) */
+static volatile uint16_t kick_rch[KK_CN];   /* (the render's: their rhythms, a bit a 16th) */
+static volatile uint8_t kick_rcn;        /* (how many the render plays, 0 none: stopped, or not CHAIN) */
+static volatile uint8_t kick_rcg;        /* (bumped to start the chain again from its first) */
+static volatile uint8_t kick_rci;        /* (the render's: the one playing, 0..kick_rcn - 1) */
 /* (18 Dec 2026, FLEXOR: "la touche 16 ... toujours une touche pour jouer le kick ... quand je reste appuyé dessus ...
  * un menu contextuel ... le fameux on grid"): HOME › KICKS's key 16, the kick once; held, K1 TIMING (FREE at once, or
  * on the next 1/16, 1/8, beat), K2 REPEAT (while held: a kick every 1/4, 1/8, 1/16, on the grid, added), K4 PITCH
@@ -3103,6 +3152,9 @@ static void pat_defaults(void)
         }
         p->lane[LANE_KICK] = p->lane[LANE_SNARE] = p->lane[LANE_HAT] = 0u;   /* the drums start empty */
         p->kick2 = 0u;
+#if LB_NOBRK                             /* (LOAF KICKER: no break to carry it: a new pattern starts four to the floor) */
+        p->lane[LANE_KICK] = p->kick2 = 0x1111u;
+#endif
         p->st[6][3] = 27u;               /* (0.9.32, FLEXOR: the kick, the snare, the hat and the clap 32 steps, whatever
                                           * the mode: PAT_ALL32, below; BEGINNER's kick 16 in 0.246-0.9.31, 32 before) */
     }
@@ -3580,7 +3632,7 @@ static void kit_scan(void)
                                           * could wrap past 4 GB, 15 Dec 2026) */
                 kit_has |= (uint8_t)(1u << v);
         }
-    for (v = 0; v < 3u && !LB_CUSTOM; v++) {
+    for (v = 0; v < 3u && !LB_CUT_DRUMS; v++) {
         const kit_ent_t *e = kit_ent(v);
         perc_set_sample(v, e ? p + e->off : 0, e ? e->len : 0u, e ? e->rate : 0u);
     }
@@ -4214,7 +4266,7 @@ void app_init(void)
     brk_fx_init();
     brk_fx_delay_buffer(dub_line, CH_DUB_LEN);
     kick_init();
-    if (!LB_CUSTOM)
+    if (!LB_CUT_DRUMS)
         perc_init();
     ovl_init(ovl_line);
     breaks_count();                      /* the bank's (breaks/breaks.txt), then the player's own (0.9.32) */
@@ -4868,6 +4920,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         brk_duck_part(set.duck && set.duck_what != 2u ? duck_pt : 0, dspare());   /* (5 Dec 2026: what the DUCK
                                           * spares, D SPARE) */
         brk_render(mono, m);
+#if LB_NOBRK                             /* (LOAF KICKER: the break's engine kept as the clock, never heard) */
+        memset(mono, 0, sizeof(float) * m);
+#endif
         SOAK_CHK(SK_BRK, mono, m);
         brk_status(&st);
         {                                /* (16 Dec 2026) a restart playing (HOME + PLAY, a MIDI Start, a track from its
@@ -4984,7 +5039,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             uint32_t kxm = (uint32_t)kick_x2 | kick_ovl;   /* (0.9.55: the black keys' and the ARP's) */
             uint32_t krp = kroll ? kroll : (kxm & 4u || kick_rtri) ? 4u : 0u;   /* (0.9.55: TRI, a roll of its own, 4;
                                           * 18 Dec 2026: the KICK menu's triplet key too) */
-            const uint32_t krm = kick_rhy, kmo = kick_rmode;   /* (18 Dec 2026, issue #10: a white key's rhythm; HOME ›
+            const uint32_t krm0 = kick_rhy, kmo = kick_rmode;   /* (18 Dec 2026, issue #10: a white key's rhythm; HOME ›
                                           * KICKS's K2: replacing the pattern's kicks, alone, or added) */
             static uint8_t k16_seen;     /* (HOME › KICKS's key 16: its presses played) */
             const uint32_t k16q = k16_q, k16r = k16_rep;
@@ -5102,7 +5157,20 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 if (krp && kr_next < 0 && (krp < 4u || !(s & 3u)))   /* (the KICK ROLL: from this step; TRI's
                                           * from the next beat) */
                     kr_next = (int32_t)off[k];
-                uint32_t w = 0u, d, bar = idx[k] >> 4 & 3u;
+                uint32_t w = 0u, d, bar = idx[k] >> 4 & 3u, krm = krm0;
+                if (kick_rcn) {          /* (18 Dec 2026: K2 CHAIN, a bar each in turn, from the first) */
+                    static uint8_t rc_i, rc_go, rc_g;
+                    if (kick_rcg != rc_g) {
+                        rc_g = kick_rcg;
+                        rc_i = rc_go = 0u;
+                    } else if (!s && rc_go)
+                        rc_i++;
+                    if (rc_i >= kick_rcn)
+                        rc_i = 0u;
+                    rc_go = 1u;
+                    kick_rci = rc_i;
+                    krm = kick_rch[rc_i];
+                }
                 for (d = DR_SNARE; d < NDRUMS; d++)   /* (LOAF BREAKER: every drum, its bar) */
                     w |= (uint32_t)(drum_now[d][bar] >> s & 1u) << (d - 1u);
                 if (krm && kmo == 2u && krm >> s & 1u && !(drum_now[DR_KICK][bar] >> s & 1u) && !krp && nk < 8u) {
@@ -5289,7 +5357,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             }
             tape0 = st.tape;
             kick_speed(vs ? spd : 0);
-            if (!LB_CUSTOM)
+            if (!LB_CUT_DRUMS)
                 perc_speed(vs ? spd : 0);
             if (k16_n != k16_seen && (!st.playing || !k16q) && nk < 8u) {   /* (key 16 FREE, or stopped: at once,
                                           * first in the block) */
@@ -5331,7 +5399,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             pj_on = cpu2_go();
             {                            /* (10 Dec 2026: KICK › MORE › CPU, the kick's time measured, a block at a time) */
                 uint32_t t0 = plat_ticks24(), dt;
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: the kick's lane kept, its hits (ka) what DUCK, BREAK MIX's
+                                          * ON KICK follow, never heard) */
+                memset(kick, 0, sizeof(float) * m);
+#else
                 kick_render(kick, m, ka, nk);
+#endif
                 SOAK_CHK(SK_KICK, kick, m);
                 dt = plat_ticks24() - t0;
                 kick_t24 += dt;

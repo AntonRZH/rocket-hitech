@@ -7,15 +7,25 @@
 # perso/custom-black) or ORANGE (breaks/CUSTOM_ORANGE.txt, on perso/custom-orange) among the words.
 #   python3 tools/custom_commit.py ORANGE SPLASH SFX VINYL
 import re, sys
-keep = [a for a in sys.argv[1:] if a not in ('BLACK', 'ORANGE')]   # e.g. SPLASH SFX
+# (18 Dec 2026, FLEXOR: his two live editions, extensions of the CUSTOM) KICKER: LOAF KICKER (LB_KICKER 1, no break
+# built in, perso/kicker); BREAK: LOAF BREAKER BREAK (LB_BREAK 1, CUSTOM BLACK's breaks, perso/break).
+#   python3 tools/custom_commit.py KICKER SPLASH SFX
+#   python3 tools/custom_commit.py BREAK SPLASH SFX VINYL
+ED = ('BLACK', 'ORANGE', 'KICKER', 'BREAK')
+keep = [a for a in sys.argv[1:] if a not in ED]   # e.g. SPLASH SFX
 LIST = 'breaks/CUSTOM_ORANGE.txt' if 'ORANGE' in sys.argv[1:] else 'breaks/CUSTOM.txt'
+KICKER = 'KICKER' in sys.argv[1:]
 s = open('app/lb_custom.h').read()
 s = s.replace('#define LB_CUSTOM 0', '#define LB_CUSTOM 1', 1)
+for e in ('KICKER', 'BREAK'):
+    if e in sys.argv[1:]:
+        s, n = re.subn(r'#define LB_%s 0' % e, '#define LB_%s 1' % e, s)
+        assert n == 1, e
 for k in keep:
     s, n = re.subn(r'#define LB_CUSTOM_%s 0' % k, '#define LB_CUSTOM_%s 1' % k, s)
     assert n == 1, k
 open('app/lb_custom.h', 'w').write(s)
-want = [l.strip() for l in open(LIST) if l.strip() and not l.startswith('#')]
+want = [] if KICKER else [l.strip() for l in open(LIST) if l.strip() and not l.startswith('#')]
 out, seen = [], set()
 for l in open('breaks/breaks.txt'):
     m = re.match(r'^([*-])(=?)(\s+)(\S+)', l)
@@ -24,5 +34,5 @@ for l in open('breaks/breaks.txt'):
         if on: seen.add(m.group(4))
         l = ('*' if on else '-') + l[1:]
     out.append(l)
-assert want and seen == set(want), set(want) - seen
+assert (want or KICKER) and seen == set(want), set(want) - seen
 open('breaks/breaks.txt', 'w').write(''.join(out))

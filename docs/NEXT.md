@@ -32,3 +32,5 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   header says LOST? GLO: QUIT THE TUTORIAL and GLO blinks.
 - Lighter on the CPU, nothing heard or seen changed: the effects, the kick and the ARP cost less (a heavy live set about
   10 % of the audio's time less), so FX BYPASSED comes later; the screen's frames about half the work.
+- HOME › KICKS: K2 KICK KEYS **CHAIN**, after KEYS ONLY: press up to four white keys, their rhythms play a bar each in
+  the order pressed, round, in place of the pattern's kicks; the one playing blinks, each tile shows its place.

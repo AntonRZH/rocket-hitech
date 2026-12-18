@@ -10,7 +10,8 @@ cd "$(dirname "$0")/.."
 H=app/build/host/loaf-breaker_host
 OUT=${1:-app/build/layout}
 rm -rf "$OUT"; mkdir -p "$OUT/shots"
-SC=$(sed -n 's/.*for sc in \(.*\); do .*/\1/p' .github/workflows/loaf.yml | head -1)
+SC=${LC_SC:-$(sed -n 's/.*for sc in \(.*\); do .*/\1/p' .github/workflows/loaf.yml | head -1)}   # (LC_SC: these scenarios
+                                         # alone, an edition's: LC_SC=kicker)
 SC=$(echo "$SC" | tr " " "\n" | grep -vx "loafrain\|sfxset" | tr "\n" " ")
 run() { LOAF_LAYOUT_CROPS="${CROPS:-}" LOAF_LAYOUT="$OUT/$1.txt" "$H" "tests/scenarios/$1.txt" "$OUT/shots" >/dev/null 2>&1; }
 for sc in $SC; do run "$sc" & while [ "$(jobs -p | wc -l)" -ge "${JOBS:-8}" ]; do sleep 0.2; done; done

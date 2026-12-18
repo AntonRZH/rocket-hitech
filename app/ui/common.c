@@ -1114,7 +1114,7 @@ static LC_NOINLINE void text_fit(const felucca_font_t *f, int32_t x, int32_t y, 
 }
 
 enum { PG_HOME, PG_GEN, PG_FX, PG_GLOBAL, PG_KICK, PG_MIX, PG_SEQ, PG_PERC, PG_TRACK, PG_OVL, PG_KEQ, PG_HSET, PG_SPLIT, PG_CHAOS, NPAGES };   /* (PG_SPLIT: HOME's third part, 0.9.71) */
-#if LB_CUSTOM                            /* (the CUSTOM: never the drums' pages) */
+#if LB_CUT_DRUMS                            /* (the CUSTOM: never the drums' pages) */
 #define IS_PERC 0
 #define NOT_PERC 1
 #else

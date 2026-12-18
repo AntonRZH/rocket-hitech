@@ -93,6 +93,8 @@ jobs:
             case "$B" in   # (16 Dec 2026, FLEXOR: two FM-1s, CUSTOM BLACK and CUSTOM ORANGE: the splash says which)
               custom-black) SHOW="${SHOW% PERSO} BLACK" ;;
               custom-orange) SHOW="${SHOW% PERSO} ORANGE" ;;
+              kicker) SHOW="${SHOW% PERSO} KICKER" ;;   # (18 Dec 2026, FLEXOR's two live editions: LOAF KICKER)
+              break) SHOW="${SHOW% PERSO} BREAK" ;;     # (and LOAF BREAKER BREAK)
             esac
             echo "TEST=1" >> "$GITHUB_ENV"
             echo "PERSO=$B" >> "$GITHUB_ENV"
@@ -177,7 +179,13 @@ jobs:
           mkdir -p screens
           H="$(ls app/build/host/*_host | head -1)"
           bad=""
-          if grep -q '^#define LB_CUSTOM 1' app/lb_custom.h; then   # (14 Dec 2026: FLEXOR's CUSTOM, no drums, no TRACKS,
+          if grep -q '^#define LB_KICKER 1' app/lb_custom.h; then   # (18 Dec 2026: LOAF KICKER, its own scenario and framing)
+            "$H" tests/scenarios/kicker.txt screens || bad="$bad kicker"
+            LC_SC=kicker tools/layout_check.sh app/build/layout || bad="$bad layout"
+          elif grep -q '^#define LB_BREAK 1' app/lb_custom.h; then   # (LOAF BREAKER BREAK)
+            "$H" tests/scenarios/break.txt screens || bad="$bad break"
+            LC_SC=break tools/layout_check.sh app/build/layout || bad="$bad layout"
+          elif grep -q '^#define LB_CUSTOM 1' app/lb_custom.h; then   # (14 Dec 2026: FLEXOR's CUSTOM, no drums, no TRACKS,
             "$H" tests/scenarios/custom.txt screens || bad="$bad custom"   # no BEGINNER ...: its own scenario)
           else
             for sc in beginnertour xbreed btmkey hometabs offback sculptkeys polybar bkheld alien clocknostart clockx2 longplay seqbsq kickpost poly patfull octkeys wreck ui kick64 lanes seq pads subdrive skins arp clap terror cross track fxmem kfx knob halflatch cdj maxout reorg drops reset synth kickmenu kroll hits trkgap trkfrom loaftest audition kreset drumbig kpreset autosave effects trkempty lfomix wavezoom sfxset sellock trkflt kill kicktools kickknob kickknobs cleanmorph novice seqtools kickcopy dropkick knobstyle pat64 overlay domains knobpre klab kview kfocus tutorial ezoom fxround magic fxeasy drumview brkview beginner drumfx blackkeys tutaway breaktime selfoot wipe editround kick20 hset trknovice kickend tailmode seldst wkbreak pitchboot chaos dropnext split strip dstkick homekick kfxkick clip selcombo trkdel dropstut gapkeep padlatch bkalgo ovlsync frzlatch keylen arpthru rollrate drum64 seqfollow drvkey brkorder kicklab2 arpkeys kickx2 selkeys midinotes duckpick drumflt vinylkick buildroll dropsame kickx4 lights sdrkey selpad keqflat kiltri droppat killbreak flexlay flexstyle chskey backup splkey taptempo drumkeys ctl prexsub encfast kilmutes breakmix plview hdrbp skpre motion arpassign bkflicker xsbkey homek4 mset loafrain seqfill prereset peqkey reclayer skpreq risereturn chaosplus drumkill filters drum909 hatopen speaker drumlab grppark snarelab dropbreak copyhold hatlab seqview dropkpick dropppat rollview stepbrk brkcore stepnote notekeys brkglide chain splitdispo brkpick wavetable midistart kickcpu x2solo chaindrop brkchaindrop dropstyle resetall badslx pbpdrop chainrestart bchrestart drumrec chainclock bchclock subdkhome kickloud levelslice levelall kickkeys homepages kickbank; do "$H" tests/scenarios/$sc.txt screens || bad="$bad $sc"; done
@@ -203,6 +211,9 @@ jobs:
           sh tests/custom_break.sh
           sh tests/break_order.sh    # (1 Dec 2026: the breaks' order, SysEx 0E / 0F, ALGORITHM following it)
           sh tests/page_parity.sh
+          if grep -q '^#define LB_KICKER 1' app/lb_custom.h; then   # (LOAF KICKER: no break built in, none heard)
+            exit 0
+          fi
           sh tests/lib_same.sh
           if ! grep -q '^#define LB_CUSTOM 1' app/lb_custom.h; then   # (the CUSTOM: no Studio, no drum kit)
             sh tests/editor_link.sh
@@ -276,7 +287,7 @@ jobs:
             "app/build/loaf-breaker-$VERSION.fwsc"
 
       - name: The CUSTOM's latest build for the site's atelier (the branch custom-build[-black|-orange], one commit, force-pushed)
-        if: env.PERSO == 'custom' || env.PERSO == 'custom-black' || env.PERSO == 'custom-orange'
+        if: env.PERSO == 'custom' || env.PERSO == 'custom-black' || env.PERSO == 'custom-orange' || env.PERSO == 'kicker' || env.PERSO == 'break'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -285,6 +296,7 @@ jobs:
           # (16 Dec 2026, FLEXOR: two FM-1s: perso/custom-black -> custom-build-black, perso/custom-orange ->
           # custom-build-orange; perso/custom's custom-build as before)
           CB="custom-build${PERSO#custom}"
+          case "$PERSO" in kicker|break) CB="custom-build-$PERSO" ;; esac   # (18 Dec 2026: the two editions)
           D="$(mktemp -d)"
           cp "app/build/loaf-breaker-$VERSION.fwsc" "$D/loaf-breaker-custom.fwsc"
           printf '{"version":"%s","file":"loaf-breaker-%s.fwsc","commit":"%s","date":"%s"}\n' \

@@ -12,6 +12,21 @@ static const char *hdr_brk_name(void)
     static char t[24];
     const char *n;
     uint32_t k = 0u, j;
+#if LB_NOBRK                             /* (LOAF KICKER: the kick playing in the break's place) */
+    (void)n;
+    (void)j;
+    memcpy(t, "KICK ", 5u);
+    k = 1u + set.kslot % KICK_MEMS;
+    if (k >= 10u) {
+        t[5] = (char)('0' + k / 10u);
+        t[6] = (char)('0' + k % 10u);
+        t[7] = 0;
+    } else {
+        t[5] = (char)('0' + k);
+        t[6] = 0;
+    }
+    return t;
+#endif
     if (!split_on())
         return break_name(set.brk);
     for (n = break_name(set.brk), j = 0; n[j] && n[j] != ' ' && k < 8u; j++)
@@ -364,7 +379,7 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
         } else
             cv_rect(8, 9, 10, 10, C_DIM);
         {                                /* the break, the pattern (> one queued), REC */
-            int32_t x = cv_text(24, 6, &FONT_B, !b ? "NO BREAK" : brk_pick >= 0 ? break_name((uint32_t)brk_pick) :
+            int32_t x = cv_text(24, 6, &FONT_B, LB_NOBRK ? hdr_brk_name() : !b ? "NO BREAK" : brk_pick >= 0 ? break_name((uint32_t)brk_pick) :
                                 hdr_brk_name(), brk_pick >= 0 ? C_GRAY : brk_next >= 0 ? C_AMB : C_WHITE);   /* (amber:
                                           * still to come; grey: browsed, 9 Dec 2026) */
             t[0] = 0;
@@ -380,7 +395,7 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
                     text_cat(t, ">");
             }
             x = cv_text(x + 6, 10, &FONT_T, t, pat_next >= 0 || ch_pend >= 0 ? C_AMB : C_GRAY);
-            if (!NOVICE) {           /* (7 Dec 2026, FLEXOR: "à côté de P1 ... BP avec le nom du pattern de break
+            if (!NOVICE && !LB_NOBRK) {           /* (7 Dec 2026, FLEXOR: "à côté de P1 ... BP avec le nom du pattern de break
                                           * ... pas en mode débutant": BRK SEQ's pattern behind it, BPn or the preset's
                                           * name, dim while off or empty, amber with > when one is asked; cut to the
                                           * room left of the tempo) */
@@ -436,6 +451,45 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
     int32_t H = TALL_PAGE ? 20 : 44, M = H / 2;   /* (1 Dec 2026, FLEXOR: "réduire un petit peu la waveform du break en
                                           * haut pour le séquenceur de break": 20 rows there, the grid under it) */
     cv_begin(240, (uint32_t)H, C_BLACK);
+#if LB_NOBRK                             /* (LOAF KICKER: no break: the strip is what leaves the mix, the kicks and drums,
+                                          * the last bar scrolling in from the right as HOME's CDJ view, a column a 15th
+                                          * of a 16th; the beats ticked, the bar's first lit) */
+    (void)b;
+    (void)i;
+    {
+        uint32_t w = scope_w, x;
+        int32_t s16 = st->bar16 >= 0 ? st->bar16 : 0, k;
+        float spx = 15.0f, ph = st->playing ? st->phase : 0.0f;
+        for (x = 0; x < 240u; x++) {
+            uint32_t back = 239u - x, m;
+            const uint8_t *v;
+            int32_t h;
+            if (back >= w || back >= SCOPE_N)
+                continue;
+            v = scope[(w - 1u - back) % SCOPE_N];
+            h = (int32_t)((uint32_t)v[3] * (uint32_t)(M - 1) / 255u);
+            m = v[0] > v[1] ? v[0] : v[1];
+            if (v[2] > m)
+                m = v[2];
+            if (!m || !h)
+                continue;
+            if (strip_style() == SS_GREY)
+                cv_rect((int32_t)x, M - h, 1, 2 * h + 1, C_GRAY);
+            else
+                wave_col((int32_t)x, M, h, v[0], v[1], v[2], 110u + (uint32_t)v[3] * 145u / 255u, ws_style(), 0);
+        }
+        for (k = 0; k < 5; k++) {        /* the beats back from now */
+            int32_t at = s16 - s16 % 4 - 4 * k, xb = 239 - (int32_t)((float)(s16 % 4 + 4 * k) * spx + ph * spx);
+            if (xb < 0)
+                break;
+            cv_rect(xb, 0, 1, 4, ((at % 16) + 16) % 16 ? C_GRAY : C_HI);
+            cv_rect(xb, H - 4, 1, 4, ((at % 16) + 16) % 16 ? C_GRAY : C_HI);
+        }
+        cv_rect(238, 0, 2, H, C_WHITE);  /* the playhead, at the edge */
+    }
+    cv_blit(0, 44);
+    return;
+#endif
     if (b && b->len) {
         int32_t lit_a = -1, lit_z = -1;
         if (st->slice >= 0) {
@@ -496,7 +550,16 @@ LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (
         for (k = row * 8u; k < row * 8u + 8u; k++) {
             int32_t x = 1 + (int32_t)(k % 8u) * 30, held = kk_lat && k < 15u ? (int32_t)k == kr_lat :
                                                            (int32_t)((keys >> WK[k]) & 1u);   /* (LATCH: the latched) */
-            int on = kk_mode && held;
+            uint32_t co = 0u;            /* (CHAIN: its place in the chain, 1..4, 0 out of it) */
+            int on;
+            if (kk_mode == 4u) {         /* (18 Dec 2026, CHAIN: its keys framed, the one playing lit, blinking) */
+                for (j = 0; j < kk_cn; j++)
+                    if (kk_chn[j] == (int8_t)k)
+                        co = j + 1u;
+                held = co != 0u;
+                on = co && kick_rcn && co - 1u == kick_rci % kick_rcn && (plat_ms() / 250u & 1u);
+            } else
+                on = kk_mode && held;
             uint16_t ground = on ? C_BLOCK_HI : C_BLOCK;
             cv_rect(x, 0, 28, 50, held ? C_WHITE : ground);
             if (held)
@@ -521,7 +584,12 @@ LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (
                 }
             }
             int_text((int32_t)k + 1, t);
-            text_in(x + 2, 31, 24, 16, t, on ? C_BLACK : kk_mode ? C_AMB : C_LINE, 0, 1);
+            text_in(x + 2, 31, co ? 13 : 24, 16, t, on ? C_BLACK : kk_mode ? C_AMB : C_LINE, 0, 1);
+            if (co) {                    /* (its place in the chain, boxed at the right) */
+                char c2[2] = {(char)('0' + co), 0};
+                cv_rect(x + 14, 33, 10, 13, on ? C_BLACK : C_WHITE);
+                text_in(x + 14, 33, 10, 13, c2, on ? C_WHITE : C_BLACK, 0, 0);
+            }
         }
         cv_blit(0, 88u + row * 52u);
     }

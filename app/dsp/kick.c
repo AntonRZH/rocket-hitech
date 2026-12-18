@@ -125,7 +125,7 @@ static volatile kick_wr_t p_wr;          /* (2 Dec 2026) kick_set_wr */
 BRK_COLD void kick_set_wr(const kick_wr_t *w) { *(kick_wr_t *)&p_wr = *w; }
 static volatile kick_wv_t p_wv;          /* (9 Dec 2026) kick_set_wv */
 BRK_COLD void kick_set_wv(const kick_wv_t *w) { *(kick_wv_t *)&p_wv = *w; }
-#if !LB_CUSTOM
+#if !LB_CUT_WT
 /* (9 Dec 2026) DISTO's wavetable: curve c read at x (0 .. KICK_WT_N - 1, between two points; KICK_WT_ONE's scale); x from
  * the drive's input h: a folder over its period, a saturation over h / (1 + |h|) (make_wavetable.py; wt_at). (16 Dec
  * 2026, for room) c from 9 on: CLASSIC's nine are wt_cls's, never in the table, which starts at FAT */
@@ -184,7 +184,7 @@ BRK_INL float wt_at(uint32_t base, float pos, float h)
     fi = (int32_t)pos;
     ff = pos - (float)fi;
     n = fi < 8 && ff > 0.0f ? 2 : 1;
-#if !LB_CUSTOM
+#if !LB_CUT_WT
     if (base == 0u)
 #else
     (void)base;                          /* (the CUSTOM: CLASSIC alone, base always 0) */
@@ -197,7 +197,7 @@ BRK_INL float wt_at(uint32_t base, float pos, float h)
         if (n == 2)
             z[1] = wt_cls((uint32_t)fi + 1u, h);
     }
-#if !LB_CUSTOM
+#if !LB_CUT_WT
     else {                               /* (10 Dec 2026: where the input reads, worked out once for both curves: the
                                           * saturation's division one a sample, not two; the same values) */
         float xp = h * 0.25f + 0.25f, xs = 0.0f;
@@ -443,7 +443,7 @@ BRK_COLD static void kc_make(const kick_t *k, kc_t *c, const volatile int8_t *sy
         {                                /* (9 Dec 2026) its shaper the wavetable: CLASSIC at D+ TYPE untagged */
             kick_wv_t w = *(const kick_wv_t *)&p_wv;
             if (KICK_WV_ON(&w)) {
-#if LB_CUSTOM                            /* (the CUSTOM: CLASSIC alone, another table read as it) */
+#if LB_CUT_WT                            /* (the CUSTOM: CLASSIC alone, another table read as it) */
                 c->tbase = 0u;
 #else
                 c->tbase = (uint8_t)((w.tag & 15u) * KICK_WT_CURVES);

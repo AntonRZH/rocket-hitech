@@ -128,8 +128,12 @@ static void flexor_lay_fix(int force)    /* (0.9.58, FLEXOR; 0.9.78, FLEXOR's ne
     }
     if (!force && kx2.rsv[52] == FLAY_TAG)
         return;
+#if LB_NOBRK                             /* (LOAF KICKER: key 11's ARP the BOOM) */
+    arpk_set_fx(10u, OV_BOOM);
+#else
     arpk_set_fx(4u, OV_RISE);            /* (key 5 RISE, key 9 CHOP; its SEL layer and REC: app.c FLX_SEL, read as is) */
     arpk_set_fx(8u, OV_CHOP);
+#endif
     kx2.rsv[52] = FLAY_TAG;
     set_dirty = 1u;
 }
@@ -155,16 +159,29 @@ static void bk_custom_of(void)           /* a preset edited: CUSTOM, its copy (0
 #define BKG_OWN 0xFEu
 #define BKG_NONE 0xFFu
 static const uint8_t BK_GRID[5][10] = {
+#if LB_NOBRK                             /* (LOAF KICKER: no slice to throw) */
+    {BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE},
+#else
     {0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 9u},
-    {10u, BKF_KBR, BKF_BTM, BKF_ARP, BKF_CHS, BKF_SPL, BKF_BRC, BKF_PLY, LB_CUSTOM ? BKG_NONE : BKF_MOT, BKG_OWN},   /* (CUSTOM: no MOTION) */
-   
+#endif
+#if LB_NOBRK                             /* (LOAF KICKER: the break's functions out, ARP and MOTION kept) */
+    {BKG_NONE, BKG_NONE, BKG_NONE, BKF_ARP, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKF_MOT, BKG_OWN},
+#else
+    {10u, BKF_KBR, BKF_BTM, BKF_ARP, BKF_CHS, BKF_SPL, BKF_BRC, BKF_PLY, LB_CUT_MOTION ? BKG_NONE : BKF_MOT, BKG_OWN},   /* (CUSTOM: no MOTION) */
+#endif
+#if LB_NOKICK                            /* (LOAF BREAKER BREAK: the kick silent: its switches but those moving its lane
+                                          * (what DUCK and BREAK MIX follow), no SCULPT */
+    {BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE},
+    {BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE},
+#else
     {BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKF_DST, BKF_DRV, BKF_SUB, BKF_SDR, BKF_XSB, BKF_PEQ},
     {BKF_HRM, BKF_SCR, BKF_SCK, BKF_DPL, BKF_WRK, BKG_NONE, BKF_DEN, BKF_PNC, BKF_GRT, BKF_CLK},   /* (MBD's place empty:
                                           * MB DRIVE out on 9 Dec 2026, FLEXOR: "enlève le mb drive") */
-#if LB_CUSTOM                            /* (CUSTOM: no snare, hat or clap: their keys out) */
+#endif
+#if LB_CUT_DRUMS                            /* (CUSTOM: no snare, hat or clap: their keys out) */
     {BKF_KCK, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKF_BMX, BKF_NTE}};
 #else
-    {BKF_KCK, BKF_SNR, BKF_HAT, BKF_CLP, BKF_KDR, BKF_KSN, BKF_KHH, BKF_KCP, BKF_BMX, BKF_NTE}};
+    {BKF_KCK, BKF_SNR, BKF_HAT, BKF_CLP, BKF_KDR, BKF_KSN, BKF_KHH, BKF_KCP, LB_NOBRK ? BKG_NONE : BKF_BMX, BKF_NTE}};
 #endif
 static const char *const BKG_FAM[5] = {"BREAK", "LIVE", "KICK", "SCULPT", "DRUMS"};
 static const uint16_t BKG_COL[5] = {RGB(255, 180, 56), RGB(184, 124, 255), RGB(255, 88, 72), RGB(255, 110, 170),
@@ -447,11 +464,11 @@ static void draw_mset(void);
 static void ovl_value(int i, char *t)
 {
     t[0] = 0;
-    if (!LB_CUSTOM && ui.opage == 6u) {
+    if (!LB_CUT_MOTION && ui.opage == 6u) {
         ms_value(i, t);
         return;
     }
-    if (!LB_CUSTOM && ui.opage == 5u) {
+    if (!LB_CUT_MOTION && ui.opage == 5u) {
         mo_value(i, t);
         return;
     }
@@ -489,11 +506,11 @@ static void ovl_value(int i, char *t)
 static void ovl_turn(int i, int32_t d)
 {
     char t[16];
-    if (!LB_CUSTOM && ui.opage == 6u) {
+    if (!LB_CUT_MOTION && ui.opage == 6u) {
         ms_turn(i, d);
         return;
     }
-    if (!LB_CUSTOM && ui.opage == 5u) {
+    if (!LB_CUT_MOTION && ui.opage == 5u) {
         mo_turn(i, d);
         return;
     }
@@ -545,11 +562,11 @@ static void draw_ovl(void)
 {
     uint32_t band, i, on = ovl_sounding() | ovl_held | ovl_latched | ovl_pad_bits();
     char t[4];
-    if (!LB_CUSTOM && ui.opage == 6u) {   /* (0.9.86: M SET) */
+    if (!LB_CUT_MOTION && ui.opage == 6u) {   /* (0.9.86: M SET) */
         draw_mset();
         return;
     }
-    if (!LB_CUSTOM && ui.opage == 5u) {   /* (0.9.85: MOTION) */
+    if (!LB_CUT_MOTION && ui.opage == 5u) {   /* (0.9.85: MOTION) */
         draw_motion();
         return;
     }

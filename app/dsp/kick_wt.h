@@ -6,7 +6,7 @@
 #define KICK_WT_N 129u
 #define KICK_WT_ONE 16000.0f
 #include "../lb_custom.h"      /* (LB_CUSTOM: the CUSTOM keeps CLASSIC alone, the first nine curves) */
-#if LB_CUSTOM
+#if LB_CUT_WT
 #define KICK_WT_TABLES 1u
 #define KICK_WT_LEGS {0, 1, 2, 3, 4, 5, 6, 7, 8}
 #define KICK_WT_TNAMES {"CLASSIC"}
@@ -21,7 +21,7 @@
 #ifndef KICK_WT_NAMES_ONLY      /* (the UI: the names and counts alone, the curves through kick_wt_at) */
 static const uint8_t KICK_WT_PERB[36] = {1, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1};
 static const uint8_t KICK_WT_DCB[36] = {0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0};
-#if !LB_CUSTOM      /* (CLASSIC's nine are kick.c's wt_cls: curve c, from 9 on, is row c - KICK_WT_CURVES) */
+#if !LB_CUT_WT      /* (CLASSIC's nine are kick.c's wt_cls: curve c, from 9 on, is row c - KICK_WT_CURVES) */
 static const int16_t KICK_WT[(KICK_WT_TABLES - 1u) * KICK_WT_CURVES][KICK_WT_N] = {
     {  /* FAT SOFT */
         -16000, -16000, -16000, -16000, -16000, -16000, -16000, -16000, -16000, -16000, -15999, -15998, -15994, -15987, -15975, -15954,

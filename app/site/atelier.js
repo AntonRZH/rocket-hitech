@@ -84,13 +84,16 @@ let atCuK = null;
 const atAfter = async (midi, ui) => {
   if (!atCuK) return;
   const k = atCuK;
-  if (!$("atcauto-" + k).checked) { ui.say(`CUSTOM ${k.toUpperCase()} installée.`); return; }
+  if (!$("atcauto-" + k) || !$("atcauto-" + k).checked) { ui.say(`${AT_NM[k]} installée.`); return; }
   ui.say(`CUSTOM ${k.toUpperCase()} installée. Étape 2 : ses breaks en mémoire, la page BREAKS s'ouvre et te demande de confirmer l'envoi…`);
   setTimeout(() => { location.href = "../breaks/#custom-" + k + "-auto"; }, 3500);
 };
 if (APP) { const own = APP.after; APP.after = async (m, u, st) => { if (own) await own(m, u, st); await atAfter(m, u); }; }
 else APP = { after: atAfter };          /* (a site without install_app: site_style.py made it a let) */
-const AT_CU = { black: ["custom-build-black", "custom-build"], orange: ["custom-build-orange"] };
+const AT_CU = { black: ["custom-build-black", "custom-build"], orange: ["custom-build-orange"],
+                kicker: ["custom-build-kicker"], break: ["custom-build-break"] };   /* (18 Dec 2026: FLEXOR's two live
+                                           editions, LOAF KICKER and LOAF BREAKER BREAK, no breaks in memory to send) */
+const AT_NM = { black: "CUSTOM BLACK", orange: "CUSTOM ORANGE", kicker: "LOAF KICKER", break: "LOAF BREAKER BREAK" };
 const atCu = {};
 async function atCustomFile(k) {
   const c = atCu[k];
@@ -123,11 +126,11 @@ async function atCustomInfo(k) {
   } catch (e) { info.textContent = `introuvable (${e && e.message || e}).`; }
 }
 for (const k of Object.keys(AT_CU)) {
-  const nm = "CUSTOM " + k.toUpperCase();
+  const nm = AT_NM[k];
   $("atcload-" + k).addEventListener("click", async () => {
     try {
       const c = await atCustomFile(k); await atTake(new File([c.raw], c.name));
-      if (image) { atCuK = k; atSay(`CUSTOM ${k.toUpperCase()} prête (${c.name}). Appuie sur Install` + ($("atcauto-" + k).checked ? " : le firmware, puis la page BREAKS pour ses breaks en mémoire (tu confirmes l'envoi)." : ".")); }
+      if (image) { atCuK = k; atSay(`${nm} prête (${c.name}). Appuie sur Install` + ($("atcauto-" + k) && $("atcauto-" + k).checked ? " : le firmware, puis la page BREAKS pour ses breaks en mémoire (tu confirmes l'envoi)." : ".")); }
     }
     catch (e) { atSay(`${nm} : ${e && e.message || e}`, true); }
   });
@@ -142,7 +145,9 @@ for (const k of Object.keys(AT_CU)) {
   });
   const ck = $("atcauto-" + k);           /* (18 Dec 2026, FLEXOR: "un truc à cocher ... si j'ai pas coché ce truc ... ça ne me
                                            redirige pas vers la page des breaks"): off to start, kept in this browser */
-  try { ck.checked = localStorage.getItem("lb.at.auto." + k) === "1"; } catch (_) {}
-  ck.addEventListener("change", () => { try { localStorage.setItem("lb.at.auto." + k, ck.checked ? "1" : "0"); } catch (_) {} });
+  if (ck) {
+    try { ck.checked = localStorage.getItem("lb.at.auto." + k) === "1"; } catch (_) {}
+    ck.addEventListener("change", () => { try { localStorage.setItem("lb.at.auto." + k, ck.checked ? "1" : "0"); } catch (_) {} });
+  }
   atCustomInfo(k);
 }
