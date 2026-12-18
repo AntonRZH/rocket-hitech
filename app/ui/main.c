@@ -5910,6 +5910,44 @@ int app_host_fails(void) { return host_fails; }
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
 {
     (void)a; (void)b; (void)c; (void)d;
+    if (!strcmp(cmd, "expect_msg")) {    /* expect_msg TEXT: the message shown, its two lines as "A / B", has TEXT in it
+                                          * (18 Dec 2026: KICK › MORE › LEVEL's) */
+        char m[64], w[64];
+        const char *t = plat_host_line;
+        uint32_t n = 0u;
+        while (*t == ' ' || *t == '\t')
+            t++;
+        t += strlen(cmd);
+        while (*t == ' ')
+            t++;
+        while (t[n] && t[n] != '\n' && t[n] != '\r' && n + 1u < sizeof w) {
+            w[n] = t[n];
+            n++;
+        }
+        w[n] = 0;
+        snprintf(m, sizeof m, "%s / %s", ui.msg[0], ui.msg[1]);
+        n = strstr(m, w) != 0;
+        host_fails += n ? 0 : 1;
+        printf("%s message \"%s\" (wanted \"%s\")\n", n ? "  ok" : "FAIL", m, w);
+        return 1;
+    }
+    if (!strcmp(cmd, "lu_step")) {       /* lu_step N: LEVEL's measure at most N slices of 128 samples a frame, 0 no limit
+                                          * (the host's plat_ms stands still in a frame: else whole in one) */
+        lu_hstep = (uint32_t)atoi(a);
+        return 1;
+    }
+    if (!strcmp(cmd, "ext_tempo")) {     /* ext_tempo X10: an outside clock followed, its fit at X10 / 10 BPM now, as the
+                                          * ticks' fit leaves it (the host's stamps are real time: never fitted there) */
+        int32_t x = atoi(a);
+        set.clk_in = set.clk_in ? set.clk_in : 1u;
+        ext.i = ext.i ? ext.i : 1u;
+        ext.last = plat_ms();
+        ext.bpm = ext.used = (float)x * 0.1f;
+        brk_tempo(ext.used);
+        brk_fx_tempo(ext.used);
+        set.tempo_x10 = (uint16_t)x;
+        return 1;
+    }
     if (!strcmp(cmd, "alien_settings")) {   /* alien_settings: the settings as another firmware of the family (CHOPPAH)
                                           * would save them over LOAF BREAKER's: its magic, its own bytes (here: the mark
                                           * not LOAF BREAKER's, the tempo 123.4); then reboot */
@@ -5948,6 +5986,17 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         brk_status(&st);
         if (st.playing)
             transport(0, 0);
+        return 1;
+    }
+    if (!strcmp(cmd, "kick_part")) {     /* kick_part P: the KICK menu on its part P (ui/kick.c KP_PART_*: 48 LEVEL), as
+                                          * EDIT from another page then SELECT and ALGORITHM bring it (tools/soak_wide.py:
+                                          * from wherever the FM-1 is, the sections a round with no end to count from);
+                                          * EXPERT's (BEGINNER's KICK has pages of its own): nothing in BEGINNER */
+        if (!NOVICE) {
+            ui.einst = 0u;
+            kick_part_set((uint32_t)atoi(a));
+            ui.redraw |= RG_FOOT | RG_BLOCKS | RG_WAVE;
+        }
         return 1;
     }
     if (!strcmp(cmd, "splash")) {
@@ -6223,8 +6272,8 @@ int app_expect(const char *what, int *got)
                                     "lane_hat", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
                                     "ovl_on", "ovl_last", "ovl_latch", "roll_pitch_x10", "demo", "fx_page",
                                     "mb_solo", "mb_thr_low", "mb_slot2_thr_low", "trk_on", "trk_pos", "fx_p1", "kfx_fa", "kfx", "knotes", "comp", "knfn", "half_on", "intensity", "kpage", "t_type", "t_screech", "drop_style", "selk1", "selk3_fn", "khits", "trk_cur", "trk_it", "fx_type", "mb_kick", "mb_pre", "fill", "kbass1", "accel", "trk_from", "arp_fx", "arp_amt", "arp_more", "arp_thru", "ovl_rate", "kpreset", "aud_d", "kslot", "dirty", "brk_lvl", "kick_vol", "sfx_on", "sel_lock", "kick_dj", "csub", "kmorph", "kmorph_to", "ktune", "pbig", "playing", "kbar1", "kbar2", "kbar3", "selk1_fn", "selk4_fn", "kdrop", "ter_off", "terror", "mpage", "pgrp", "grp_dirty", "piano", "pcur", "hvn1", "hvn2", "hvn3", "minst", "mel_vol", "einst", "kpre", "kl_mode", "kl_note", "kl_src", "kl_end", "ab", "kview", "ksect", "wstyle", "kfocus", "rst_cool", "tut", "ezoom", "kv_ms", "beat", "lane_mask", "swing", "drop_bars", "ppre", "pfx", "pdirt", "proom", "lane_steps", "fx_scene", "keasy", "subdrv", "seq_brk", "brkview", "bk_pre", "bk_fn", "bk_key", "frz_len", "opage", "auto_save", "bhalf", "wiped", "skin", "bstut", "bgapm", "pads", "padlat", "fthru", "key", "key_n", "klen0", "rdiv0", "n_user", "n_breaks", "brk_dj", "rthru", "drv_off", "sub_off", "tok", "gate", "arp_bits", "bk_arpfx", "kit", "psmp", "kx2on", "selk", "swcat", "swval", "swfx", "building", "wslayer", "klen15", "kdec15", "broll", "stut", "fxwet", "tempo10", "kitsel", "kit0kick", "vthru", "dafter",
-                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall"};
-    int v[379];
+                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed"};
+    int v[385];
     uint32_t i;
     v[0] = ui.page;
     v[1] = ui.gpage;
@@ -6690,6 +6739,15 @@ int app_expect(const char *what, int *got)
     v[376] = (int)lu_trim();
     v[377] = (int)lu_target();
     v[378] = lu_all;
+    v[379] = lu_on;                      /* (18 Dec 2026: LEVEL's measure, LU_*: 1 going on, 2 lb_bu_buf, 4 / 8 a view's,
+                                          * 16 MATCH asked, 32 the reading not this kick's, 64 MATCH ALL asked, 128
+                                          * waiting for room) */
+    v[380] = (int)lu_begun;              /* (the measures begun since the start) */
+    v[381] = (int)((sig_of(&ab_k, sizeof ab_k) ^ sig_of(ab_syn, sizeof ab_syn) * 3u ^ sig_of(&ab_lab, sizeof ab_lab) * 5u) >>
+                   2) + ab_b;            /* (TOOLS' A/B: what it holds, hashed, and which plays) */
+    v[382] = (int)lu_clash;              /* (a picture's work and LEVEL's measure in brk_pic_mem at once: 0) */
+    v[383] = (int)lu_need;               /* (its RUMBLE's line last asked for, samples; 0 none) */
+    v[384] = (int)lu_freed;              /* (the measures dropped as lb_bu_buf was wanted: a group parked, a restore) */
     v[341] = (int)xb_skips;              /* (the first kicks after KIL CROSS left whole) */
     v[340] = (int)dspare();              /* (D SPARE: 0 OFF, 1 SNARE, 2 HAT, 3 SN+HAT, 4 RAISED) */
     v[329] = set2.bc[2];                 /* (5 Dec 2026: SHRED's EVERY, 7 OFF) */

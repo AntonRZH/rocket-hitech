@@ -1300,6 +1300,9 @@ static void pw_poll(void)
         pw_job = 0u;
         return;
     }
+#ifdef PLAT_HOST
+    lu_clash += (lu_on & LU_ON) != 0u;   /* (kick.c: LEVEL's measure in brk_pic_mem meanwhile: never) */
+#endif
     while (!perc_pic_step(256u))
         if (plat_ms() - t0 >= KV_BUDGET_MS)
             return;

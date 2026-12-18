@@ -2224,8 +2224,10 @@ typedef struct {
 static uint8_t pw_job;                   /* (perc.c: the drums' picture, in the same words) */
 static uint32_t pw_sig;
 #ifdef PLAT_HOST
-static uint32_t lu_hstep, lu_begun;      /* (the host: at most lu_hstep slices of 128 samples a frame, 0 no limit; the
-                                          * measures begun: the scenarios') */
+static uint32_t lu_hstep, lu_begun, lu_clash, lu_need, lu_freed;   /* (the host: at most lu_hstep slices of 128
+                                          * samples a frame, 0 no limit; the measures begun; the frames a picture's work
+                                          * and the measure were in brk_pic_mem at once, 0 ever; the RUMBLE's line last
+                                          * asked for, samples; the measures dropped for lb_bu_buf: the scenarios') */
 #endif
 static lu_job_t *lu_job(void)
 {
@@ -2291,8 +2293,12 @@ static void lu_cancel(void)              /* (the measure going on dropped, or do
 }
 static void lu_free_bu(void)             /* (lb_bu_buf wanted: a group parked, a restore; the measure in it dropped) */
 {
-    if (lu_on & LU_BU)
+    if (lu_on & LU_BU) {
+#ifdef PLAT_HOST
+        lu_freed++;
+#endif
         lu_cancel();
+    }
 }
 static int lu_pic_busy(void)             /* (a picture shown being worked out: kv_poll's, pw_poll's) */
 {
@@ -2416,6 +2422,9 @@ static void lu_run(void)                 /* (each frame: the page's reading, a s
     }
     h = lu_hash(&hc, &rl);
     need = rl & KICK_HEAR_RUM ? rl & ~KICK_HEAR_RUM : 0u;
+#ifdef PLAT_HOST
+    lu_need = need;
+#endif
     if ((lu_on & LU_ON) && jb->sig != h)
         lu_cancel();                     /* (the kick changed meanwhile: from its start) */
     if (!(lu_on & LU_ON)) {
@@ -2445,6 +2454,9 @@ static void lu_run(void)                 /* (each frame: the page's reading, a s
 #endif
     } else
         (void)lu_line(&ln, need, lu_on);   /* (the same pieces, in the same order) */
+#ifdef PLAT_HOST
+    lu_clash += kv_job || pw_job;        /* (a picture begun without lu_cancel: its work over the measure's) */
+#endif
     for (;;) {
         if (jb->i >= jb->n) {            /* (a beat whole; a RUMBLE: the second, its echoes fed by the first, as playing) */
             if (jb->k || !kick_hear_hit())
@@ -3103,6 +3115,9 @@ static void kv_poll(void)                /* (each frame: the picture a slice fur
         kv_job = 0u;
         return;
     }
+#ifdef PLAT_HOST
+    lu_clash += (lu_on & LU_ON) != 0u;   /* (LEVEL's measure in brk_pic_mem meanwhile: never) */
+#endif
     while (!kick_pic_step(256u))
         if (plat_ms() - t0 >= KV_BUDGET_MS)
             return;
