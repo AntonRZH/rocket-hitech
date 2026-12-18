@@ -157,9 +157,12 @@ drums' labs, ARP's tabs, the step settings.
 **The TUTORIAL** (SETUP K3, turned left past BEGINNER) teaches the FM-1 on the FM-1 itself, the break playing all
 along. The header says one thing to do and the button or keys to press blink; once it's done, "OK!" and the next step
 (five seconds later where there is something to hear). Eighteen steps: the break, a black key, BRK SEQ, the pattern,
-the kick, the drums, an effect, the drop, SAVE. **SEL + GLO** skips a step, **GLO** quits (SETUP K3 starts it again
-where you left it). The page buttons a step doesn't ask for wait meanwhile; leave its page anyway and the header says
-how to get back. AUTO SAVE stays off while it runs.
+the kick, the drums, an effect, the drop, SAVE. **SEL + GLO** skips a step; **GLO** asks QUIT THE TUTORIAL?, and **GLO**
+again within three seconds quits to the plain BEGINNER on PERFORM (SETUP K3 starts it again where you left it). The
+page buttons a step doesn't ask for wait meanwhile ("FOLLOW THE STEP"; from the second, "OR GLO: QUIT TUTORIAL"); leave
+its page anyway and the header says how to get back. Lost (three buttons held back, eight seconds off the step's page,
+or a minute and a half on one step), the header says LOST? GLO: QUIT THE TUTORIAL every other two seconds and GLO
+blinks. AUTO SAVE stays off while it runs.
 
 ---
 

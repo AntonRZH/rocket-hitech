@@ -22,5 +22,7 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   manual's "What moved" lists it all.
 - HOME › KICKS: KIL quiets the pattern's kicks, never those the white keys play (a rhythm, its 1/8T, key 16).
 - HOME › KICKS in BEGINNER too: HOME goes PERFORM, GENERATOR, BRK SEQ, KICKS.
+- The TUTORIAL tells you how to leave: GLO asks QUIT THE TUTORIAL? (GLO again: the plain BEGINNER); off its steps, the
+  header says LOST? GLO: QUIT THE TUTORIAL and GLO blinks.
 - Lighter on the CPU, nothing heard or seen changed: the effects, the kick and the ARP cost less (a heavy live set about
   10 % of the audio's time less), so FX BYPASSED comes later; the screen's frames about half the work.

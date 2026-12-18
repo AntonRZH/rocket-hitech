@@ -1968,7 +1968,10 @@ static void input(void)
     if (tut_on() && (bdn & TUT_NAV & ~tut_btn_ok())) {   /* LOAF BREAKER (0.249): the TUTORIAL, a page button the
                                           * step doesn't ask for: held back (GLO quits) */
         bdn &= ~(TUT_NAV & ~tut_btn_ok());
-        app_say("TUTORIAL", "FOLLOW THE STEP");
+        if (tut_stray < 255u)
+            tut_stray++;
+        app_say("FOLLOW THE STEP", tut_stray >= 2u ? "OR GLO: QUIT TUTORIAL" : "TUTORIAL");   /* (18 Dec 2026: the
+                                          * second, the way out) */
     }
     raw = keys;
     for (i = 0; i < 16u; i++)            /* (0.9.56, FLEXOR: SEL + a white key: the key as without SEL, and SEL let go
@@ -2582,11 +2585,19 @@ static void input(void)
             page_say();
         }
     }
+    if (tut_glo && (bdn & ~(1u << B_GLO) || plat_ms() - tut_glo > TUT_GLO_MS || !tut_on()))
+        tut_glo = 0u;                    /* (the question let go: another button, or its time) */
     if (bdn & 1u << B_GLO && tut_on()) { /* LOAF BREAKER: the TUTORIAL running: GLO quits it, SEL + GLO skips a step */
         if (btn & 1u << B_SEL)
             tut_skip();
-        else
-            tut_quit();
+        else if (tut_glo) {              /* (18 Dec 2026, FLEXOR: GLO asks first; again: the plain BEGINNER, PERFORM) */
+            home_back();
+            tut_quit();                  /* (after: its message over HOME's) */
+        } else {
+            tut_glo = plat_ms() | 1u;
+            app_say("QUIT THE TUTORIAL?", "GLO AGAIN: YES");
+            ui.msg_until = plat_ms() + TUT_GLO_MS;
+        }
     } else if (bdn & 1u << B_GLO && rst_confirm())
         ;                                /* (LOAF BREAKER, 0.239: RESET's five clicks done: GLO resets) */
     else if (bdn & 1u << B_GLO && ((ui.page == PG_GLOBAL && ui.gpage != GP_FILL && ui.gpage != GP_BREAK) ||

@@ -90,6 +90,14 @@ static void tut_mark(void)
     tut_at.t = plat_ms();
     tut_drs = 0u;
 }
+/* 18 Dec 2026 (FLEXOR: "un moyen d'annuler le tutoriel ... un petit prompt qui apparaît au bon moment pour quitter le
+ * tutoriel et aller sur le mode débutant simple"): a player off the steps is told how to leave. tut_stray: the page
+ * buttons held back in this step (main.c's FOLLOW THE STEP), tut_off_t: since when off the step's page; lost (three held
+ * back, 8 s off its page, or 90 s on one step), the header's second line says LOST? GLO: QUIT THE TUTORIAL every other
+ * 2 s and GLO blinks. GLO asks first (tut_glo: GLO again within TUT_GLO_MS quits, any other button stays) */
+static uint8_t tut_stray;
+static uint32_t tut_off_t, tut_glo;
+#define TUT_GLO_MS 3000u
 static void tut_go(uint32_t step)        /* step 1..TUT_N (past the last: finished) */
 {
     set.tut = (uint8_t)(step > TUT_N ? TUT_DONE : step);
@@ -97,6 +105,8 @@ static void tut_go(uint32_t step)        /* step 1..TUT_N (past the last: finish
         set.auto_save = 1u;              /* (LOAF BREAKER, 0.250, FLEXOR: AUTO SAVE off for the tutorial, on after it) */
     set_dirty = 1u;
     tut_ok = 0u;
+    tut_stray = 0u;
+    tut_off_t = 0u;
     tut_mark();
     ui.redraw |= RG_HEAD;
 }
@@ -182,8 +192,10 @@ static void tut_quit(void)
 {
     set.tut = TUT_DONE;
     set.auto_save = 1u;                  /* (0.250: on after the tutorial) */
+    set.novice = 1u;                     /* (18 Dec 2026, FLEXOR: quit, the plain BEGINNER mode) */
     set_dirty = 1u;
-    app_say("TUTORIAL", "QUIT (SETUP K3: AGAIN)");
+    tut_glo = 0u;
+    app_say("BEGINNER MODE", "TUTORIAL: SETUP K3");
     ui.redraw |= RG_HEAD | RG_BLOCKS | RG_FOOT;
 }
 static int tut_done(uint32_t c, const brk_status_t *st)
@@ -357,6 +369,13 @@ static uint32_t tut_btn_ok(void)
         m |= TUT[s + 1u].btn;
     return m;
 }
+static int tut_lost(void)
+{
+    if (!tut_on() || tut_ok)
+        return 0;
+    return tut_stray >= 3u || (tut_off_t && plat_ms() - tut_off_t > 8000u) || plat_ms() - tut_at.t > 90000u;
+}
+static int tut_lost_now(void) { return tut_lost() && (plat_ms() / 2000u & 1u); }   /* (the header's line, every other 2 s) */
 static uint32_t tut_left(void)           /* a step done: the seconds before the next (1..5) */
 {
     uint32_t e = plat_ms() - tut_ok;
@@ -379,10 +398,17 @@ static void tut_frame(const brk_status_t *st)   /* each frame: the step done, 5 
     {                                    /* (off the step's page, or back: the header says so) */
         static const char *was;
         uint16_t bt;
+        static int lost;
         const char *w = tut_away(TUT[set.tut - 1u].cond, &bt);
-        if (w != was)
+        int l = tut_lost_now();
+        if (w != was || l != lost)
             ui.redraw |= RG_HEAD;
         was = w;
+        lost = l;
+        if (!w)
+            tut_off_t = 0u;
+        else if (!tut_off_t)
+            tut_off_t = plat_ms() | 1u;
     }
     if (tut_done(TUT[set.tut - 1u].cond, st)) {
         if (!TUT[set.tut - 1u].wait) {   /* (nothing to hear: "OK!" and the next at once) */
@@ -426,7 +452,8 @@ static void tut_head(char *a, char *b)   /* the header's two lines: "TUTORIAL 3/
     {
         uint16_t bt;
         const char *w = tut_away(TUT[s].cond, &bt);
-        text_cat(b, w ? w : TUT[s].say);   /* (off the step's page: the way back) */
+        text_cat(b, tut_lost_now() ? "LOST? GLO: QUIT THE TUTORIAL" : w ? w : TUT[s].say);   /* (off the step's page:
+                                          * the way back; lost, every other 2 s, the way out) */
     }
 }
 static void tut_leds(uint32_t *b, uint32_t *k, int playing)   /* the step's buttons and keys blinking */
@@ -435,6 +462,8 @@ static void tut_leds(uint32_t *b, uint32_t *k, int playing)   /* the step's butt
     if (!tut_on() || tut_ok || !((plat_ms() / 300u) & 1u))
         return;
     s = set.tut - 1u;
+    if (tut_lost())
+        *b |= 1u << B_GLO;               /* (lost: GLO, the way out, blinks too) */
     {
         uint16_t bt;
         if (tut_away(TUT[s].cond, &bt)) { /* (off the step's page: the button back, nothing else) */

@@ -53,3 +53,30 @@ wait 400
 expect page 6
 wait 2600
 shot tu_back.png
+# (18 Dec 2026, FLEXOR: "un moyen d'annuler le tutoriel ... un petit prompt qui apparaît au bon moment"): the second
+# button held back says the way out; the third, the header says LOST? GLO: QUIT THE TUTORIAL every other 2 s, GLO
+# blinking; GLO asks first (QUIT THE TUTORIAL?), its time gone or another button: nothing; GLO again: the plain
+# BEGINNER, on PERFORM
+tap EDIT
+wait 200
+tap EDIT
+wait 100
+expect_msg OR GLO: QUIT TUTORIAL
+tap EDIT
+wait 1000
+shot tu_lost_a.png
+wait 2000
+shot tu_lost_b.png
+tap GLO
+wait 200
+expect_msg QUIT THE TUTORIAL?
+wait 3500
+tap GLO
+wait 200
+expect tut 8
+expect_msg QUIT THE TUTORIAL?
+tap GLO
+wait 300
+expect tut 254
+expect page 0
+expect_msg BEGINNER MODE

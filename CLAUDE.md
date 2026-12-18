@@ -241,6 +241,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   ... plus allumer les autres ... un effet 1-2, 1-2"), the key playing (kr_key, else kr_lat) blinking there (125 ms),
   lit in KEYS ONLY and ADD (`kk_act`); probes kkref kkact kkoff.
   HOME's two pages by HOME twice: a TEST of 18 Dec 2026, replaced the same day by the page buttons' pages (below).
+  Keys 1-15's own sequences, if built (18 Dec 2026, FLEXOR: "les séquences interchangeables des 15 white keys plus de
+  la white key qui sert au play, ça on le mettra dans le mode expert"): EXPERT only; KICKS itself BEGINNER too.
   Image 561,404 B (+2,164 B). FLEXOR's mock-up page: https://claude.ai/artifact/8btW4XXJXNLGerpYw2eQAK
   (store `choix/kickkeys`: where, look, source, rec, knobs, rhythms, note; not chosen yet). FLEXOR to say: keep, the
   look, the rhythms, saved or not, the VST.
@@ -1656,6 +1658,12 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   the FX page's PRESETS). 0.213: a step done waits 5 s (`TUT_WAIT`, the header counting) only where there is
   something to hear (TUT[].wait: slices, effects, kicks, DISTO, steps, the drop); a button step goes on at once. Off a step's page the header says the way back (0.248, `tut_away`); the page buttons a step doesn't ask for are held back (0.249, `tut_btn_ok`); the steps say KNOB 1, not K1. AUTO SAVE (0.250, FLEXOR): off while the tutorial runs, on at its end or quit; the first start's BEGINNER turns it on. Keep
   its steps true when a control they teach moves.
+  The way out (18 Dec 2026, FLEXOR: "un moyen d'annuler le tutoriel ... un petit prompt qui apparaît au bon moment pour
+  quitter le tutoriel et aller sur le mode débutant simple"): GLO asks (tutor.c `tut_glo`, QUIT THE TUTORIAL? GLO AGAIN:
+  YES, TUT_GLO_MS 3 s, any other button lets it go), again: tut_quit (set.novice 1, BEGINNER MODE / TUTORIAL: SETUP K3)
+  on PERFORM (home_back); a held-back button counts (`tut_stray`: FOLLOW THE STEP, from the second OR GLO: QUIT
+  TUTORIAL); `tut_lost` (three held back, `tut_off_t` 8 s off the step's page, 90 s on one step): the header's second
+  line LOST? GLO: QUIT THE TUTORIAL every other 2 s (`tut_lost_now`), GLO blinking. Scenario tutaway (tu_lost_a/b.png).
 - EDIT ZOOM (0.216, FLEXOR: "a wider view"): `set.ezoom` (appended after `tut`; 0 AUTO), KICK › KNOBS › TOOLS K4 "DRUM ZOOM" (0.9.29; SYSTEM › EFFECTS PRESETS before),
   EZ_MS[] in common.c (250, 500, 750 (0.257), 1000, 1500, 2000 ms; read with `ez_idx()`: EZ_TAG | index, an older save's 3.. one on): kick.c kv_ms() and perc.c draw_perc_big's pw_ms; the time drawn under the HZ.
   The picture's cost grows with its time (kick_rgb ticks the kick: 2 s = 88,200 samples a redraw, main loop only).
