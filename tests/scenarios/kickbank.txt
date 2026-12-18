@@ -1,0 +1,125 @@
+# LOAF BREAKER (18 Dec 2026, FLEXOR: "un onglet pour créer les patterns des kick white keys, ça sera la deuxième page
+# d'onglets de SEQ, et il faudra pouvoir modifier les patterns des 15 white keys + le play kick et choisir parmi 4
+# banques modifiables + celle de base"): SEQ again on SEQ (EXPERT), page 2, KICK KEYS. ALGORITHM / SELECT the key, the
+# white keys its steps, K1 BANK (BASE read only, BANK 1-4), K2 GRID 1/16 / 1/8T, K3 SHIFT, K4 RESET (five detents);
+# key 16 K2 TIMING, K3 REPEAT, K4 PITCH; SEL + ARP copies a bank, on another pastes it. HOME › KICKS plays the bank.
+#   app/build/host/loaf-breaker_host tests/scenarios/kickbank.txt app/build/scenarios
+wait 4200
+home_pages 1
+wait 200
+tap SEQ
+wait 300
+expect news 0
+tap SEQ
+wait 500
+expect pbs 21
+tap SEQ
+wait 500
+expect pbs 22   # (SEQ's page 2: KICK KEYS)
+expect seqv 4
+expect kksel 0
+expect kkedit 1
+expect kkm 4369   # (key 1, BASE: 4/4)
+shot kkb_base.png
+key w1 down
+wait 40
+key w1 up
+wait 100
+expect_msg BASE: BUILT IN
+expect kkm 4369   # (BASE: read only)
+turn K1 1 10
+wait 200
+expect kksel 1
+expect_msg BANK 1
+key w1 down
+wait 40
+key w1 up
+key w2 down
+wait 40
+key w2 up
+wait 100
+expect kkm 4375   # (BANK 1, key 1: 1 5 9 13 + 2 + 3)
+expect_msg KEY 1
+turn ALGO 3 10
+wait 200
+expect kkedit 4
+expect kktri 1    # (key 4: the triplets, as BASE's)
+turn K2 -1 10
+wait 200
+expect kktri 0
+expect kkm 0
+key w0 down
+wait 40
+key w0 up
+key w8 down
+wait 40
+key w8 up
+wait 100
+expect kkm 257    # (1 and 9)
+turn K3 1 10
+wait 200
+expect kkm 514    # (SHIFT: one step on)
+shot kkb_edit.png
+turn K4 1 10
+wait 60
+turn K4 1 10
+wait 60
+turn K4 1 10
+wait 60
+turn K4 1 10
+wait 60
+turn K4 1 10
+wait 200
+expect kktri 1    # (RESET five right: as BASE's, the triplets)
+expect_msg AS BASE
+turn SELECT -4 10
+wait 300
+expect kkedit 16  # (SELECT: the key too; 16, the kick once)
+turn K4 3 10
+wait 200
+expect_msg KEY 16 PITCH
+shot kkb_k16.png
+turn SELECT 1 10
+wait 200
+expect kkedit 1
+# SEL + ARP: BANK 1 copied, pasted on BANK 2
+press SEL
+wait 50
+tap ARP
+wait 50
+release SEL
+wait 200
+expect_msg COPIED
+turn K1 1 10
+wait 200
+expect kksel 2
+expect kkm 4369
+press SEL
+wait 50
+tap ARP
+wait 50
+release SEL
+wait 200
+expect_msg PASTED
+expect kkm 4375
+# HOME › KICKS plays BANK 2: key 1's six kicks a bar
+tap HOME
+wait 300
+press HOME
+wait 100
+turn SELECT 1 10
+wait 300
+release HOME
+wait 300
+expect hpos 9
+turn K2 1 10
+wait 200
+shot kkb_kicks.png
+# SAVE, a restart: the banks kept
+tap SAVE
+wait 800
+reboot
+wait 4200
+expect kksel 2
+expect kkm 4375
+home_pages 0

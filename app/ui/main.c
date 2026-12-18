@@ -77,6 +77,30 @@ static void kick_clip(void)
     clip_kick = -1;
     ui.redraw |= RG_BLOCKS | RG_FOOT;
 }
+static int8_t clip_kkb = -1;             /* (18 Dec 2026: SEL + ARP on SEQ › KICK KEYS: the bank copied, -1 none) */
+static void kk_clip(void)
+{
+    uint32_t cur;
+    kkb_fix();
+    cur = kkb_sel();
+    if (clip_kkb < 0 || (uint32_t)clip_kkb == cur) {
+        clip_kkb = (int8_t)cur;
+        app_say("COPIED", KKB_NAME[cur]);
+        return;
+    }
+    if (!cur) {
+        app_say("BASE: BUILT IN", "PASTE ON A BANK");
+        return;
+    }
+    if (clip_kkb)
+        kx2.kkb[cur - 1u] = kx2.kkb[clip_kkb - 1];
+    else
+        kkb_base(&kx2.kkb[cur - 1u]);    /* (BASE: as built in, its key 16 HOME › KICKS's) */
+    app_say("PASTED", KKB_NAME[cur]);
+    clip_kkb = -1;
+    set_dirty = 1u;
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
 static int8_t clip_drop = -1;            /* (0.9.58: SEL + ARP on SONG › DROPS: the drop copied, -1 none) */
 static void drop_clip(void)
 {
@@ -818,7 +842,6 @@ static int drum_hear_key(uint32_t i)    /* (white key i plays a drum to hear it:
  * rhythm (app.c KR_MASK; from the next 16th, as a roll; several held: the last pressed, then the highest), REPLACE the
  * pattern's kicks while held, KEYS ONLY the pattern's kicks out on this tab, ADD on top of them; key 16 one kick at
  * once (stopped, every key one kick). OFF: the keys the slices, as PERFORM. The black keys as everywhere */
-static int8_t kr_key = -1;
 static int kick_keys_page(void) { return ui.page == PG_HOME && ui.hkick && kk_mode; }
 static uint32_t kk_ref;                  /* (HOME › KICKS: the white keys lit as marks, bit i key i + 1; probe kkref) */
 static int8_t kk_act = -1;               /* (and the one lit as playing, 0..15, -1 none; probe kkact) */
@@ -827,9 +850,16 @@ static uint8_t k16_down;                 /* (HOME › KICKS's key 16 held: its k
 static const char *const K16_KNOB[4] = {"TIMING", "REPEAT", "", "PITCH"};
 static const char *const K16_Q_NAME[4] = {"FREE", "1/16", "1/8", "BEAT"};
 static const char *const K16_R_NAME[4] = {"OFF", "1/4", "1/8", "1/16"};
-static uint32_t k16_cfg(void) { return kx2.rsv[K16_RSV] == K16_TAG ? kx2.rsv[K16_RSV + 1u] & 15u : 0u; }
+static uint32_t k16_cfg(void)            /* (the bank played's: BASE kx2.rsv's, a bank its own) */
+{
+    uint32_t b = kkb_sel();
+    return b ? kx2.kkb[b - 1u].k16[0] & 15u : kx2.rsv[K16_RSV] == K16_TAG ? kx2.rsv[K16_RSV + 1u] & 15u : 0u;
+}
 static int32_t k16_pitch(void)
 {
+    uint32_t b = kkb_sel();
+    if (b)
+        return kx2.kkb[b - 1u].k16[1] <= 24u ? (int32_t)kx2.kkb[b - 1u].k16[1] - 12 : 0;
     return kx2.rsv[K16_RSV] == K16_TAG && kx2.rsv[K16_RSV + 2u] <= 24u ? (int32_t)kx2.rsv[K16_RSV + 2u] - 12 : 0;
 }
 static void k16_push(void)               /* (key 16's settings to the render) */
@@ -854,9 +884,14 @@ static void k16_turn(uint32_t n, int32_t d)
         r = (uint32_t)clamp((int32_t)r + (d > 0 ? 1 : -1), 0, 3);
     else
         p = clamp(p + d, -12, 12);
-    kx2.rsv[K16_RSV] = K16_TAG;
-    kx2.rsv[K16_RSV + 1u] = (uint8_t)(q | r << 2);
-    kx2.rsv[K16_RSV + 2u] = (uint8_t)(p + 12);
+    if (kkb_sel()) {                     /* (18 Dec 2026: a bank's key 16) */
+        kx2.kkb[kkb_sel() - 1u].k16[0] = (uint8_t)(q | r << 2);
+        kx2.kkb[kkb_sel() - 1u].k16[1] = (uint8_t)(p + 12);
+    } else {
+        kx2.rsv[K16_RSV] = K16_TAG;
+        kx2.rsv[K16_RSV + 1u] = (uint8_t)(q | r << 2);
+        kx2.rsv[K16_RSV + 2u] = (uint8_t)(p + 12);
+    }
     k16_push();
     if (n == 0u)
         app_say("KEY 16 TIMING", q ? K16_Q_NAME[q] : "FREE: AT ONCE");
@@ -906,9 +941,10 @@ static void kick_keys_poll(uint32_t keys)   /* (each frame, after the white keys
                 if (keys >> WK[i] & 1u)
                     kr_key = (int8_t)i;
     }
+    kkb_fix();                           /* (18 Dec 2026: the banks, BASE + 4) */
     r = kr_key >= 0 ? kr_key : kr_lat;
-    kick_rhy = r < 0 ? 0u : KR_MASK[r];
-    kick_rtri = (uint8_t)(r >= 0 && !KR_MASK[r]);
+    kick_rhy = (uint16_t)(r < 0 ? 0u : kr_mask((uint32_t)r));
+    kick_rtri = (uint8_t)(r >= 0 && kr_tri((uint32_t)r));
     kick_rmode = (uint8_t)(on || kr_lat >= 0 ? kk_mode - 1u : 0u);   /* (a latched rhythm on every page) */
 }
 static int bk_knobs_held(void)           /* (0.9.57, FLEXOR: a black key held whose effect has knobs: they win over
@@ -1072,14 +1108,14 @@ static void news_done(void)
 }
 static void news_draw(void)
 {
-    static const char *const B[7] = {"HOME", "HELD", "ENV", "LFO", "GLO", "ARP", "SEQ FX"};
+    static const char *const B[7] = {"HOME", "HELD", "SEQ", "ENV", "LFO", "GLO", "ARP"};
     static const char *const P[7] = {"PERFORM KICKS SPLIT GEN BSQ DISP", "SPL+ CHAOS CHS+ SHRED",
 #if LB_CUSTOM                            /* (no TRACKS, PLAY, MOTION, M SET there) */
-                                     "CHAIN BRK CHAIN", "FILTERS BRK MIX CROSS",
-                                     "DISPLAY SCREEN FX SCREEN SET", "ASSIGN HOME K4", "ONE PAGE"};
+                                     "KICK KEYS: THE KEYS' KICKS", "CHAIN BRK CHAIN", "FILTERS BRK MIX CROSS",
+                                     "DISPLAY SCREEN FX SCREEN SET", "ASSIGN HOME K4"};
 #else
-                                     "TRACKS PLAY CHAIN BRK CHAIN", "FILTERS BRK MIX CROSS",
-                                     "DISPLAY SCREEN FX SCREEN SET", "ASSIGN MOTION M SET HOME K4", "ONE PAGE"};
+                                     "KICK KEYS: THE KEYS' KICKS", "TRACKS PLAY CHAIN BRK CHAIN", "FILTERS BRK MIX CROSS",
+                                     "DISPLAY SCREEN FX SCREEN SET", "ASSIGN MOTION M SET HOME K4"};
 #endif
     uint32_t band, i;
     for (band = 0; band < 4u; band++) {
@@ -1093,9 +1129,9 @@ static void news_draw(void)
         cv_rect(20, 64, 200, 1, C_HI);
         for (i = 0; i < 7u; i++) {
             int32_t y = 72 + 15 * (int32_t)i;
-            cv_rect(8, y - 2, 44, 13, i < 6u ? C_BLOCK : C_BLACK);
-            text_in(8, y - 2, 44, 13, B[i], i < 6u ? C_HI : C_GRAY, 0, 0);
-            cv_text(58, y, &FONT_XS, P[i], i == 6u ? C_GRAY : C_WHITE);
+            cv_rect(8, y - 2, 44, 13, C_BLOCK);
+            text_in(8, y - 2, 44, 13, B[i], C_HI, 0, 0);
+            cv_text(58, y, &FONT_XS, P[i], C_WHITE);
         }
         cv_text((240 - text_w(&FONT_XS, "SELECT: THE PAGE'S OWN TABS")) / 2, 178, &FONT_XS,
                 "SELECT: THE PAGE'S OWN TABS", C_AMB);
@@ -1194,7 +1230,7 @@ static uint32_t home_next(uint32_t p, int32_t d)
  * too (home_flat: its scenarios; home_pages 1 the FM-1's way), its tabs drawn by page all the same. */
 static const char *dom_name(void);
 enum { PB_NONE, PB_HOME, PB_SEQ, PB_ENV, PB_LFO, PB_GLO, PB_ARP, PB_N };
-static uint8_t pb_last[PB_N][2] = {{0u, 0u}, {0u, 3u}, {0u, 0u}, {2u, 0u}, {0u, 4u}, {0u, GLO_HSET}, {0u, 3u}};
+static uint8_t pb_last[PB_N][2] = {{0u, 0u}, {0u, 3u}, {0u, 10u}, {2u, 0u}, {0u, 4u}, {0u, GLO_HSET}, {0u, 3u}};
 static uint32_t pb_split(void) { return !HM_BIG && !NOVICE && !tut_on(); }   /* (the tabs drawn by page) */
 static uint32_t pb_paged(void) { return pb_split() && !home_flat; }   /* (a button again: its other page) */
 static uint32_t pb_dom(void)
@@ -1229,6 +1265,7 @@ static uint32_t pb_side(uint32_t dm, uint32_t t)   /* (0 the first page, 1 the s
 {
     switch (dm) {
     case PB_HOME: return home_pg(t);
+    case PB_SEQ: return t >= 10u;        /* (18 Dec 2026: KICK KEYS, page 2) */
     case PB_ENV: return t <= 1u || t >= 8u;
     case PB_LFO: return t >= 4u;
     case PB_GLO: return t == GLO_HSET || t == 3u || t == 4u;
@@ -1250,6 +1287,7 @@ static uint32_t pb_list(uint32_t dm, uint8_t *o)   /* (the domain's tabs in orde
     case PB_SEQ:
         for (i = 0; i < PAT_TABS; i++)
             o[n++] = (uint8_t)i;
+        o[n++] = 10u;                    /* (KICK KEYS) */
         break;
     case PB_ENV:
         for (i = 0; i < NTORD; i++)
@@ -1526,6 +1564,11 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         ui.redraw |= RG_BLOCKS | RG_FOOT;
         return;
     }
+    if (k == EN_SELECT && ui.page == PG_SEQ && ui.seqv == SV_KK) {   /* (18 Dec 2026: KICK KEYS, page 2's one tab:
+                                      * the key edited, as ALGORITHM) */
+        kk_key_turn(d);
+        return;
+    }
     if (k == EN_SELECT && home_paged() && pb_dom() > PB_HOME) {   /* (18 Dec 2026: the page's own tabs, round; HOME's
                                       * SELECT the tempo, BRK SEQ's the bar, as ever) */
         pb_turn(d);
@@ -1655,7 +1698,9 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         else if (ui.page == PG_KICK) {    /* LOAF BREAKER: the KICK menu: the next part of its section */
             kick_sect_step(d);
             ui.redraw |= RG_BLOCKS | RG_FOOT;
-        } else if (ui.page == PG_SEQ && ui.seqv == SV_STEP)   /* (STEP: the step written next) */
+        } else if (ui.page == PG_SEQ && ui.seqv == SV_KK)   /* (18 Dec 2026: KICK KEYS, the key edited) */
+            kk_key_turn(d);
+        else if (ui.page == PG_SEQ && ui.seqv == SV_STEP)   /* (STEP: the step written next) */
             step_turn(0, d);
         else if (ui.page == PG_SEQ) {   /* SEQ: the lane its keys edit */
             ui.seq_manual = 1u;      /* (LOAF BREAKER: picked: not following the bar playing, until stopped) */
@@ -1999,17 +2044,17 @@ static void input(void)
                     ui.redraw |= RG_BLOCKS;
                 } else if (i == 15u || !playing_now()) {
                     midi_drum(DR_KICK);
-                    app_say("KICK", i == 15u ? "ONE SHOT" : KR_NAME[i]);
+                    app_say("KICK", i == 15u ? "ONE SHOT" : kr_name_s(i));
                     ui.aud_t = now;      /* (its card lit, as the keys stopped) */
                     ui.aud_d = 0u;
                     ui.redraw |= RG_BLOCKS;
                 } else if (kk_lat) {     /* (18 Dec 2026, LATCH: the key latches, the same again unlatches) */
                     kr_lat = (int8_t)(kr_lat == (int8_t)i ? -1 : (int8_t)i);
-                    app_say(kr_lat < 0 ? "KICKS" : "KICKS LATCHED", kr_lat < 0 ? "UNLATCHED" : KR_NAME[i]);
+                    app_say(kr_lat < 0 ? "KICKS" : "KICKS LATCHED", kr_lat < 0 ? "UNLATCHED" : kr_name_s(i));
                     ui.redraw |= RG_BLOCKS;
                 } else {
                     kr_key = (int8_t)i;
-                    app_say("KICKS", KR_NAME[i]);
+                    app_say("KICKS", kr_name_s(i));
                 }
             }
             continue;
@@ -2049,6 +2094,11 @@ static void input(void)
         if (ui.page == PG_GLOBAL && ui.gpage == 3u) {   /* LOAF BREAKER: GLO EFFECTS: keys 1-8 each an effect on or off */
             if (!LB_CUT_SFX && i < SFX_N - 1u && kdn >> WK[i] & 1u)
                 sfx_toggle(i + 1u, -1);
+            continue;
+        }
+        if (ui.page == PG_SEQ && ui.seqv == SV_KK) {   /* (18 Dec 2026: KICK KEYS, the key edited's steps) */
+            if (kdn >> WK[i] & 1u)
+                kk_step(i);
             continue;
         }
         if (ui.page == PG_SEQ && !SEQ_BRK && LB_SEQ_KEYS && ui.seqv != SV_STEP) {   /* the SEQ page: a break step to edit, or a drum lane's steps (LOAF
@@ -2767,7 +2817,7 @@ static void input(void)
     }
     else if (bdn & 1u << B_SEQ) {        /* SEQ: the pattern's steps and lanes; again, the next lane (LOAF BREAKER:
                                           * at its release; held 0.7 s, anywhere: the whole pattern cleared) */
-        uint32_t on = pb_dom() == PB_SEQ;   /* (SEQ or GROOVE: HOME at its release) */
+        uint32_t on = pb_dom() == PB_SEQ;   /* (SEQ or GROOVE: its other page at its release, EXPERT; else HOME) */
         seq_t = now;
         seq_wait = (uint8_t)(on ? 3u : 1u);
         if (!on && home_paged()) {
@@ -2786,7 +2836,9 @@ static void input(void)
     }
     if (seq_wait) {
         if (!(btn & 1u << B_SEQ)) {      /* let go: on SEQ already, HOME (0.9.2, FLEXOR: SELECT the lanes) */
-            if (seq_wait & 2u)
+            if (seq_wait & 2u && home_paged())
+                pb_flip();               /* (18 Dec 2026: SEQ's page 2, KICK KEYS) */
+            else if (seq_wait & 2u)
                 home_back();
             seq_wait = 0u;
         } else if (now - seq_t >= 700u) {   /* held: the pattern playing, all of it, once SEQ is pressed again */
@@ -2835,7 +2887,7 @@ static void input(void)
         }
     }
     if (bdn & 1u << B_ARP && btn & 1u << B_SEL && !sel_now && (ui.page == PG_KICK || KEQ_PG || IS_KFX() ||
-        (ui.page == PG_TRACK && ui.tpage == 7u) || IS_PERC))
+        (ui.page == PG_TRACK && ui.tpage == 7u) || IS_PERC || (ui.page == PG_SEQ && ui.seqv == SV_KK)))
         app_say("COPY", "HOLD SEL");     /* (29 Nov 2026, FLEXOR: the copies with SEL held only, never SEL locked) */
     else if (bdn & 1u << B_ARP && btn & 1u << B_SEL && (ui.page == PG_KICK || KEQ_PG || IS_KFX()))
         kick_clip();                     /* (LOAF BREAKER, 0.9.26, FLEXOR: in the KICK LAB, SEL + ARP copies the kick, on
@@ -2843,7 +2895,9 @@ static void input(void)
     else if (bdn & 1u << B_ARP && btn & 1u << B_SEL && ui.page == PG_TRACK && ui.tpage == 7u)
         drop_clip();                     /* (0.9.58: DROPS: copy the drop selected, then pick another: paste) */
     else if (bdn & 1u << B_ARP && btn & 1u << B_SEL && IS_PERC)
-        perc_clip();                     /* (the drums: the drum's sound, onto another memory of it) */
+        perc_clip();
+    else if (bdn & 1u << B_ARP && btn & 1u << B_SEL && ui.page == PG_SEQ && ui.seqv == SV_KK)
+        kk_clip();                       /* (18 Dec 2026: KICK KEYS, a bank copied, then on another pasted) */                     /* (the drums: the drum's sound, onto another memory of it) */
     else if (bdn & 1u << B_ARP && btn & 1u << B_SEL) {   /* LOAF BREAKER: SEL + ARP: PATTERN's GROOVE (its SWING) */
         global_part(GP_FILL);
     } else if (bdn & 1u << B_ARP) {      /* ARP: the OVERLAY page (LOAF BREAKER, 0.244, FLEXOR: back, FILL gone); on it
@@ -3621,8 +3675,18 @@ static void draw_tabs(void)
                         nm[0] = pn;
                 }
             }
-            tabs_row(x, nm, lg, 6u, (int32_t)pat_tab_pos() + 1);   /* (P1+BP1 BAR LANE FULL STEP GROOVE; BEGINNER
-                                          * P1 alone first; one page) */
+            if (pb_split())
+                tabs_r = PB_MX - 3;
+            if (ui.seqv == SV_KK) {      /* (18 Dec 2026: page 2, KICK KEYS) */
+                static const char *const KK1[1] = {"KICK KEYS"};
+                tabs_row(x, KK1, KK1, 1u, 0);
+            } else
+                tabs_row(x, nm, lg, 6u, (int32_t)pat_tab_pos() + 1);   /* (P1+BP1 BAR LANE FULL STEP GROOVE; BEGINNER
+                                          * P1 alone first) */
+            if (pb_split()) {
+                tabs_r = 238;
+                pb_mark(ui.seqv == SV_KK);
+            }
         }
     } else if (ui.page == PG_FX && !IS_KFX()) {
         for (i = 0; i < fx_nslots(); i++)   /* (LOAF BREAKER: BEGINNER's two) */
@@ -3699,7 +3763,7 @@ static void page_say(void)
     case PG_KEQ: text_cat(t, ui.keq_part ? "KICK EQ SHAPE" : "KICK EQ BANDS"); break;
     case PG_GLOBAL: text_cat(t, ui.gpage == GP_FILL ? "GROOVE" : ui.gpage == GP_BREAK ? "BREAK" : GPART[ui.gpage % NGPART]); break;
     case PG_MIX: text_cat(t, ui.mpage == 6u ? "CROSS" : ui.mpage == 5u ? "BREAK MIX" : ui.mpage == 4u ? "FILTERS" : ui.mpage == 3u ? "DYNAMICS" : ui.mpage == 2u ? "MASTER" : ui.mpage ? "ROUTING" : "LEVELS"); break;
-    case PG_SEQ: text_cat(t, SEQ_BRK ? "BREAK" : SEQ_LANE_NAME[ui.seq_lane % NSEQL]); break;
+    case PG_SEQ: text_cat(t, ui.seqv == SV_KK ? "KICK KEYS" : SEQ_BRK ? "BREAK" : SEQ_LANE_NAME[ui.seq_lane % NSEQL]); break;
     case PG_TRACK: text_cat(t, TPART[ui.tpage % NTPART]); break;
     case PG_OVL: text_cat(t, ui.opage == 8u ? "REC KNOB ASSIGN" : ui.opage == 7u ? "REC BLACK" : ui.opage == 6u ? "MOTION SETTINGS" : ui.opage == 4u ? "HOME K4" : ui.opage == 3u ? "KNOB ASSIGN" : ui.opage == 2u ? "SEL BLACK" : ui.opage == 1u ? "BLACK" : ui.opage % 9u ? OPAGE_NAME[ui.opage % 9u] : "EFFECTS"); break;   /* (LOAF BREAKER: its tabs;
                                           * 0.9.69: its first EFFECTS, not "ARP ARP") */
@@ -3919,6 +3983,9 @@ static const char *knob_name(int i)
     else if (ui.page == PG_SEQ && ui.seqv == SV_STEP) {
         static const char *const KN_STEP[4] = {"STEP", "SLICE", "ROLL", "CLEAR"};
         name = KN_STEP[i & 3];
+    } else if (ui.page == PG_SEQ && ui.seqv == SV_KK) {
+        static const char *const KN_KK[2][4] = {{"BANK", "GRID", "SHIFT", "RESET"}, {"BANK", "TIMING", "REPEAT", "PITCH"}};
+        name = KN_KK[ui.kk_edit >= 15u][i & 3];
     } else if (ui.page == PG_SEQ && SEQ_BRK)
         name = i == 3 ? "STEPS" : "";   /* (LOAF BREAKER, 0.234: BREAK, K4 its rows shown) */
     else if (ui.page == PG_SEQ && ui.seq_lane >= SL_KICK) {
@@ -6839,8 +6906,8 @@ int app_expect(const char *what, int *got)
                                     "lane_hat", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
                                     "ovl_on", "ovl_last", "ovl_latch", "roll_pitch_x10", "demo", "fx_page",
                                     "mb_solo", "mb_thr_low", "mb_slot2_thr_low", "trk_on", "trk_pos", "fx_p1", "kfx_fa", "kfx", "knotes", "comp", "knfn", "half_on", "intensity", "kpage", "t_type", "t_screech", "drop_style", "selk1", "selk3_fn", "khits", "trk_cur", "trk_it", "fx_type", "mb_kick", "mb_pre", "fill", "kbass1", "accel", "trk_from", "arp_fx", "arp_amt", "arp_more", "arp_thru", "ovl_rate", "kpreset", "aud_d", "kslot", "dirty", "brk_lvl", "kick_vol", "sfx_on", "sel_lock", "kick_dj", "csub", "kmorph", "kmorph_to", "ktune", "pbig", "playing", "kbar1", "kbar2", "kbar3", "selk1_fn", "selk4_fn", "kdrop", "ter_off", "terror", "mpage", "pgrp", "grp_dirty", "piano", "pcur", "hvn1", "hvn2", "hvn3", "minst", "mel_vol", "einst", "kpre", "kl_mode", "kl_note", "kl_src", "kl_end", "ab", "kview", "ksect", "wstyle", "kfocus", "rst_cool", "tut", "ezoom", "kv_ms", "beat", "lane_mask", "swing", "drop_bars", "ppre", "pfx", "pdirt", "proom", "lane_steps", "fx_scene", "keasy", "subdrv", "seq_brk", "brkview", "bk_pre", "bk_fn", "bk_key", "frz_len", "opage", "auto_save", "bhalf", "wiped", "skin", "bstut", "bgapm", "pads", "padlat", "fthru", "key", "key_n", "klen0", "rdiv0", "n_user", "n_breaks", "brk_dj", "rthru", "drv_off", "sub_off", "tok", "gate", "arp_bits", "bk_arpfx", "kit", "psmp", "kx2on", "selk", "swcat", "swval", "swfx", "building", "wslayer", "klen15", "kdec15", "broll", "stut", "fxwet", "tempo10", "kitsel", "kit0kick", "vthru", "dafter",
-                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos", "kkoff", "k16", "k16dn", "pbs", "news"};
-    int v[393];
+                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos", "kkoff", "k16", "k16dn", "pbs", "news", "kksel", "kkedit", "kkm", "kktri"};
+    int v[397];
     uint32_t i;
     v[0] = ui.page;
     v[1] = ui.gpage;
@@ -7325,6 +7392,10 @@ int app_expect(const char *what, int *got)
     v[391] = (int)(pb_dom() * 10u + (pb_dom() >= PB_HOME ? pb_side(pb_dom(), pb_tab(pb_dom())) + 1u : 0u));   /* (18 Dec
                                           * 2026: the page buttons' domain x 10 + its page, 1 or 2) */
     v[392] = (int)news_up();             /* (18 Dec 2026: WHAT'S NEW shown) */
+    v[393] = (int)kkb_sel();             /* (KICK KEYS: the bank played, 0 BASE) */
+    v[394] = (int)ui.kk_edit + 1;        /* (the key edited, 1..16) */
+    v[395] = (int)kr_mask(ui.kk_edit % 15u);   /* (its steps, a bit a 16th; key 16: key 1's) */
+    v[396] = (int)kr_tri(ui.kk_edit % 15u);
     v[341] = (int)xb_skips;              /* (the first kicks after KIL CROSS left whole) */
     v[340] = (int)dspare();              /* (D SPARE: 0 OFF, 1 SNARE, 2 HAT, 3 SN+HAT, 4 RAISED) */
     v[329] = set2.bc[2];                 /* (5 Dec 2026: SHRED's EVERY, 7 OFF) */

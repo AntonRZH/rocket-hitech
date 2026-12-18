@@ -1277,6 +1277,7 @@ static struct {
     uint8_t drawn_page;                  /* the page last drawn (TAP takes the whole screen: leaving it redraws all) */
     uint32_t lobo_t;                     /* RESET ALL done: the lobotomy screen, since then (0: not showing) */
     uint8_t hkick;                       /* (18 Dec 2026, a TEST: HOME's KICKS tab, PG_HOME) */
+    uint8_t kk_edit;                     /* (18 Dec 2026: SEQ › KICK KEYS, the key edited, 0..15) */
     uint8_t hdisp;                       /* (18 Dec 2026: PG_HSET, SYSTEM's DISPLAY, as HOME's last tab of page 1) */
     uint8_t home_hold, home_combo;       /* HOME held on its page (up alone: its other part); PLAY pressed meanwhile */
     uint8_t cdj, cdj_skip, blocks;       /* LOAF BREAKER: the CDJ view up (PERFORM / GENERATOR's default); this HOME
@@ -1356,6 +1357,7 @@ static uint8_t lb_ctl_slices;            /* (0.9.80, the VST: the FM-1 playing i
 #define LB_SEQ_KEYS 1
 #endif
 #define SV_STEP 3u                       /* (SEQ's STEP view, seq.c: the white keys the slices there) */
+#define SV_KK 4u                         /* (18 Dec 2026: SEQ's page 2, KICK KEYS, the white keys' kick rhythms, seq.c) */
 static int slices_page(void) { return (ui.page != PG_SEQ || SEQ_BRK || !LB_SEQ_KEYS || ui.seqv == SV_STEP) && ui.page != PG_OVL &&
                                          !(ui.page == PG_CHAOS && ui.chpg == 3u && !NOVICE) &&
                                          !(ui.page == PG_SPLIT && ui.spgrid && !ui.sppg) &&   /* (8 Dec 2026: the GRID) */   /* (1 Dec 2026: POLY, its

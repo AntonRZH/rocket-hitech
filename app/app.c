@@ -605,8 +605,8 @@ typedef struct {
                                           * set2: shown once in EXPERT, unless the first start's question set it).
                                           * set2's last field: a new one appended after it */
 } set2_t;
-#define NEWS_V 2u                        /* (the page buttons' second pages, 18 Dec 2026; 2 the same day: HOME's two
-                                          * pages, SEQ one again) */
+#define NEWS_V 3u                        /* (the page buttons' second pages, 18 Dec 2026; 2 the same day: HOME's two
+                                          * pages, SEQ one again; 3: HOME held, SEQ's KICK KEYS) */
 #define UN_TAG 0xD5u
 _Static_assert(sizeof(((set2_t *)0)->kwr) / sizeof(kick_wr_t) == KICK_MEMS, "a WRECK a kick memory");
 _Static_assert(sizeof(((set2_t *)0)->kps) / sizeof(kick_ps_t) == KICK_MEMS, "a POST stage a kick memory");
@@ -855,6 +855,13 @@ typedef uint8_t sp_t;
 #define SP_BMASK 31u                     /* (break B + 1) */
 #define SP_BARS 5u                       /* (bit SP_BARS A's second bar, the next B's) */
 #endif
+typedef struct {                         /* (18 Dec 2026) a KICK KEYS bank: keys 1-15's rhythms, a bit a 16th of the bar;
+                                          * tri a bit a key, its 8th-note triplets (TRI's roll) instead; key 16's TIMING |
+                                          * REPEAT << 2 and PITCH + 12, as kx2.rsv[K16_RSV + 1, + 2] */
+    uint16_t m[15];
+    uint16_t tri;
+    uint8_t k16[2];
+} kk_bank_t;
 typedef struct {
     uint32_t magic;
     kick_x2_t m[KICK_MEMS];
@@ -891,6 +898,12 @@ typedef struct {
     uint8_t px_tag, px_rsv[3];           /* (appended, 0.9.82, FLEXOR: PX_TAG, each kick's PRE EQ and SUB SPLIT valid) */
     kick_px_t px[KICK_MEMS];             /* (each kick's PRE EQ and SUB SPLIT, kick.h; a shorter save or untagged: all 0,
                                           * every kick as it sounded) */
+    uint8_t kkb_tag, kkb_sel, kkb_rsv[2];   /* (appended, 18 Dec 2026, FLEXOR: "créer les patterns des kick white keys
+                                          * ... les patterns des 15 white keys + le play kick et choisir parmi 4 banques
+                                          * modifiables + celle de base"): HOME › KICKS's banks, valid with KKB_TAG;
+                                          * kkb_sel the one played, 0 BASE (app.c KR_MASK, key 16 its rsv[K16_RSV]), 1..4
+                                          * kkb[]; a shorter save or untagged: BASE, the banks made from it (kkb_fix) */
+    kk_bank_t kkb[4];
 } kx2_t;
 #define PX_TAG 0x82u
 #define KIT_BPM0 32u                     /* (rsv[32..47]: the kits' tempo; rsv[0..31] SEL WHITE's) */
@@ -2921,12 +2934,45 @@ static uint8_t kk_lat;                   /* (18 Dec 2026, FLEXOR: "une fonction 
                                           * rhythm once let go (on every page, as a latched X2), the same key again or
                                           * another key that one instead; LATCH OFF, K2 OFF or STOP end it */
 static int8_t kr_lat = -1;               /* (the latched key 0..14, -1 none) */
+static int8_t kr_key = -1;               /* (the key 0..14 held on HOME › KICKS, -1 none; main.c) */
 /* (18 Dec 2026, a TEST, issue #10) the white keys' kick rhythms, a bit a 16th of the bar; 0: TRI's triplets */
 static const uint16_t KR_MASK[15] = {0x1111u, 0x5555u, 0xFFFFu, 0u, 0x0101u, 0x0041u, 0x0441u, 0x0445u, 0x4441u,
                                      0x0401u, 0x1249u, 0x4949u, 0x4444u, 0x1113u, 0xD111u};
 static const char *const KR_NAME[15] = {"4/4", "1/8", "1/16", "1/8T", "HALF", "1 7", "1 7 11", "1 3 7 11",
                                         "1 7 11 15", "1 11", "1 4 7 10 13", "1 4 7 9 12 15", "OFFBEAT", "1 2 5 9 13",
                                         "4/4 + FILL"};
+#define KKB_TAG 0xA5u
+#define KKB_N 4u
+static void kkb_base(kk_bank_t *b)       /* (a bank as BASE: KR_MASK, key 4 the triplets, key 16 HOME › KICKS's) */
+{
+    uint32_t k;
+    for (k = 0; k < 15u; k++)
+        b->m[k] = KR_MASK[k];
+    b->tri = 1u << 3;
+    b->k16[0] = (uint8_t)(kx2.rsv[K16_RSV] == K16_TAG ? kx2.rsv[K16_RSV + 1u] & 15u : 0u);
+    b->k16[1] = (uint8_t)(kx2.rsv[K16_RSV] == K16_TAG && kx2.rsv[K16_RSV + 2u] <= 24u ? kx2.rsv[K16_RSV + 2u] : 12u);
+}
+static void kkb_fix(void)                /* (the banks made from BASE, the first time: kx2 untagged) */
+{
+    uint32_t b;
+    if (kx2.kkb_tag == KKB_TAG)
+        return;
+    for (b = 0; b < KKB_N; b++)
+        kkb_base(&kx2.kkb[b]);
+    kx2.kkb_sel = 0u;
+    kx2.kkb_tag = KKB_TAG;
+}
+static uint32_t kkb_sel(void) { return kx2.kkb_tag == KKB_TAG && kx2.kkb_sel <= KKB_N ? kx2.kkb_sel : 0u; }
+static uint32_t kr_tri(uint32_t k)       /* (key k 0..14 plays the triplets) */
+{
+    uint32_t b = kkb_sel();
+    return b ? kx2.kkb[b - 1u].tri >> (k % 15u) & 1u : k == 3u;
+}
+static uint32_t kr_mask(uint32_t k)      /* (key k's rhythm in the bank played: a bit a 16th; 0 with the triplets) */
+{
+    uint32_t b = kkb_sel();
+    return kr_tri(k) ? 0u : b ? kx2.kkb[b - 1u].m[k % 15u] : KR_MASK[k % 15u];
+}
 /* (14 Dec 2026, FLEXOR: "il peut y en avoir qu'un seul latché à la fois"): X2, X4 or TRI latched on turns off the other
  * two that were latched on (their LATCH setting kept, as if the keys were swapped); one held without LATCH untouched */
 static void x2_solo(uint32_t q)

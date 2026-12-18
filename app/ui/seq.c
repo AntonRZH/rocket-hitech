@@ -154,6 +154,8 @@ static uint32_t pat_tab_pos(void)
 {
     if (ui.page == PG_GLOBAL)
         return 4u;
+    if (ui.seqv == SV_KK)
+        return 10u;                      /* (18 Dec 2026: page 2, KICK KEYS) */
     return ui.seqv == SV_BAR ? 0u : ui.seqv == SV_LANE ? 1u : ui.seqv == SV_STEP ? 3u : 2u;
 }
 static void pat_tab_go(uint32_t v)
@@ -163,6 +165,11 @@ static void pat_tab_go(uint32_t v)
         return;
     }
     ui.page = PG_SEQ;
+    if (v >= 10u) {                      /* (18 Dec 2026: KICK KEYS) */
+        ui.seqv = SV_KK;
+        ui.seq_brk = 0u;
+        return;
+    }
     if (v == 3u) {                       /* (29 Nov 2026, FLEXOR: STEP) */
         sv_set(SV_STEP);
         step_say("STEP");
@@ -173,7 +180,7 @@ static void pat_tab_go(uint32_t v)
 }
 static void seq_view_turn(int32_t d)     /* SELECT on PATTERN's tabs, round */
 {
-    pat_tab_go((pat_tab_pos() + (d > 0 ? 1u : PAT_TABS - 1u)) % PAT_TABS);
+    pat_tab_go(ui.seqv == SV_KK ? 0u : (pat_tab_pos() + (d > 0 ? 1u : PAT_TABS - 1u)) % PAT_TABS);
 }
 static void seq_value(int i, char *t);
 enum { UNDO_RANDOM = 1, UNDO_CLEAR, UNDO_LANE };   /* (UNDO_LANE + the knob) */
@@ -835,12 +842,18 @@ static void note_name(int32_t n, char *t)   /* "C3", "F#4" (0: C3) */
     text_cat(t, NN[(n + 120) % 12]);
     int_text(3 + o, t + text_n(t));
 }
+static void kk_value(int i, char *t);
+static void kk_turn(int i, int32_t d);
 static void seq_value(int i, char *t)    /* the step edited: SLICE, PITCH, HITS, REVERSE */
 {
     const uint8_t *b = pat_now()->st[ui.seq_step % PAT_STEPS];
     t[0] = 0;
     if (ui.seqv == SV_STEP) {            /* (STEP: its own) */
         step_value(i, t);
+        return;
+    }
+    if (ui.seqv == SV_KK) {              /* (18 Dec 2026: KICK KEYS, its own) */
+        kk_value(i, t);
         return;
     }
     if (SEQ_BRK) {                       /* (LOAF BREAKER, 0.234: BREAK, K4 its rows shown) */
@@ -917,6 +930,10 @@ static void seq_turn(int i, int32_t d)
     char t[12];
     if (ui.seqv == SV_STEP) {            /* (STEP: its own) */
         step_turn(i, d);
+        return;
+    }
+    if (ui.seqv == SV_KK) {
+        kk_turn(i, d);
         return;
     }
     seq_lane_fix();
@@ -1109,6 +1126,8 @@ static uint32_t keys_lit(const brk_status_t *st)   /* the white keys' lights on 
         return split_keys_lit(st, &lit_head);
     if (ui.page == PG_CHAOS)             /* (1 Dec 2026: HOME › POLY, the row's steps) */
         return poly_keys_lit(st, &lit_head);
+    if (ui.page == PG_SEQ && ui.seqv == SV_KK)   /* (18 Dec 2026: KICK KEYS, the key edited's steps) */
+        return ui.kk_edit < 15u ? kr_mask(ui.kk_edit) : 0u;
     if (ui.seq_lane >= SL_KICK) {
         int now = sl_now(st, ui.seq_lane);
         m = sl_get(pat_now(), ui.seq_lane);
@@ -1249,6 +1268,234 @@ static void sv_numbers(int32_t y, const brk_status_t *st, int32_t at)   /* the k
         if (ui.note_key == i + 1u)       /* (the key held) */
             cv_rect(sv_x(i), y + 11, sv_w(i), 1, C_HI);
     }
+}
+/* (18 Dec 2026, FLEXOR: "un onglet pour créer les patterns des kick white keys, ça sera la deuxième page d'onglets de
+ * SEQ ... modifier les patterns des 15 white keys + le play kick et choisir parmi 4 banques modifiables + celle de
+ * base"; the keys' own rhythms EXPERT only): SEQ's page 2, KICK KEYS (ui.seqv SV_KK; SEQ again on SEQ, EXPERT).
+ * ALGORITHM or SELECT the key edited (ui.kk_edit, 1-15 and 16 the kick once), the white keys its 16 steps (a bank's;
+ * BASE is the built-in one, read only), K1 BANK (the one HOME › KICKS plays: BASE, BANK 1-4; kx2.kkb_sel), keys 1-15:
+ * K2 GRID (1/16, or 1/8T: TRI's roll), K3 SHIFT (the steps round), K4 RESET (five detents right within 2 s: as BASE's;
+ * five left: none); key 16: K2 TIMING, K3 REPEAT, K4 PITCH (main.c k16_*, BASE's those of HOME › KICKS's key 16 held).
+ * SEL + ARP copies the bank shown, on another pastes it (main.c kk_clip). */
+static void k16_turn(uint32_t n, int32_t d);
+static void k16_value(uint32_t n, char *t);
+static void kr_name(uint32_t k, char *t)     /* (key k's rhythm in words: the built-in name, or its steps) */
+{
+    uint32_t m = kr_mask(k), j, n = 0u;
+    t[0] = 0;
+    if (kr_tri(k)) {
+        text_cat(t, "1/8T");
+        return;
+    }
+    for (j = 0; j < 15u; j++)
+        if (KR_MASK[j] && KR_MASK[j] == m) {
+            text_cat(t, KR_NAME[j]);
+            return;
+        }
+    if (!m) {
+        text_cat(t, "NO KICK");
+        return;
+    }
+    for (j = 0; j < 16u; j++)
+        n += m >> j & 1u;
+    if (n > 6u) {
+        int_text((int32_t)n, t);
+        text_cat(t, " KICKS");
+        return;
+    }
+    for (j = 0; j < 16u; j++)
+        if (m >> j & 1u) {
+            if (t[0])
+                text_cat(t, " ");
+            int_text((int32_t)j + 1, t + text_n(t));
+        }
+}
+static const char *kr_name_s(uint32_t k) { static char t[24]; kr_name(k, t); return t; }
+static const char *const KKB_NAME[KKB_N + 1u] = {"BASE", "BANK 1", "BANK 2", "BANK 3", "BANK 4"};
+static int8_t kk_rn;                     /* (K4 RESET's detents: right +, left -) */
+static uint32_t kk_rt;
+static kk_bank_t *kk_bank(void) { return kkb_sel() ? &kx2.kkb[kkb_sel() - 1u] : 0; }
+static void kk_say_key(void)
+{
+    char t[12] = "KEY ";
+    int_text((int32_t)ui.kk_edit + 1, t + 4);
+    app_say(t, ui.kk_edit >= 15u ? "THE KICK, ONCE" : kr_name_s(ui.kk_edit));
+}
+static int kk_base_say(void)             /* (BASE: read only) */
+{
+    if (kkb_sel())
+        return 0;
+    app_say("BASE: BUILT IN", "K1: A BANK TO EDIT");
+    return 1;
+}
+static void kk_key_turn(int32_t d)       /* (ALGORITHM, SELECT: the key edited) */
+{
+    ui.kk_edit = (uint8_t)((ui.kk_edit + (d > 0 ? 1u : 15u)) % 16u);
+    kk_rn = 0;
+    kk_say_key();
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
+static void kk_step(uint32_t j)          /* (white key j: step j of the key edited) */
+{
+    kk_bank_t *b = kk_bank();
+    uint32_t k = ui.kk_edit;
+    if (k >= 15u) {
+        app_say("KEY 16", "K2 K3 K4: ITS SETTINGS");
+        return;
+    }
+    if (kk_base_say())
+        return;
+    if (b->tri >> k & 1u) {
+        app_say("1/8T: A ROLL", "K2 1/16 TO WRITE STEPS");
+        return;
+    }
+    b->m[k] = (uint16_t)(b->m[k] ^ 1u << (j & 15u));
+    set_dirty = 1u;
+    kk_say_key();
+    ui.redraw |= RG_BLOCKS;
+}
+static void kk_value(int i, char *t)
+{
+    uint32_t k = ui.kk_edit;
+    t[0] = 0;
+    if (i == 0)
+        text_cat(t, KKB_NAME[kkb_sel()]);
+    else if (k >= 15u)
+        k16_value(i == 1 ? 0u : i == 2 ? 1u : 2u, t);
+    else if (i == 1)
+        text_cat(t, kr_tri(k) ? "1/8T" : "1/16");
+    else if (i == 2)
+        text_cat(t, kr_tri(k) ? "-" : "< >");
+    else if (kk_rn) {
+        int_text(5 - (kk_rn < 0 ? -kk_rn : kk_rn), t);
+        text_cat(t, kk_rn > 0 ? " MORE >" : " MORE <");
+    } else
+        text_cat(t, "TURN 5X");
+}
+static void kk_turn(int i, int32_t d)
+{
+    kk_bank_t *b;
+    uint32_t k = ui.kk_edit;
+    kkb_fix();
+    if (i == 0) {                        /* K1 BANK: the one HOME › KICKS plays */
+        kx2.kkb_sel = (uint8_t)clamp((int32_t)kkb_sel() + (d > 0 ? 1 : -1), 0, (int32_t)KKB_N);
+        kk_rn = 0;
+        set_dirty = 1u;
+        app_say("KICK KEYS", KKB_NAME[kkb_sel()]);
+        ui.redraw |= RG_BLOCKS | RG_FOOT;
+        return;
+    }
+    if (k >= 15u) {                      /* key 16: TIMING, REPEAT, PITCH (BASE's too: HOME › KICKS's key 16 held) */
+        k16_turn(i == 1 ? 0u : i == 2 ? 1u : 2u, d);
+        ui.redraw |= RG_BLOCKS;
+        return;
+    }
+    if (kk_base_say())
+        return;
+    b = kk_bank();
+    if (i == 1) {                        /* K2 GRID */
+        if (d > 0)
+            b->tri = (uint16_t)(b->tri | 1u << k);
+        else
+            b->tri = (uint16_t)(b->tri & ~(1u << k));
+        app_say("GRID", kr_tri(k) ? "1/8T: TRI'S ROLL" : "1/16: THE STEPS");
+    } else if (i == 2) {                 /* K3 SHIFT: the steps round */
+        uint32_t m = b->m[k];
+        if (kr_tri(k)) {
+            app_say("1/8T", "NO STEPS TO SHIFT");
+            return;
+        }
+        m = d > 0 ? (m << 1 | m >> 15) & 0xFFFFu : (m >> 1 | m << 15) & 0xFFFFu;
+        b->m[k] = (uint16_t)m;
+        kk_say_key();
+    } else {                             /* K4 RESET: five detents one way within 2 s */
+        uint32_t now = plat_ms();
+        if (!kk_rn || (kk_rn > 0) != (d > 0) || now - kk_rt > 2000u)
+            kk_rn = 0;
+        kk_rn = (int8_t)(kk_rn + (d > 0 ? 1 : -1));
+        kk_rt = now;
+        if (kk_rn >= 5 || kk_rn <= -5) {
+            b->m[k] = kk_rn > 0 ? KR_MASK[k] : 0u;
+            b->tri = (uint16_t)(kk_rn > 0 && k == 3u ? b->tri | 1u << k : b->tri & ~(1u << k));
+            app_say(kk_rn > 0 ? "AS BASE" : "NO KICK", kr_name_s(k));
+            kk_rn = 0;
+        } else {
+            char t[16];
+            kk_value(3, t);
+            app_say(d > 0 ? "RESET TO BASE" : "CLEAR THE KEY", t);
+            ui.redraw |= RG_FOOT;
+            return;
+        }
+    }
+    set_dirty = 1u;
+    ui.redraw |= RG_BLOCKS | RG_FOOT;
+}
+static void kk_tile(int32_t x, int32_t y, uint32_t k, int edit, int now16)   /* (a key's tile, 28 x 44) */
+{
+    uint32_t j, m = k < 15u ? kr_mask(k) : 0u, tri = k < 15u && kr_tri(k);
+    char t[4];
+    cv_rect(x, y, 28, 44, edit ? C_WHITE : C_BLOCK);
+    if (edit)
+        cv_rect(x + 2, y + 2, 24, 40, C_BLOCK_HI);
+    if (k == 15u) {                      /* (the kick once: its shape) */
+        for (j = 0; j < 20u; j++) {
+            int32_t h = (int32_t)(24u - j * 24u / 20u);
+            cv_rect(x + 4 + (int32_t)j, y + 15 - h / 2, 1, h, edit ? C_BLACK : C_HI);
+        }
+    } else
+        for (j = 0; j < (tri ? 12u : 16u); j++) {
+            uint32_t s16 = tri ? j * 4u / 3u : j, lit = tri || (m >> j & 1u);
+            uint16_t c = !lit ? (edit ? C_GRAY : C_LINE) : (int32_t)s16 == now16 ? C_WHITE : edit ? C_BLACK : C_HI;
+            if (tri)
+                cv_rect(x + 3 + (int32_t)(j % 3u) * 9, y + 4 + (int32_t)(j / 3u) * 6, 4, 4, c);
+            else
+                cv_rect(x + 3 + (int32_t)(j % 4u) * 6, y + 4 + (int32_t)(j / 4u) * 6, 4, 4, c);
+        }
+    int_text((int32_t)k + 1, t);
+    text_in(x + 2, y + 26, 24, edit ? 16 : 18, t, edit ? C_BLACK : C_AMB, 0, 0);
+}
+static void sv_kk_picture(const brk_status_t *st, int32_t top)   /* KICK KEYS: the bank, the key's steps large, every key */
+{
+    uint32_t k = ui.kk_edit % 16u, j, m = k < 15u ? kr_mask(k) : 0u, tri = k < 15u && kr_tri(k);
+    int32_t now16 = st->playing && st->bar64 >= 0 ? st->bar64 & 15 : -1, pl = kr_key >= 0 ? kr_key : kr_lat;
+    char t[24];
+    cv_oy = -top;
+    text_in(2, 1, 60, 14, KKB_NAME[kkb_sel()], kkb_sel() ? C_HI : C_GRAY, 0, 1);
+    t[0] = 0;
+    text_cat(t, "KEY ");
+    int_text((int32_t)k + 1, t + 4);
+    text_cat(t, "  ");
+    if (k >= 15u)
+        text_cat(t, "THE KICK, ONCE");
+    else
+        kr_name(k, t + text_n(t));
+    text_in(64, 1, 174, 14, t, C_WHITE, 0, 1);
+    cv_text(4, 30, &FONT_T, k >= 15u ? "16" : tri ? "1/8T" : "1/16", C_GRAY);
+    if (k >= 15u) {                      /* key 16: its settings as words */
+        char v[12];
+        static const char *const N[3] = {"TIMING", "REPEAT", "PITCH"};
+        for (j = 0; j < 3u; j++) {
+            int32_t x = SQ_X + (int32_t)j * 70;
+            k16_value(j, v);
+            cv_rect(x, 18, 66, 36, C_BLOCK);
+            text_in(x, 20, 66, 14, N[j], C_GRAY, 0, 0);
+            text_in(x, 36, 66, 16, v, C_HI, 0, 0);
+        }
+    } else
+        for (j = 0; j < (tri ? 12u : 16u); j++) {   /* the steps, large (1/8T: three a beat, the roll) */
+            int32_t x = tri ? SQ_X + (int32_t)(j * (240u - SQ_X) / 12u) : sv_x(j),
+                    w = tri ? (int32_t)((j + 1u) * (240u - SQ_X) / 12u - j * (240u - SQ_X) / 12u) - 2 : sv_w(j);
+            uint32_t s16 = tri ? j * 4u / 3u : j, on = tri || (m >> j & 1u);
+            int hd = pl == (int32_t)k && (int32_t)s16 == now16;
+            cv_rect(x, 18, w, 34, hd ? C_WHITE : on ? C_HI : (j & 3u) && !tri ? C_LINE : C_BLOCK);
+            if (on && !hd)
+                cv_rect(x + 2, 20, w - 4, 30, C_BLOCK_HI);
+        }
+    if (!tri && k < 15u)
+        sv_numbers(54, st, -1);
+    for (j = 0; j < 16u; j++)            /* every key, 2 rows of 8 */
+        kk_tile(1 + (int32_t)(j % 8u) * 30, 68 + (int32_t)(j / 8u) * 47, j, j == k, pl == (int32_t)j ? now16 : -1);
+    cv_oy = 0;
 }
 static void sv_cell(uint32_t d, uint32_t pi, uint32_t ks, int32_t x, int32_t y, int32_t w, int32_t ch, int on, int now,
                     int dim, int held)   /* a drum's step: on in its colour, its HITS, COND, NUDGE, NOTE, OH in it */
@@ -1525,7 +1772,9 @@ static void draw_seq(const brk_status_t *st)
     for (top = 0; top < SQ_H; top += 60) {   /* (the canvas holds 60 rows) */
         int32_t h = SQ_H - top < 60 ? SQ_H - top : 60;
         cv_begin(240, (uint32_t)h, C_BLACK);
-        if (ui.seqv == SV_STEP)
+        if (ui.seqv == SV_KK)
+            sv_kk_picture(st, top);
+        else if (ui.seqv == SV_STEP)
             sv_step_picture(st, top);
         else if (ui.seqv == SV_BAR && !SEQ_BRK)
             sv_bar_picture(st, top);

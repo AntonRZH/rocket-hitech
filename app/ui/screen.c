@@ -507,12 +507,13 @@ LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (
                     cv_rect(x + 3 + (int32_t)j, 18 - h / 2, 1, h, !kk_mode ? C_LINE : on ? C_BLACK : C_HI);
                 }
             } else {
-                uint32_t n = k == 3u ? 12u : 16u, m = KR_MASK[k];
+                uint32_t tri = kr_tri(k), n = tri ? 12u : 16u, m = kr_mask(k);   /* (18 Dec 2026: the bank played,
+                                          * SEQ › KICK KEYS) */
                 for (j = 0; j < n; j++) {
-                    uint32_t s16 = k == 3u ? j * 4u / 3u : j, lit = k == 3u || (m >> j & 1u);
+                    uint32_t s16 = tri ? j * 4u / 3u : j, lit = tri || (m >> j & 1u);
                     uint16_t c = !kk_mode ? (lit ? C_GRAY : C_LINE) : !lit ? C_LINE :
                                  on && (int32_t)s16 == now ? C_WHITE : on ? C_BLACK : C_HI;
-                    if (k == 3u)         /* (18 Dec 2026, FLEXOR: the triplets seen as such: three a beat, a row a
+                    if (tri)             /* (18 Dec 2026, FLEXOR: the triplets seen as such: three a beat, a row a
                                           * beat, spread over the row's width) */
                         cv_rect(x + 3 + (int32_t)(j % 3u) * 9, 4 + (int32_t)(j / 3u) * 7, 4, 4, c);
                     else

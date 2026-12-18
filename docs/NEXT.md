@@ -17,10 +17,14 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   it on; again, the first. SELECT goes round the page's own tabs. **HOME**: PERFORM, KICKS, SPLIT, GENERATOR, BRK
   SEQ, DISPLAY (the waveform's settings, as SYSTEM › DISPLAY: the view HOME held changed before is its K1); **HOME
   held**, its page 2: SPLIT+, CHAOS, CHAOS+, SHRED (HOME alone or HOME held + SELECT the page's next tab; SELECT still
-  the tempo). **SEQ** one page, again HOME. **ENV**: DROP, BUILD, BUILD BRK, DROP BANK / TRACKS, PLAY, CHAIN, BRK CHAIN. **LFO**: LEVELS, ROUTING, MASTER,
+  the tempo). **SEQ** again: KICK KEYS (below). **ENV**: DROP, BUILD, BUILD BRK, DROP BANK / TRACKS, PLAY, CHAIN, BRK CHAIN. **LFO**: LEVELS, ROUTING, MASTER,
   DYNAMICS / FILTERS, BRK MIX, CROSS. **GLO**: MIDI, SETUP, LIGHTS, RESET / DISPLAY, SCREEN FX, SCREEN SET. **ARP**: ARP,
   BLACK, SEL BLACK, REC, REC K / ASSIGN, HOME K4, MOTION, M SET. FX, SEQ and EDIT as before; BEGINNER as before. The
   manual's "What moved" lists it all.
+- SEQ's page 2, KICK KEYS (EXPERT, SEQ again; a TEST): the white keys' kick rhythms written yourself. BASE (built in)
+  and BANK 1–4 of your own (K1, kept with SAVE; the one picked is the one HOME › KICKS plays); ALGORITHM or SELECT the
+  key, the white keys its 16 steps, K2 GRID 1/16 or 1/8T, K3 SHIFT, K4 RESET (five detents: as BASE / no kick); key 16
+  its TIMING, REPEAT, PITCH in each bank; SEL + ARP copies a bank, then pastes it on another.
 - HOME › KICKS: KIL quiets the pattern's kicks, never those the white keys play (a rhythm, its 1/8T, key 16).
 - HOME › KICKS in BEGINNER too: HOME goes PERFORM, GENERATOR, BRK SEQ, KICKS.
 - The TUTORIAL tells you how to leave: GLO asks QUIT THE TUTORIAL? (GLO again: the plain BEGINNER); off its steps, the

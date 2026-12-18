@@ -246,6 +246,21 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   Image 561,404 B (+2,164 B). FLEXOR's mock-up page: https://claude.ai/artifact/8btW4XXJXNLGerpYw2eQAK
   (store `choix/kickkeys`: where, look, source, rec, knobs, rhythms, note; not chosen yet). FLEXOR to say: keep, the
   look, the rhythms, saved or not, the VST.
+- **SEQ › KICK KEYS**, SEQ's page 2 (18 Dec 2026, a TEST, FLEXOR: "un onglet pour créer les patterns des kick white
+  keys, ça sera la deuxième page d'onglets de SEQ ... les patterns des 15 white keys + le play kick et choisir parmis 4
+  banques modifiables + celle de base"; EXPERT only, SEQ again in BEGINNER HOME): common.c `SV_KK` 4 (ui.seqv; seq.c
+  pat_tab_pos 10, pb_list(PB_SEQ) 0..4 / 10, pb_last {0, 10}), `ui.kk_edit` the key 0..15. app.c `kk_bank_t` {m[15] a bit
+  a 16th, tri a bit a key (1/8T, TRI's roll), k16[2] key 16's [30] / [31] bytes}, appended to kx2_t: kkb_tag (KKB_TAG
+  0xA5), kkb_sel (0 BASE, 1..4 BANK n: the one HOME › KICKS plays and the one edited), kkb[4]; `kkb_fix` (untagged: the
+  four made from BASE, sel BASE), `kkb_base`, `kkb_sel`, `kr_tri` / `kr_mask` (every reader of a key's rhythm: the
+  render's kick_rhy / kick_rtri from kick_keys_poll, draw_kkeys, the names `kr_name`); key 16's TIMING / REPEAT / PITCH
+  the bank's k16 (main.c k16_cfg / k16_pitch / k16_turn; BASE kx2.rsv[K16_RSV..] as before). seq.c `kk_*`: ALGORITHM and
+  SELECT the key (`kk_key_turn`, main.c's SELECT on SV_KK before the paged branch), the white keys its steps
+  (`kk_step`), K1 BANK, K2 GRID, K3 SHIFT (round), K4 RESET (five detents within 2 s: right as BASE, left none;
+  `kk_rn` / `kk_rt`), key 16 K2-K4 its three; BASE read only (BASE: BUILT IN / K1: A BANK TO EDIT); `sv_kk_picture`
+  (the key's steps large, kk_tile's sixteen keys). SEL + ARP main.c `kk_clip` (`clip_kkb`: copy, paste on another bank;
+  BASE pastes kkb_base). WHAT'S NEW NEWS_V 3 (its SEQ row). Probes kksel kkedit kkm kktri; scenario kickbank (SAVE,
+  reboot), homepages. Image 571,768 B, SRAM free 4,108 B.
 - **The page buttons' two pages** (18 Dec 2026, FLEXOR: "quand je reclique dessus, ça va pas m'envoyer sur Home, ça va
   m'envoyer sur le deuxième onglet ... la deuxième page du séquenceur, ce sera la page avec split plus, chaos ... pour
   les gens qui utilisaient déjà le firmware avant, comment faire pour qu'ils comprennent"; "Construis les pages"):
@@ -262,8 +277,8 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   CDJ block, cdj_skip: not after HOME + SELECT / PLAY; from another page PERFORM, held on page 2; the view HOME held
   flipped is DISPLAY's K1 there, BEGINNER and the host's home_flat as before), DISPLAY code 9: PG_HSET with `ui.hdisp`
   (home_go; global_part clears it; `home_here`; the LIVE domain, the HOME light, SELECT the tempo, GLO SYSTEM's MIDI),
-  SELECT the tempo, BRK SEQ's the bar; the LIVE domain, the HOME light. SEQ one page (P1+BP1 BAR LANE FULL STEP
-  GROOVE), SEQ again HOME; ENV DROP BUILD BUILD BRK DROP BANK / TRACKS PLAY
+  SELECT the tempo, BRK SEQ's the bar; the LIVE domain, the HOME light. SEQ P1+BP1 BAR LANE FULL STEP
+  GROOVE / KICK KEYS (below); ENV DROP BUILD BUILD BRK DROP BANK / TRACKS PLAY
   CHAIN BRK CHAIN (opens on page 1; CUSTOM's page 2 CHAIN BRK CHAIN); LFO 0-3 / 4-6; GLO MIDI SETUP LIGHTS RESET /
   DISPLAY SCREEN FX SCREEN SET (GLO still confirms RESET); ARP 0 1 2 7 8 / 3 4 5 6 (CUSTOM: ASSIGN HOME K4). FX again
   HOME, EDIT as before. `pb_split` (not BEGINNER, the TUTORIAL, the VST) draws by page; `pb_paged` (and not the host's

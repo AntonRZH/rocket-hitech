@@ -4,7 +4,7 @@
 # opens its other page, on the tab it was left on; SELECT the page's own tabs. HOME: PERFORM KICKS SPLIT GEN BRK SEQ /
 # SPL+ CHAOS CHS+ SHRED; then (FLEXOR: "rester appuyé sur Home pour aller sur la deuxième page") HOME held the other
 # page, DISPLAY page 1's last; HOME alone the page's next tab, HOME + SELECT the page's tabs (SELECT alone the tempo,
-# BRK SEQ's bar). SEQ one page (again: HOME). ENV, LFO, GLO, ARP two pages each. (The
+# BRK SEQ's bar). SEQ page 2 KICK KEYS. ENV, LFO, GLO, ARP two pages each. (The
 # simulator's other scenarios keep the one round: home_pages 1 here.) pbs: the domain x 10 + its page (1x HOME, 2x SEQ,
 # 3x ENV, 4x LFO, 5x GLO, 6x ARP).
 #   app/build/host/loaf-breaker_host tests/scenarios/homepages.txt app/build/scenarios
@@ -133,7 +133,7 @@ expect hpos 10
 tap GLO
 wait 500
 expect pbs 51
-# SEQ: one page; again HOME
+# SEQ: page 1; again, page 2 (KICK KEYS, tests/scenarios/kickbank.txt); again page 1
 tap SEQ
 wait 500
 expect pbs 21
@@ -142,6 +142,12 @@ turn SELECT 1 10
 wait 300
 expect pbs 21
 tap SEQ
+wait 500
+expect pbs 22
+tap SEQ
+wait 500
+expect pbs 21
+tap HOME
 wait 500
 expect pbs 11
 expect hpos 1

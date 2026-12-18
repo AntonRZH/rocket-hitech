@@ -176,7 +176,7 @@ Each page button is a **domain**, named on the screen:
 | --- | --- | --- |
 | HOME | **LIVE**, the main page | Page 1: PERFORM, KICKS, SPLIT, GEN (GENERATOR), BRK SEQ (BSQ), DISPLAY (DISP); HOME held, page 2: SPLIT+ (SPL+), CHAOS, CHAOS+ (CHS+), SHRED. BEGINNER: PERFORM, GENERATOR, BRK SEQ, KICKS (§4) |
 | EDIT | **SOUNDS** | The kick's sections: P, ATTACK, BODY, TAIL, DIST, EQ, FX1, FX2, MORE (§9); EDIT again: the snare, the hat, the clap, the kick (§10) |
-| SEQ | **PATTERN** (the row starts with the pattern's name, P1+BP1) | BAR, LANE, FULL, STEP, GROOVE (§7); SEQ again goes back to HOME |
+| SEQ | **PATTERN** (the row starts with the pattern's name, P1+BP1) | Page 1: BAR, LANE, FULL, STEP, GROOVE; SEQ again, page 2: KICK KEYS (the white keys' kick rhythms, §7) |
 | ENV | **SONG** | Page 1: DROP, BUILD, BUILD BRK, DROP BANK; ENV again, page 2: TRACKS, PLAY, CHAIN, BRK CHAIN (§8) |
 | LFO | **MIX** | Page 1: LEVELS, ROUTING, MASTER, DYNAMICS; LFO again, page 2: FILTERS, BRK MIX, CROSS (§11) |
 | FX | **EFFECTS** | The four slots of the FX chain (§12); FX again goes back to HOME |
@@ -193,11 +193,12 @@ shows a WHAT'S NEW screen once after the update; any button lets it go.
 
 | Before | Now |
 | --- | --- |
-| A page's button again: back to HOME | Its second page; again, the first (FX and SEQ still go back to HOME) |
+| A page's button again: back to HOME | Its second page; again, the first (FX still goes back to HOME) |
 | HOME: PERFORM, GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED, BRK SEQ, KICKS in one round | Page 1: PERFORM, KICKS, SPLIT, GEN, BRK SEQ, DISPLAY; **HOME held**, page 2: SPLIT+, CHAOS, CHAOS+, SHRED. HOME alone, HOME held + SELECT: the page's next tab |
 | HOME held on PERFORM: waveform / slices | DISPLAY's K1 VIEW (HOME's last tab of page 1, the same page as SYSTEM › DISPLAY); BEGINNER as before |
 | ENV: TRACKS first | ENV: DROP first; ENV again: TRACKS, PLAY, CHAIN, BRK CHAIN |
 | LFO, GLO, ARP: every tab in one row | Two pages each (the table above) |
+| SEQ again: back to HOME | SEQ's page 2, KICK KEYS: the rhythms HOME › KICKS plays, BASE and four banks of your own |
 
 ### The same gestures everywhere
 
@@ -209,7 +210,7 @@ shows a WHAT'S NEW screen once after the update; any button lets it go.
 - **K1–K4** are the page's four settings, named on the cards.
 - **A page's button pressed again opens its other page** (ENV, LFO, GLO, ARP; EXPERT), on the tab you left it on;
   **1/2** or **2/2** at the tabs' right says which. HOME again goes to the page's next tab, **HOME held** to HOME's
-  other page; FX and SEQ again go back to HOME; EDIT again to the next sound. In BEGINNER every page is one page and its button again goes back to HOME.
+  other page; FX again goes back to HOME; EDIT again to the next sound. In BEGINNER every page is one page and its button again goes back to HOME.
 - **The white keys play slices** everywhere but on SEQ, BRK SEQ, ARP's effects and SYSTEM › MIDI (where they tap the
   tempo). On the SONG pages they still play slices: the knobs pick there.
 
@@ -532,6 +533,8 @@ PERFORM), its last in BEGINNER. Its sixteen tiles are the keys, each with its rh
 - **The lights**: in REPLACE, keys 1, 3, 5 … 15 fully lit and 2, 4 … 16 off, a mark to find a key by; the key
   playing (held or latched) blinks in REPLACE and is fully lit in KEYS ONLY and ADD.
 - K3, K4 and the black keys as on PERFORM.
+- **The rhythms are yours to write** on SEQ's page 2, KICK KEYS (EXPERT, SEQ twice, §7): BASE, the ones above, or
+  BANK 1–4 of your own; the bank picked there is the one played here.
 
 ## 5. The black keys
 
@@ -778,10 +781,32 @@ picks the view:
 | STEP | The break written step by step, the break stopped (below) | The step |
 | GROOVE | K1 SWING (the odd 16ths later), K2 FOLLOW (the keys follow the bar playing) | |
 
-**The white keys** set the 16 steps of the row or lane picked (on, off as the key comes up). **SEQ again** goes back
-to HOME.
+**The white keys** set the 16 steps of the row or lane picked (on, off as the key comes up). **SEQ again** opens
+page 2, KICK KEYS (EXPERT; in BEGINNER SEQ again goes back to HOME).
 
 ![SEQ › BAR: one bar of everything](img/seq-bar.png "BAR") ![SEQ › LANE: the kick's four bars and its steps' settings](img/seq-lane.png "LANE") ![SEQ › FULL: every bar of the four drums](img/seq-full.png "FULL")
+
+### KICK KEYS (SEQ's page 2, a TEST)
+
+The rhythms the white keys play on HOME › KICKS (§4), to write yourself. **BASE** is the built-in set (1 4/4, 2 1/8 …
+15 4/4 + FILL) and can't be changed; **BANK 1–4** start as a copy of it and are yours. The bank picked here is the one
+HOME › KICKS plays, and it is kept with SAVE.
+
+On top, the bank and the key edited with its rhythm's name; under it, that key's 16 steps large; at the foot, the
+sixteen keys as tiles, the one edited framed, the one playing blinking its step.
+
+| Control | Does |
+| --- | --- |
+| ALGORITHM, SELECT | The key edited, 1–16 |
+| White keys | The key's 16 steps on or off (a bank, not BASE) |
+| K1 BANK | BASE, BANK 1–4: the one edited and played |
+| K2 GRID | 1/16 (the steps) or 1/8T (TRI's roll, three a beat: no steps) |
+| K3 SHIFT | The key's steps a 16th later or earlier, round |
+| K4 RESET | Five detents right within 2 s: the key as BASE; five left: no kick |
+| SEL + ARP | Copy the bank; on another bank, paste (BASE pastes the built-in set) |
+
+**Key 16** (the kick once, never a rhythm) has its own settings in each bank: K2 TIMING, K3 REPEAT, K4 PITCH, as when
+held on HOME › KICKS.
 
 ### A drum lane
 
@@ -1536,7 +1561,7 @@ the plugin's track (channel 16) and the plugin's MIDI out back to the FM-1 for t
 | SEL + PRESETS | The kick (KICK 1–20); in the KICK menu, the pattern |
 | SEL + ENV | Build and drop |
 | SEL + EDIT | The next source: KICK, DRUMS, BREAK |
-| SEL + ARP | GROOVE; on a kick, a drum or a drop: copy, then paste |
+| SEL + ARP | GROOVE; on a kick, a drum, a drop or a KICK KEYS bank: copy, then paste |
 | SEL + SEQ | Copy the pattern, then paste |
 | SEL + SAVE | Undo / redo |
 | SEL + REC | On SEQ: clear the lane |
