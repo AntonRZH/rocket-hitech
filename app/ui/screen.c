@@ -486,7 +486,7 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
 /* (18 Dec 2026, a TEST, issue #10) HOME › KICKS: the sixteen white keys as tiles where the slices are, each its rhythm
  * in sixteen dots (the triplets twelve), the 16th playing white; the key held framed white; 16 a kick by hand; K2 OFF:
  * dimmed, the keys the slices */
-static void draw_kkeys(const brk_status_t *st, uint32_t keys)
+LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (noinline: the checker names it) */
 {
     uint32_t row, k, j;
     char t[4];
