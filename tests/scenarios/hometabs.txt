@@ -8,7 +8,7 @@ expect page 0
 expect tempo10 1700
 press HOME
 wait 100
-turn SELECT -1 10
+turn SELECT -2 10   # (18 Dec 2026: KICKS, a TEST, HOME's last; BRK SEQ before it)
 wait 600
 expect page 13
 expect chpg 3
@@ -27,7 +27,7 @@ expect tempo10 1720
 expect chpg 2
 press HOME
 wait 100
-turn SELECT 2 10
+turn SELECT 3 10   # (SHRED, BRK SEQ, KICKS, PERFORM)
 wait 100
 release HOME
 wait 300

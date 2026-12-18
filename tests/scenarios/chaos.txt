@@ -62,7 +62,7 @@ turn ALGO 1 10
 wait 600
 expect rkick >0
 expect rsnare >0
-# back on CHAOS after the restart; HOME: CHAOS+, SHRED, BRK SEQ (4 Dec 2026: HOME's last), PERFORM, then GENERATOR,
+# back on CHAOS after the restart; HOME: CHAOS+, SHRED, BRK SEQ, KICKS (18 Dec 2026: HOME's last), PERFORM, then GENERATOR,
 # SPLIT, CHAOS
 expect page 13
 expect chpg 0
@@ -75,7 +75,10 @@ wait 150
 expect chpg 2   # (29 Nov 2026: BRKCORE after CHAOS+)
 tap HOME
 wait 150
-expect chpg 3   # (BRK SEQ, the last)
+expect chpg 3   # (BRK SEQ)
+tap HOME
+wait 150
+expect page 0   # (18 Dec 2026, a TEST: KICKS, HOME's last, PG_HOME)
 tap HOME
 wait 150
 expect page 0

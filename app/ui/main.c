@@ -347,7 +347,12 @@ static void knob_turn(int k, int32_t d)
         if (k == EN_K1)                  /* the gate: how much of every slice sounds (complexity: GENERATOR); the knob
                                           * function's own code (4 Dec 2026: back from OFF, its value) */
             selk_turn(SK_GATE, 0, d);
-        else if (k == EN_K2)             /* the break's DJ filter (LOAF BREAKER: a low-pass alone) */
+        else if (k == EN_K2 && ui.hkick) {   /* (18 Dec 2026, a TEST: KICKS, the keys' kicks on or off) */
+            kk_mode = (uint8_t)clamp((int32_t)kk_mode + (d > 0 ? 1 : -1), 0, 3);
+            app_say("KICK KEYS", kk_mode == 1u ? "REPLACE WHILE HELD" : kk_mode == 2u ? "KEYS ONLY, NO SEQ" :
+                    kk_mode == 3u ? "ADDED TO THE SEQ" : "OFF: THE SLICES");
+            ui.redraw |= RG_BLOCKS | RG_FOOT;
+        } else if (k == EN_K2)           /* the break's DJ filter (LOAF BREAKER: a low-pass alone) */
             brk_flt_turn(d);             /* (LOAF BREAKER: a low-pass alone, pads.c) */
         else if (k == EN_K3)             /* GLOUPI BREAKS: the kick's own DJ filter (CHOPPAH: FX) */
             kick_flt_turn(d);            /* (LOAF BREAKER: SEQ's K2 the same) */
@@ -801,17 +806,13 @@ static int drum_hear_key(uint32_t i)    /* (white key i plays a drum to hear it:
                                           * CUSTOM has no snare, hat or clap: its keys 2-4 play slices) */
 }
 /* (18 Dec 2026, a TEST, issue #10, a player: "make the kick page like the home page but ... the kicks play when a key
- * is held down"; FLEXOR: "j'aimerais faire un test"): on the KICK menu (its EQ and FX parts too), playing, white keys
- * 1-15 held play the kicks in a rhythm instead of the pattern's (from the next 16th, as a roll; let go: the pattern's
- * again; several held: the last pressed, then the highest), key 16 one kick at once (stopped too, to play by hand).
- * Stopped, keys 1-4 still hear the drums. The black keys as everywhere. A bit a 16th of the bar; 0: TRI's triplets */
-static const uint16_t KR_MASK[15] = {0x1111u, 0x5555u, 0xFFFFu, 0u, 0x0101u, 0x0041u, 0x0441u, 0x0445u, 0x4441u,
-                                     0x0401u, 0x1249u, 0x4949u, 0x4444u, 0x1113u, 0xD111u};
-static const char *const KR_NAME[15] = {"4/4", "1/8", "1/16", "1/8T", "HALF", "1 7", "1 7 11", "1 3 7 11",
-                                        "1 7 11 15", "1 11", "1 4 7 10 13", "1 4 7 9 12 15", "OFFBEAT", "1 2 5 9 13",
-                                        "4/4 + FILL"};
+ * is held down"; FLEXOR: "avec K2 ... quand on est sur Kick dans Home, activer ou non la fonction pour remplacer le
+ * séquenceur"): HOME's last tab KICKS, K2 KICK KEYS (kk_mode) on: playing, white keys 1-15 held play the kicks in a
+ * rhythm (app.c KR_MASK; from the next 16th, as a roll; several held: the last pressed, then the highest), REPLACE the
+ * pattern's kicks while held, KEYS ONLY the pattern's kicks out on this tab, ADD on top of them; key 16 one kick at
+ * once (stopped, every key one kick). OFF: the keys the slices, as PERFORM. The black keys as everywhere */
 static int8_t kr_key = -1;
-static int kick_keys_page(void) { return ui.page == PG_KICK || KEQ_PG || IS_KFX(); }
+static int kick_keys_page(void) { return ui.page == PG_HOME && ui.hkick && kk_mode; }
 static void kick_keys_poll(uint32_t keys)   /* (each frame, after the white keys: the rhythm held, or none) */
 {
     uint32_t i, on = kick_keys_page() && playing_now();
@@ -824,6 +825,7 @@ static void kick_keys_poll(uint32_t keys)   /* (each frame, after the white keys
     }
     kick_rhy = kr_key < 0 ? 0u : KR_MASK[kr_key];
     kick_rtri = (uint8_t)(kr_key >= 0 && !KR_MASK[kr_key]);
+    kick_rmode = (uint8_t)(on ? kk_mode - 1u : 0u);
 }
 static int bk_knobs_held(void)           /* (0.9.57, FLEXOR: a black key held whose effect has knobs: they win over
                                           * SEL + K1-K4, on the foot and on the knobs) */
@@ -987,24 +989,25 @@ static uint8_t lb_hw_sel;               /* (0.9.79: the VST's core: SELECT turne
 /* HOME's tabs in order: 0 PERFORM, 1 GENERATOR, 2 SPLIT, 3 SPLIT+ (EXPERT; ui.sppg, 8 Dec 2026), 4 CHAOS, 5 CHAOS+, 6
  * SHRED (PG_CHAOS, ui.chpg 0..2), 7 BRK SEQ (chpg 3, EXPERT; 4 Dec 2026, FLEXOR: "remets le séquenceur de break ... dans le menu home ... tout à la fin";
  * after SPLIT 1-2 Dec, PATTERN's tab 3 Dec); HOME and SELECT (the VST) go round them, the TUTORIAL the first three */
-#define HOME_N 8u
+#define HOME_N 9u                        /* (18 Dec 2026, a TEST: 8 KICKS, PG_HOME with ui.hkick) */
 static uint32_t home_pos(void)
 {
-    return ui.page == PG_HOME ? 0u : ui.page == PG_GEN ? 1u : ui.page == PG_SPLIT ? 2u + (ui.sppg & 1u) :
+    return ui.page == PG_HOME ? (ui.hkick ? 8u : 0u) : ui.page == PG_GEN ? 1u : ui.page == PG_SPLIT ? 2u + (ui.sppg & 1u) :
            ui.chpg == 3u ? 7u : 4u + ui.chpg % 3u;
 }
 static void home_go(uint32_t p)
 {
-    ui.page = (uint8_t)(p == 0u ? PG_HOME : p == 1u ? PG_GEN : p <= 3u ? PG_SPLIT : PG_CHAOS);
+    ui.page = (uint8_t)(p == 0u || p == 8u ? PG_HOME : p == 1u ? PG_GEN : p <= 3u ? PG_SPLIT : PG_CHAOS);
+    ui.hkick = (uint8_t)(p == 8u);
     ui.sppg = (uint8_t)(p == 3u);
-    ui.chpg = (uint8_t)(p == 7u ? 3u : p >= 4u ? p - 4u : 0u);
+    ui.chpg = (uint8_t)(p == 7u ? 3u : p >= 4u && p <= 6u ? p - 4u : 0u);   /* (8, KICKS: PG_HOME) */
 }
 static uint32_t home_next(uint32_t p, int32_t d)
 {
     uint32_t k;
     for (k = 0; k < HOME_N; k++) {
         p = (p + (d > 0 ? 1u : HOME_N - 1u)) % HOME_N;
-        if (!(NOVICE && p >= 2u && p <= 6u) && !(tut_on() && p >= 2u && p <= 6u))   /* (the TUTORIAL: PERFORM,
+        if (!(NOVICE && ((p >= 2u && p <= 6u) || p == 8u)) && !(tut_on() && ((p >= 2u && p <= 6u) || p == 8u)))   /* (the TUTORIAL: PERFORM,
                                           * GENERATOR, BRK SEQ) */   /* (5 Dec 2026, FLEXOR: BEGINNER PERFORM,
                                           * GENERATOR, BRK SEQ as presets; SPLIT, CHAOS, CHAOS+, SHRED: EXPERT) */
             break;
@@ -1646,11 +1649,11 @@ static void input(void)
     for (i = 0; i < 16u; i++) {          /* white keys: slices, or a page's own */
         if (ui.page == PG_OVL)
             continue;
-        if (kick_keys_page() && (i == 15u || playing_now())) {   /* (18 Dec 2026, issue #10: the KICK menu's keys) */
+        if (kick_keys_page()) {          /* (18 Dec 2026, issue #10: HOME › KICKS's keys) */
             if (kdn >> WK[i] & 1u) {
-                if (i == 15u) {
+                if (i == 15u || !playing_now()) {
                     midi_drum(DR_KICK);
-                    app_say("KICK", "ONE SHOT");
+                    app_say("KICK", i == 15u ? "ONE SHOT" : KR_NAME[i]);
                     ui.aud_t = now;      /* (its card lit, as the keys stopped) */
                     ui.aud_d = 0u;
                     ui.redraw |= RG_BLOCKS;
@@ -2221,6 +2224,7 @@ static void input(void)
             ui.home_combo = (uint8_t)(ui.page == PG_HOME && tut_home_stay());
         } else {
             ui.page = PG_HOME;
+            ui.hkick = 0u;
             ui.redraw |= RG_FOOT | RG_BLOCKS;
             page_say();
         }
@@ -2851,6 +2855,8 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
             }
         } else if (i == 2)               /* GLOUPI BREAKS: the kick's filter (SEQ's K2 the same) */
             kick_flt_text(t);
+        else if (i == 1 && ui.hkick)     /* (18 Dec 2026: KICKS's K2) */
+            text_cat(t, KK_NAME[kk_mode & 3u]);
         else if (i == 1)                 /* the break's DJ filter (LOAF BREAKER: a low-pass) */
             brk_flt_text(t);
         else                             /* GLOUPI BREAKS: the kick's SUB decay; 0.9.86 ARP › HOME K4's function */
@@ -3059,10 +3065,11 @@ static void draw_tabs(void)
     }
     if (HOME_PG(ui.page)) {              /* HOME: PERFORM, GENERATOR (0.9.56, FLEXOR: SETTINGS in SYSTEM); SPLIT (0.9.71,
                                           * EXPERT) */
-        static const char *const HE[8] = {"PERFORM", "GENERATOR", "SPLIT", "SPLIT+", "CHAOS", "CHAOS+", "SHRED", "BRK SEQ"};   /*
+        static const char *const HE[9] = {"PERFORM", "GENERATOR", "SPLIT", "SPLIT+", "CHAOS", "CHAOS+", "SHRED", "BRK SEQ",
+                                          "KICKS"};   /*
                                           * (0.9.71 SPLIT, EXPERT; 0.9.75 CHAOS, 0.9.95 CHAOS+, 29 Nov 2026 BRKCORE;
                                           * BRK SEQ last again, 4 Dec 2026) */
-        static const char *const HS[8] = {"PERFORM", "GEN", "SPLIT", "SPL+", "CHAOS", "CHS+", "SHRED", "BRK SEQ"};   /* (the room) */
+        static const char *const HS[9] = {"PERFORM", "GEN", "SPLIT", "SPL+", "CHAOS", "CHS+", "SHRED", "BRK SEQ", "KICKS"};   /* (the room) */
         static const char *const HB[3] = {"PERFORM", "GENERATOR", "BRK SEQ"};   /* (5 Dec 2026, FLEXOR: BEGINNER, BRK SEQ
                                           * its presets; no SPLIT, CHAOS, CHAOS+, SHRED) */
         int32_t at = (int32_t)home_pos();
@@ -3218,7 +3225,7 @@ static void page_say(void)
     char t[48];                          /* (0.9.78: "KICK FX 1 MAGIC MBC X-OVER" is 26: 24 overflowed; app_say keeps 23) */
     t[0] = 0;
     switch (ui.page) {
-    case PG_HOME: text_cat(t, "PERFORM"); break;
+    case PG_HOME: text_cat(t, ui.hkick ? "KICKS" : "PERFORM"); break;
     case PG_GEN: text_cat(t, "GENERATOR"); break;
     case PG_SPLIT: text_cat(t, "SPLIT"); break;
     case PG_CHAOS: text_cat(t, ui.chpg == 3u ? "BRK SEQ" : ui.chpg == 2u ? "SHRED" : ui.chpg ? "CHAOS+" : "CHAOS"); break;
@@ -3319,6 +3326,8 @@ static float foot_norm(int i)            /* the page's knob i, 0..1, or -1 (no g
 {
     foot_bip = 0u;
     if (ui.page == PG_HOME) {            /* (0.9.82, FLEXOR: the foot's cards a fader where it means something) */
+        if (i == 1 && ui.hkick)
+            return -1.0f;                /* (KICKS's K2: a choice) */
         if (i == 0)
             return set.gate && set.gate < 100u ? (float)set.gate * 0.01f : 1.0f;   /* (OFF: all of each slice, at the
                                           * top: 95 % next to it, FLEXOR) */
@@ -3427,6 +3436,8 @@ static const char *knob_name(int i)
         name = "RETURN";                 /* (0.9.95: RISE's sweep back, no LATCH) */
     if (ui.page == PG_HOME && i == 3 && home_k4() != 10u)
         name = SK_NAME[home_k4() % SK_N];   /* (0.9.86: ARP › HOME K4's function; SUB DECAY as ever otherwise) */
+    if (ui.page == PG_HOME && i == 1 && ui.hkick)
+        name = "KICK KEYS";              /* (18 Dec 2026, a TEST: HOME › KICKS) */
     if (ui.page == PG_OVL && ui.opage == 1u && i == 3 && bk_fn(ui.bk_sel) == BKF_ARP)
         name = "ARP FX";                 /* (0.9.45: BLACK KEYS, an ARP key's own effect) */
     if (!LB_CUSTOM && ui.page == PG_TRACK && !ui.tpage && !RST_ON && i >= 2 && trk_now()->it[ui.trk_cur % TRK_ITEMS] == TI_DROP)
@@ -3481,7 +3492,7 @@ static int edit_page(void)              /* (0.9.82, FLEXOR: the KICK menu and th
 static int32_t page_sk(uint32_t i)
 {
     static const uint8_t HS[3] = {SK_GATE, SK_BFLT, 18u};   /* (HOME: GATE, BRK FLT, DRUM FLT, then HOME K4's) */
-    if (ui.page != PG_HOME || !trk_knob_ok((int)i) || !glo_knob_ok((int)i))
+    if (ui.page != PG_HOME || !trk_knob_ok((int)i) || !glo_knob_ok((int)i) || (i == 1u && ui.hkick))
         return -1;
     return i < 3u ? (int32_t)HS[i] : (int32_t)home_k4();
 }
@@ -4116,7 +4127,7 @@ void app_frame(void)
             ui.redraw |= RG_BLOCKS;
             app_say("HOME", ui.blocks ? "SLICES" : "WAVEFORM");
         }
-        ui.cdj = (uint8_t)(home && ui.page != PG_HSET && !ui.blocks);
+        ui.cdj = (uint8_t)(home && ui.page != PG_HSET && !ui.blocks && !(ui.page == PG_HOME && ui.hkick));
         if (ui.cdj && now - ui.panel_drawn >= 33u) {   /* (about 30 times a second: 0.178-0.253 20, FLEXOR 0.254: 30
                                           * again, smoother) */
             ui.redraw |= RG_BLOCKS;
@@ -4413,6 +4424,8 @@ void app_frame(void)
             draw_split();                /* (0.9.71: HOME's SPLIT) */
         else if (ui.page == PG_CHAOS)
             draw_chaos();                /* (0.9.75: HOME's CHAOS) */
+        else if (ui.page == PG_HOME && ui.hkick)
+            draw_kkeys(&st, ui.keys);    /* (18 Dec 2026, a TEST: HOME › KICKS) */
         else if (ui.cdj)
             draw_cdj(&st);
         else

@@ -483,6 +483,43 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
     cv_blit(0, 44);
 }
 
+/* (18 Dec 2026, a TEST, issue #10) HOME › KICKS: the sixteen white keys as tiles where the slices are, each its rhythm
+ * in sixteen dots (the triplets twelve), the 16th playing white; the key held framed white; 16 a kick by hand; K2 OFF:
+ * dimmed, the keys the slices */
+static void draw_kkeys(const brk_status_t *st, uint32_t keys)
+{
+    uint32_t row, k, j;
+    char t[4];
+    int32_t now = st->playing && st->bar64 >= 0 ? st->bar64 & 15 : -1;
+    for (row = 0; row < 2u; row++) {
+        cv_begin(240, 52, C_BLACK);
+        for (k = row * 8u; k < row * 8u + 8u; k++) {
+            int32_t x = 1 + (int32_t)(k % 8u) * 30, held = (keys >> WK[k]) & 1u;
+            int on = kk_mode && held;
+            uint16_t ground = on ? C_BLOCK_HI : C_BLOCK;
+            cv_rect(x, 0, 28, 50, held ? C_WHITE : ground);
+            if (held)
+                cv_rect(x + 2, 2, 24, 46, ground);
+            if (k == 15u) {              /* (a kick by hand: its shape) */
+                for (j = 0; j < 22u; j++) {
+                    int32_t h = (int32_t)(30u - j * 30u / 24u);
+                    cv_rect(x + 3 + (int32_t)j, 18 - h / 2, 1, h, !kk_mode ? C_LINE : on ? C_BLACK : C_HI);
+                }
+            } else {
+                uint32_t n = k == 3u ? 12u : 16u, m = KR_MASK[k];
+                for (j = 0; j < n; j++) {
+                    uint32_t s16 = k == 3u ? j * 4u / 3u : j, lit = k == 3u || (m >> j & 1u);
+                    uint16_t c = !kk_mode ? (lit ? C_GRAY : C_LINE) : !lit ? C_LINE :
+                                 on && (int32_t)s16 == now ? C_WHITE : on ? C_BLACK : C_HI;
+                    cv_rect(x + 3 + (int32_t)(j % 4u) * 6, 4 + (int32_t)(j / 4u) * 7, 4, 4, c);
+                }
+            }
+            int_text((int32_t)k + 1, t);
+            cv_text(x + 3, 35, &FONT_T, t, on ? C_BLACK : kk_mode ? C_AMB : C_LINE);
+        }
+        cv_blit(0, 88u + row * 52u);
+    }
+}
 static void draw_blocks(const brk_status_t *st, uint32_t keys)
 {
     uint32_t row, k, c;

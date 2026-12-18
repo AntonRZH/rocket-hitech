@@ -2887,6 +2887,18 @@ static volatile uint16_t kick_rhy;       /* (18 Dec 2026, a TEST, issue #10, FLE
                                           * held on the KICK menu, playing: the kicks this rhythm instead of the pattern's,
                                           * a bit a 16th of the bar (main.c's KR_MASK); 0 none */
 static volatile uint8_t kick_rtri;       /* (the same, its 8th-note triplets: TRI's roll) */
+static volatile uint8_t kick_rmode;      /* (the same: 0 a held key's rhythm replaces the pattern's kicks, 1 the pattern's
+                                          * kicks out while HOME › KICKS is shown (KEYS ONLY), 2 added to them) */
+static uint8_t kk_mode;                  /* (18 Dec 2026, FLEXOR: "avec K2 ... activer ou non la fonction"): HOME › KICKS's
+                                          * K2, RAM only (the TEST): 0 OFF (the keys the slices), 1 REPLACE, 2 KEYS ONLY,
+                                          * 3 ADD */
+static const char *const KK_NAME[4] = {"OFF", "REPLACE", "KEYS ONLY", "ADD"};
+/* (18 Dec 2026, a TEST, issue #10) the white keys' kick rhythms, a bit a 16th of the bar; 0: TRI's triplets */
+static const uint16_t KR_MASK[15] = {0x1111u, 0x5555u, 0xFFFFu, 0u, 0x0101u, 0x0041u, 0x0441u, 0x0445u, 0x4441u,
+                                     0x0401u, 0x1249u, 0x4949u, 0x4444u, 0x1113u, 0xD111u};
+static const char *const KR_NAME[15] = {"4/4", "1/8", "1/16", "1/8T", "HALF", "1 7", "1 7 11", "1 3 7 11",
+                                        "1 7 11 15", "1 11", "1 4 7 10 13", "1 4 7 9 12 15", "OFFBEAT", "1 2 5 9 13",
+                                        "4/4 + FILL"};
 /* (14 Dec 2026, FLEXOR: "il peut y en avoir qu'un seul latché à la fois"): X2, X4 or TRI latched on turns off the other
  * two that were latched on (their LATCH setting kept, as if the keys were swapped); one held without LATCH untouched */
 static void x2_solo(uint32_t q)
@@ -4877,7 +4889,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             uint32_t kxm = (uint32_t)kick_x2 | kick_ovl;   /* (0.9.55: the black keys' and the ARP's) */
             uint32_t krp = kroll ? kroll : (kxm & 4u || kick_rtri) ? 4u : 0u;   /* (0.9.55: TRI, a roll of its own, 4;
                                           * 18 Dec 2026: the KICK menu's triplet key too) */
-            const uint32_t krm = kick_rhy;   /* (18 Dec 2026, issue #10: a white key's rhythm, the pattern's kicks out) */
+            const uint32_t krm = kick_rhy, kmo = kick_rmode;   /* (18 Dec 2026, issue #10: a white key's rhythm; HOME ›
+                                          * KICKS's K2: replacing the pattern's kicks, alone, or added) */
             {                            /* LOAF BREAKER: three clicks: a build from the next bar (none: the drop
                                           * at this bar's end), or (building) the drop at the bar */
                 static uint8_t seen;
@@ -4992,12 +5005,18 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 uint32_t w = 0u, d, bar = idx[k] >> 4 & 3u;
                 for (d = DR_SNARE; d < NDRUMS; d++)   /* (LOAF BREAKER: every drum, its bar) */
                     w |= (uint32_t)(drum_now[d][bar] >> s & 1u) << (d - 1u);
-                if (krm) {               /* (18 Dec 2026, issue #10: the held key's rhythm, the last kick's note) */
+                if (krm && kmo == 2u && krm >> s & 1u && !(drum_now[DR_KICK][bar] >> s & 1u) && !krp && nk < 8u) {
+                    kpm[nk] = x2_pm;     /* (ADD: the key's kick where the pattern has none) */
+                    ka[nk++] = off[k];
+                }
+                if (krm && kmo != 2u) {  /* (18 Dec 2026, issue #10: the held key's rhythm, the last kick's note) */
                     if (krm >> s & 1u && !krp && nk < 8u) {
                         kpm[nk] = x2_pm;
                         ka[nk++] = off[k];
                     }
-                } else if (drum_now[DR_KICK][bar] >> s & 1u && !krp) {   /* (a KICK ROLL: its hits instead) */
+                } else if (kmo == 1u)    /* (KEYS ONLY: no key held, no kick) */
+                    ;
+                else if (drum_now[DR_KICK][bar] >> s & 1u && !krp) {   /* (a KICK ROLL: its hits instead) */
                     const pat_t *pp = &pats.p[set.pattern % NPAT];   /* (its note: this step of its bar) */
                     uint32_t ks = (bar % drum_bars(pp, DR_KICK)) * 16u + s;
                     int32_t kn = kick_note(pp, ks);

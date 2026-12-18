@@ -5,5 +5,6 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
 - KICK › MORE › LEVEL: the kick's loudness as heard (LUFS, measured as the breaks are, a little at a time, playing or
   stopped), a TARGET, MATCH (this kick's own TRIM set to reach it) and MATCH ALL (the twenty kicks, then back to
   yours): every kick at the same loudness, on every FM-1.
-- KICK menu (a TEST, from a player's idea): playing, the white keys play the kicks. Held, keys 1-15 each put a rhythm
-  in place of the pattern's kicks (4/4, 1/8, 1/16, 1/8T, HALF, 1 7, 1 7 11 ...), key 16 a single kick at once.
+- HOME › KICKS (a TEST, from a player's idea): the white keys play the kicks. K2 KICK KEYS turns it on: REPLACE (a key
+  held plays its rhythm instead of the pattern's kicks: 4/4, 1/8, 1/16, 1/8T, HALF, 1 7, 1 7 11 ...), KEYS ONLY (the
+  pattern's kicks out on this tab), ADD (on top of them); key 16 a single kick at once.

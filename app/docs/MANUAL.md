@@ -250,6 +250,7 @@ PRINT, a step written on STEP. Again: redo.
 | CHAOS, CHAOS+ | The break varied by its own drums | EXPERT |
 | SHRED | A breakcore move at the end of a bar | EXPERT |
 | BRK SEQ | A sequencer of the break's own kicks, snares and hats | EXPERT (BEGINNER: its presets) |
+| KICKS | The white keys play the kicks in rhythms (a TEST) | EXPERT |
 
 On HOME, **SELECT** is the tempo (1 BPM a detent) and **ALGORITHM** the break.
 
@@ -487,6 +488,19 @@ K4 PICK; the white keys play slices.
 ![BRK SEQ in BEGINNER: a preset picked, its lanes drawn as they play](img/brkseq-beginner.png "BRK SEQ in BEGINNER")
 
 ---
+
+### KICKS (a TEST)
+
+From a player's idea: the white keys play the kicks. HOME's last tab (HOME held + SELECT one detent left from
+PERFORM). Its sixteen tiles are the keys, each with its rhythm in sixteen dots.
+
+- **K2 KICK KEYS**: **OFF** (the keys play the slices, as PERFORM), **REPLACE** (a key held: its rhythm instead of the
+  pattern's kicks, from the next 16th; let go, the pattern's again), **KEYS ONLY** (on this tab the pattern's kicks are
+  out: only the keys'), **ADD** (the keys' kicks on top of the pattern's). Not kept at a restart (OFF).
+- **Keys 1–15**, playing: 1 4/4, 2 1/8, 3 1/16, 4 1/8T, 5 HALF, 6 1 7, 7 1 7 11, 8 1 3 7 11, 9 1 7 11 15, 10 1 11,
+  11 1 4 7 10 13, 12 1 4 7 9 12 15, 13 OFFBEAT, 14 1 2 5 9 13, 15 4/4 + FILL. Several held: the last pressed.
+- **Key 16** plays one kick at once, to play by hand; stopped, every key plays one kick.
+- K1, K3, K4 and the black keys as on PERFORM.
 
 ## 5. The black keys
 
@@ -961,10 +975,6 @@ white. Under it, the section's parts; at the foot, the part's four knobs as larg
   (the knobs as bars, the four drums' shapes).
 - **EDIT**: the next sound: SNARE, HAT, CLAP, KICK.
 - **Stopped**, white keys 1–4 play the kick, snare, hat and clap once, to hear them.
-- **Playing**, the white keys play the kicks (a TEST, from a player's idea): held, keys 1–15 put a rhythm in place of the
-  pattern's kicks from the next 16th (1 4/4, 2 1/8, 3 1/16, 4 1/8T, 5 HALF, 6 1 7, 7 1 7 11, 8 1 3 7 11, 9 1 7 11 15,
-  10 1 11, 11 1 4 7 10 13, 12 1 4 7 9 12 15, 13 OFFBEAT, 14 1 2 5 9 13, 15 4/4 + FILL); let go, the pattern's again.
-  Key 16 plays one kick at once, stopped too. The black keys as everywhere.
 
 ![The KICK menu: ATTACK's CLICK in RGB](img/kick-attack.png "The KICK menu") ![P: the built-in kicks](img/kick-preset.png "P")
 

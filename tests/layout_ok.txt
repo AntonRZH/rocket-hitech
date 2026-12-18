@@ -16,6 +16,7 @@ HCENTER @sv_numbers
 TOUCH @sv_step_picture
 HCENTER @sv_lane_picture
 VCENTER @draw_blocks        # the slices' numbers over their picture
+VCENTER @draw_kkeys         # HOME › KICKS: the keys' numbers over their rhythm, as the slices' (a TEST)
 VCENTER @draw_drums         # each drum's name and key over its hit's picture
 HCENTER @draw_drums
 TOUCH @draw_drums
