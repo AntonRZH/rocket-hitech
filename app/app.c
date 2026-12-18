@@ -5282,20 +5282,22 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 static float dt, de;
                 float depth = (float)(set.duck > 100u ? 100u : set.duck) * 0.01f;
                 float da = 1.0f / (1.0f + att_ms(set.duck_att) * 44.1f), dr = 1.0f - 1.0f / (rel_ms(set.duck_rel) * 44.1f);
+                float t = dt, e = de;    /* (18 Dec 2026: held through the block, not read and written a sample: the
+                                          * buffers' stores could have been them; the same values) */
                 int dp = set.duck_what == 1u || set.duck_what == 2u, db = set.duck_what != 2u;   /* (0.9.64: PERC,
                                           * the drums alone) */
                 uint32_t j = 0u;
                 for (i = 0; i < m; i++) {
                     float g;
                     while (j < nk && ka[j] <= i) {
-                        dt = 1.0f;
+                        t = 1.0f;
                         j++;
                     }
-                    de += (dt - de) * da;
-                    dt *= dr;
-                    g = 1.0f - depth * de;
+                    e += (t - e) * da;
+                    t *= dr;
+                    g = 1.0f - depth * e;
                     if (db) {
-                        mono[i] = mono[i] * g + depth * de * duck_pt[i];   /* (5 Dec 2026, FLEXOR: a role BREAK MIX
+                        mono[i] = mono[i] * g + depth * e * duck_pt[i];   /* (5 Dec 2026, FLEXOR: a role BREAK MIX
                                           * raises spared: +6 dB half the DUCK, +12 dB none; 0 bit for bit) */
                         echo[i] *= g;
                         verb[i] *= g;
@@ -5303,6 +5305,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                     if (dp)
                         perc[i] *= g;
                 }
+                dt = t;
+                de = e;
             }
             brk_fx_drum_type(dft_kind());   /* (0.9.67: its kind) */
             brk_fx_brk_type(set2.bft < BRK_DFTS ? set2.bft : BRK_DFT_CLASSIC);   /* (0.9.97: MIX › FILTERS) */
