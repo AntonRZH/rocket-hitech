@@ -15,7 +15,8 @@ const char *const KICK_PRESET_NAME[KICK_PRESETS] = {"909", "TECHNO", "EARLY HC",
 /* (0.9.39, FLEXOR: PRESET's round, K1 / OUT K4; DISTORTO out of it, its place kept for the kicks saved from it) */
 const uint8_t KICK_PRESET_ORD[KICK_PRESETS_ON] = {0u, 8u, 1u, 2u, 3u, 4u, 6u, 7u, 9u, 10u, 11u};
 
-static inline float soft(float x) { return x / (1.0f + brk_absf(x)); }
+/* (18 Dec 2026: |x| by its sign bit, brk_fabsf: 1 + |-0| is 1 all the same) */
+static inline float soft(float x) { return x / (1.0f + brk_fabsf(x)); }
 
 /* one kick sounding, its layers' state (the screen's shape renders its own) */
 typedef struct {
@@ -170,33 +171,43 @@ BRK_INL float wt_cls(uint32_t c, float h)
         t -= (float)(int32_t)t;
         if (t < 0.0f)
             t += 1.0f;
-        z = 1.0f - 4.0f * brk_absf(t - 0.5f);
+        z = 1.0f - 4.0f * brk_fabsf(t - 0.5f);
         return c == 2u ? (float)(int32_t)(z * 4.0f) * 0.25f : z;
     }
 }
 /* the table from base at a position (0..8): two curves, between them (one place each works out a curve: the RAM's room) */
 BRK_INL float wt_at(uint32_t base, float pos, float h)
 {
-    int32_t fi, j, n;
+    int32_t fi, n;
     float ff, z[2];
     pos = brk_clampf(pos, 0.0f, 8.0f);
     fi = (int32_t)pos;
     ff = pos - (float)fi;
     n = fi < 8 && ff > 0.0f ? 2 : 1;
-    if (base == 0u) {                    /* (CLASSIC: D+'s formulas; the others the table) */
-        for (j = 0; j < n; j++)
-            z[j] = wt_cls((uint32_t)(fi + j), h);
+#if !LB_CUSTOM
+    if (base == 0u)
+#else
+    (void)base;                          /* (the CUSTOM: CLASSIC alone, base always 0) */
+#endif
+    {                                    /* (CLASSIC: D+'s formulas; the others the table. 18 Dec 2026: the one or two
+                                          * curves one after the other, not in a loop: there, the FM-1's compiler took
+                                          * every curve's sums out of the loop, all nine worked out each sample, five
+                                          * divisions among them; the same values) */
+        z[0] = wt_cls((uint32_t)fi, h);
+        if (n == 2)
+            z[1] = wt_cls((uint32_t)fi + 1u, h);
     }
-#if !LB_CUSTOM                           /* (the CUSTOM: CLASSIC alone, base always 0) */
+#if !LB_CUSTOM
     else {                               /* (10 Dec 2026: where the input reads, worked out once for both curves: the
                                           * saturation's division one a sample, not two; the same values) */
         float xp = h * 0.25f + 0.25f, xs = 0.0f;
+        int32_t j;
         xp -= (float)(int32_t)xp;
         if (xp < 0.0f)
             xp += 1.0f;
         xp *= (float)(KICK_WT_N - 1u);
         if (!KICK_WT_PERB[base + (uint32_t)fi] || (n == 2 && !KICK_WT_PERB[base + (uint32_t)fi + 1u]))
-            xs = (h / (1.0f + brk_absf(h)) + 1.0f) * (0.5f * (float)(KICK_WT_N - 1u));
+            xs = (h / (1.0f + brk_fabsf(h)) + 1.0f) * (0.5f * (float)(KICK_WT_N - 1u));
         for (j = 0; j < n; j++) {
             uint32_t cv = base + (uint32_t)(fi + j);
             z[j] = wt_idx(cv, KICK_WT_PERB[cv] ? xp : xs) * (1.0f / KICK_WT_ONE);
@@ -872,7 +883,7 @@ BRK_INL float kv_tick_in(kv_t *v, const kc_t *c)
     if (c->hm_on) {                      /* (2 Dec 2026, FLEXOR) HARMONICS: what goes into the drive at its level followed
                                           * (u within +-1), the Chebyshev polynomials of u (a sine in: each harmonic
                                           * alone, at its level), at that level again; their offset taken off */
-        float a = brk_absf(y), u, u2, h;
+        float a = brk_fabsf(y), u, u2, h;
         v->hen = a > v->hen ? a : v->hen * 0.9999f;
         u = v->hen > 1e-4f ? brk_clampf(y / v->hen, -1.0f, 1.0f) : 0.0f;
         u2 = u * u;
@@ -933,7 +944,7 @@ BRK_INL float kv_tick_in(kv_t *v, const kc_t *c)
     if (c->tmix > 0.0f) {                /* LOAF BREAKER: TERROR: the sub (below ~110 Hz) kept, the rest driven into a
                                           * triangle fold (it folds back instead of flattening: the scream), then
                                           * clipped and its fizz rounded */
-        float h, z, a = brk_absf(out);
+        float h, z, a = brk_fabsf(out);
         v->tenv += (a - v->tenv) * (a > v->tenv ? 0.05f : c->trel);   /* (the kick's level: fast up, ~20 ms down;
                                           * TAIL: slower or faster) */
         v->tlo += (out - v->tlo) * c->tsub;
@@ -966,7 +977,7 @@ BRK_INL float kv_tick_in(kv_t *v, const kc_t *c)
     }
     if (c->t2mix > 0.0f) {               /* LOAF BREAKER: TERROR 2: the whole kick driven into a sine folder (round
                                           * and round: the screech), its mids pushed, clipped hard; the sub back under */
-        float a = brk_absf(out), z, m;
+        float a = brk_fabsf(out), z, m;
         v->t2env += (a - v->t2env) * (a > v->t2env ? 0.05f : 0.0012f);
         v->t2lo += (out - v->t2lo) * c->t2sub;   /* (~110 Hz) */
         z = brk_sin_turns(out * (c->de_x ? c->t2g * em : c->t2g) * 0.25f);   /* (|x| up to 1: a sine; past it, folded back and forth) */
@@ -997,7 +1008,7 @@ BRK_INL float kv_tick_in(kv_t *v, const kc_t *c)
             q = v->whold * c->wlev;
             z = (float)(int32_t)(q + (q >= 0.0f ? 0.5f : -0.5f)) / c->wlev;
         } else if (c->wtype == KICK_WR_SUBOCT) {
-            float a = brk_absf(out);
+            float a = brk_fabsf(out);
             v->wlp += (out - v->wlp) * c->wk;
             if (v->wprev <= 0.0f && v->wlp > 0.0f)
                 v->wff = -v->wff;        /* (a flip-flop on the body's rising zero: half its frequency) */
@@ -1053,7 +1064,7 @@ BRK_INL float kv_tick_in(kv_t *v, const kc_t *c)
         if (++v->rpos >= c->rlen)
             v->rpos = 0u;
         v->rout += (tap - v->rout) * 0.06f;
-        v->rlvl = brk_absf(v->rout) > v->rlvl ? brk_absf(v->rout) : v->rlvl * 0.9995f;
+        v->rlvl = brk_fabsf(v->rout) > v->rlvl ? brk_fabsf(v->rout) : v->rlvl * 0.9995f;
         out = brk_clampf(out + v->rout * c->rum * 1.5f, -1.2f, 1.2f);
     }
     if (c->csub > 0.0f) {                /* LOAF BREAKER: CLEAN SUB: the distorted kick's lows (~90 Hz down) out, a pure
@@ -1063,7 +1074,7 @@ BRK_INL float kv_tick_in(kv_t *v, const kc_t *c)
     }
     if (c->sp_n) {                       /* (0.9.71) TAIL MODE SPLIT: from sp_n, the kick faded into a clean sine on the
                                           * SUB's phase, as loud as the kick was there, falling as the SUB does */
-        float a = brk_absf(out);
+        float a = brk_fabsf(out);
         if (v->t < c->sp_n) {
             v->sp_env += (a - v->sp_env) * (a > v->sp_env ? 0.2f : 0.0015f);   /* (~15 ms down: a cycle's peak held) */
         } else {

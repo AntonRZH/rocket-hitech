@@ -2934,7 +2934,9 @@ static void sw_get(void)                 /* (at power-on, set2 read) */
     drum_mute = set2.sw[1];
 }
 #define LIM_LA 64u                       /* LOAF BREAKER: the output limiter's look-ahead, samples (1.5 ms) */
-static inline float lim_soft(float x)    /* over 0.95: rounded off, never reaching 1 */
+static inline __attribute__((always_inline)) float lim_soft(float x)   /* over 0.95: rounded off, never reaching 1
+                                          * (always inlined, 18 Dec 2026: app.c is built for size on the FM-1, where it
+                                          * stayed a call, twice a sample) */
 {
     float a = x < 0.0f ? -x : x;
     if (a <= 0.95f)
@@ -4641,13 +4643,29 @@ void app_tick(void)
 /* a meter: this block's peak, or the last one falling (about 20 dB a second) */
 static float meter(const float *x, uint32_t n, float last)
 {
-    float pk = 0.0f;
+    float pk = 0.0f, p1 = 0.0f;          /* (two peaks, every other sample each, then the higher: the same peak, the
+                                          * loop half as long; |x| by its sign bit cleared: -0 and NaN are never above
+                                          * a peak, as before, 17 Dec 2026) */
+    union { float f; uint32_t u; } a, b;
     uint32_t i;
-    for (i = 0; i < n; i++) {
-        float a = x[i] < 0.0f ? -x[i] : x[i];
-        if (a > pk)
-            pk = a;
+    for (i = 0; i + 2u <= n; i += 2u) {
+        a.f = x[i];
+        b.f = x[i + 1u];
+        a.u &= 0x7fffffffu;
+        b.u &= 0x7fffffffu;
+        if (a.f > pk)
+            pk = a.f;
+        if (b.f > p1)
+            p1 = b.f;
     }
+    if (i < n) {
+        a.f = x[i];
+        a.u &= 0x7fffffffu;
+        if (a.f > pk)
+            pk = a.f;
+    }
+    if (p1 > pk)
+        pk = p1;
     last *= 0.987f;
     return pk > last ? pk : last;
 }
@@ -5280,11 +5298,30 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                         kscope[c] = 0;
                     kscope_hit++;
                 }
-                for (i = i0; i < m && ki < KSC_N; i++, ki++) {
-                    int32_t v = (int32_t)(kick[i] * 1000.0f);
+                if (i0 < m && ki < KSC_N) {      /* (a column at a time, its peak in a local: put back as the column
+                                                  * ends and at the block's end, where the UI reads it, 17 Dec 2026) */
+                    uint32_t e = m - i0 < KSC_N - ki ? m : i0 + (KSC_N - ki), j;
+                    int32_t p, a;
                     c = ki * KSC_W / KSC_N;
-                    if ((v < 0 ? -v : v) > (kscope[c] < 0 ? -kscope[c] : kscope[c]))
-                        kscope[c] = (int16_t)(v > 32000 ? 32000 : v < -32000 ? -32000 : v);
+                    p = kscope[c];
+                    a = p < 0 ? -p : p;
+                    for (i = i0; i < e; ) {
+                        j = ((c + 1u) * KSC_N + KSC_W - 1u) / KSC_W - ki;   /* (to the next column's first sample) */
+                        j = j < e - i ? i + j : e;
+                        ki += j - i;
+                        for (; i < j; i++) {
+                            int32_t v = (int32_t)(kick[i] * 1000.0f);
+                            if ((v < 0 ? -v : v) > a) {
+                                p = v > 32000 ? 32000 : v < -32000 ? -32000 : v;
+                                a = p < 0 ? -p : p;
+                            }
+                        }
+                        kscope[c] = (int16_t)p;
+                        if (i < e) {
+                            p = kscope[++c];
+                            a = p < 0 ? -p : p;
+                        }
+                    }
                 }
             }
             brk_fx_kick_eq(kick, m);    /* LOAF BREAKER: HOME's KICK EQ */
@@ -5299,20 +5336,22 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 static float dt, de;
                 float depth = (float)(set.duck > 100u ? 100u : set.duck) * 0.01f;
                 float da = 1.0f / (1.0f + att_ms(set.duck_att) * 44.1f), dr = 1.0f - 1.0f / (rel_ms(set.duck_rel) * 44.1f);
+                float t = dt, e = de;    /* (18 Dec 2026: held through the block, not read and written a sample: the
+                                          * buffers' stores could have been them; the same values) */
                 int dp = set.duck_what == 1u || set.duck_what == 2u, db = set.duck_what != 2u;   /* (0.9.64: PERC,
                                           * the drums alone) */
                 uint32_t j = 0u;
                 for (i = 0; i < m; i++) {
                     float g;
                     while (j < nk && ka[j] <= i) {
-                        dt = 1.0f;
+                        t = 1.0f;
                         j++;
                     }
-                    de += (dt - de) * da;
-                    dt *= dr;
-                    g = 1.0f - depth * de;
+                    e += (t - e) * da;
+                    t *= dr;
+                    g = 1.0f - depth * e;
                     if (db) {
-                        mono[i] = mono[i] * g + depth * de * duck_pt[i];   /* (5 Dec 2026, FLEXOR: a role BREAK MIX
+                        mono[i] = mono[i] * g + depth * e * duck_pt[i];   /* (5 Dec 2026, FLEXOR: a role BREAK MIX
                                           * raises spared: +6 dB half the DUCK, +12 dB none; 0 bit for bit) */
                         echo[i] *= g;
                         verb[i] *= g;
@@ -5320,6 +5359,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                     if (dp)
                         perc[i] *= g;
                 }
+                dt = t;
+                de = e;
             }
             brk_fx_drum_type(dft_kind());   /* (0.9.67: its kind) */
             brk_fx_brk_type(set2.bft < BRK_DFTS ? set2.bft : BRK_DFT_CLASSIC);   /* (0.9.97: MIX › FILTERS) */
@@ -5489,12 +5530,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * under full scale */
             static float cenv;
             float thr = -0.36f * (float)(set.comp > 100u ? 100u : set.comp), sl = 1.0f - 1.0f / COMP_RATIO[set.comp_ratio & 7u];
-            float ca = 1.0f / (1.0f + att_ms(set.comp_att) * 44.1f), cr = 1.0f / (1.0f + rel_ms(set.comp_rel) * 44.1f);
+            float ck[2], ce = cenv;      /* (18 Dec 2026: the level held through the block; the release's and the
+                                          * attack's factors read from a pair, as the compiler made the choice of the two
+                                          * a division a sample; |l|, |r| by their sign bits: the same values) */
             float mk = -thr * sl * 0.5f, gmax = 0.0f;
+            ck[0] = 1.0f / (1.0f + rel_ms(set.comp_rel) * 44.1f);
+            ck[1] = 1.0f / (1.0f + att_ms(set.comp_att) * 44.1f);
             for (i = 0; i < m; i++) {
-                float a = brk_absf(l[i]) > brk_absf(r[i]) ? brk_absf(l[i]) : brk_absf(r[i]), over, gr, g;
-                cenv += (a - cenv) * (a > cenv ? ca : cr);
-                over = cenv > 1e-5f ? 6.0206f * brk_log2f(cenv) - thr : -1.0f;
+                float al = brk_fabsf(l[i]), ar = brk_fabsf(r[i]), a = al > ar ? al : ar, over, gr, g;
+                ce += (a - ce) * ck[a > ce];
+                over = ce > 1e-5f ? 6.0206f * brk_log2f(ce) - thr : -1.0f;
                 gr = over > 0.0f ? over * sl : 0.0f;
                 if (gr > gmax)
                     gmax = gr;
@@ -5502,6 +5547,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 l[i] *= g;               /* (held under full scale by the limiter after) */
                 r[i] *= g;
             }
+            cenv = ce;
             comp_gr = gmax > comp_gr * 0.97f ? gmax : comp_gr * 0.97f;
         } else
             comp_gr = 0.0f;
@@ -5512,50 +5558,74 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * not to wobble the bass); what still passes 0.95 rounded off softly under 1 */
             static float ll[LIM_LA], lr[LIM_LA], lenv, lg = 1.0f;
             static uint32_t lw;
+            float e = lenv, g = lg;      /* (held through the block, 18 Dec 2026: not the statics read and written a
+                                          * sample; the same values) */
+            uint32_t w = lw;
             for (i = 0; i < m; i++) {
-                float a = brk_absf(l[i]) > brk_absf(r[i]) ? brk_absf(l[i]) : brk_absf(r[i]), tgt, dl, dr;
-                if (a > lenv)
-                    lenv = a;            /* (seen ahead: at once) */
+                float al = brk_fabsf(l[i]), ar = brk_fabsf(r[i]);   /* (|l| and |r| by their sign bits, 17 Dec
+                                          * 2026: lenv the same, -0 adding nothing and NaN never above it, as before;
+                                          * as values, not a union, 18 Dec 2026: the FM-1's max then in registers, not
+                                          * through the stack) */
+                float a, tgt, dl, dr;
+                a = al > ar ? al : ar;
+                if (a > e)
+                    e = a;               /* (seen ahead: at once) */
                 else
-                    lenv += (a - lenv) * 0.00015f;   /* (~150 ms back) */
-                tgt = lenv > 0.95f ? 0.95f / lenv : 1.0f;
-                lg += (tgt - lg) * (tgt < lg ? 0.078f : 0.0003f);   /* (down within the look-ahead, up slowly) */
-                dl = ll[lw];
-                dr = lr[lw];
-                ll[lw] = l[i];
-                lr[lw] = r[i];
-                lw = (lw + 1u) % LIM_LA;
-                l[i] = lim_soft(dl * lg);
-                r[i] = lim_soft(dr * lg);
+                    e += (a - e) * 0.00015f;   /* (~150 ms back) */
+                tgt = e > 0.95f ? 0.95f / e : 1.0f;
+                g += (tgt - g) * (tgt < g ? 0.078f : 0.0003f);   /* (down within the look-ahead, up slowly) */
+                dl = ll[w];
+                dr = lr[w];
+                ll[w] = l[i];
+                lr[w] = r[i];
+                w = (w + 1u) % LIM_LA;
+                l[i] = lim_soft(dl * g);
+                r[i] = lim_soft(dr * g);
             }
+            lenv = e;
+            lg = g;
+            lw = w;
         }
         if (scope_on) {                  /* LOAF BREAKER: the CDJ view's columns (scope), from what leaves */
             static float l1, l2, pk[4];
             static uint32_t sn;
-            uint32_t len = 441000u / (set.tempo_x10 >= 400u ? set.tempo_x10 : 1700u), k;
+            uint32_t len = 441000u / (set.tempo_x10 >= 400u ? set.tempo_x10 : 1700u), s = sn;
+            float a1 = l1, a2 = l2, p0 = pk[0], p1 = pk[1], p2 = pk[2], p3 = pk[3];   /* (17 Dec 2026: held through
+                                          * the block, not the statics read and written a sample: the same sums) */
             for (i = 0; i < m; i++) {
-                float x = 0.5f * (l[i] + r[i]), v[4];
-                l1 += (x - l1) * 0.0285f;        /* (~200 Hz) */
-                l2 += (x - l2) * 0.356f;         /* (~2.5 kHz) */
-                v[0] = brk_absf(l1);
-                v[1] = brk_absf(l2 - l1);
-                v[2] = brk_absf(x - l2);
-                v[3] = brk_absf(l[i]) > brk_absf(r[i]) ? brk_absf(l[i]) : brk_absf(r[i]);
-                for (k = 0; k < 4u; k++)
-                    if (v[k] > pk[k])
-                        pk[k] = v[k];
-                if (++sn >= len) {
+                float x = 0.5f * (l[i] + r[i]), v;
+                a1 += (x - a1) * 0.0285f;        /* (~200 Hz) */
+                a2 += (x - a2) * 0.356f;         /* (~2.5 kHz) */
+                v = brk_fabsf(a1);       /* (|x| by its sign bit, 18 Dec 2026: no call a sample on the FM-1, whose
+                                          * app.c is built for size; the peaks the same, from +0 up, -0 and NaN never
+                                          * above them) */
+                p0 = v > p0 ? v : p0;
+                v = brk_fabsf(a2 - a1);
+                p1 = v > p1 ? v : p1;
+                v = brk_fabsf(x - a2);
+                p2 = v > p2 ? v : p2;
+                v = brk_fabsf(l[i]) > brk_fabsf(r[i]) ? brk_fabsf(l[i]) : brk_fabsf(r[i]);
+                p3 = v > p3 ? v : p3;
+                if (++s >= len) {
                     static const float G[4] = {300.0f, 380.0f, 520.0f, 255.0f};   /* (the bands as heard: the highs
                                           * up, they are quieter) */
                     uint8_t *c = scope[scope_w % SCOPE_N];
-                    for (k = 0; k < 4u; k++) {
-                        c[k] = (uint8_t)brk_clampf(pk[k] * G[k], 0.0f, 255.0f);
-                        pk[k] = 0.0f;
-                    }
-                    sn = 0u;
+                    c[0] = (uint8_t)brk_clampf(p0 * G[0], 0.0f, 255.0f);
+                    c[1] = (uint8_t)brk_clampf(p1 * G[1], 0.0f, 255.0f);
+                    c[2] = (uint8_t)brk_clampf(p2 * G[2], 0.0f, 255.0f);
+                    c[3] = (uint8_t)brk_clampf(p3 * G[3], 0.0f, 255.0f);
+                    p0 = p1 = p2 = p3 = 0.0f;
+                    s = 0u;
                     scope_w++;
                 }
             }
+            l1 = a1;
+            l2 = a2;
+            pk[0] = p0;
+            pk[1] = p1;
+            pk[2] = p2;
+            pk[3] = p3;
+            sn = s;
         }
         {                                /* the header's meter: as it leaves, after MASTER */
             float out = gain * (1.0f / 8388608.0f), a = meter(l, m, 0.0f) * out, b = meter(r, m, 0.0f) * out;

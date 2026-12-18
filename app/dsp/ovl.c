@@ -82,12 +82,43 @@ static float tap(uint32_t ch, float d)   /* the delay line, d samples back (line
     return (x0 + (x1 - x0) * f) * (1.0f / 16384.0f);
 }
 
+#define OVL_CH 32u                       /* (JET heard: the samples taken at a time, their input kept for its line) */
+
+/* DIVE (k OV_DIVE: the low-pass), RISE (the high-pass) or RADIO (the band, soft-clipped) over samples [i0, i1) of l and
+ * r, ev its fade: the filters' states s[2] in locals (its own function: their registers its own); the fade where it
+ * ends */
+__attribute__((noinline)) static float ov_flt(uint32_t k, svf_t *s, const svc_t *cc, float *l, float *r, uint32_t i0,
+                                              uint32_t i1, float ev, float dr, float a)
+{
+    svf_t s0 = s[0], s1 = s[1];
+    svc_t q = *cc;
+    uint32_t i;
+    for (i = i0; i < i1; i++) {
+        float e = ev = brk_clampf(ev + dr, 0.0f, 1.0f), w = e * a, f = k <= OV_RISE ? e : w, lp, bp, hp, y, x;
+        /* (f: the sweeps' AMOUNT is how far, RADIO's how much) */
+        if (e <= 0.0f)
+            continue;
+        x = l[i];
+        svf(&s0, &q, x, &lp, &bp, &hp);
+        y = k == OV_DIVE ? lp : k == OV_RISE ? hp : soft(bp * q.k * 3.0f);
+        l[i] = x + (y - x) * f;
+        x = r[i];
+        svf(&s1, &q, x, &lp, &bp, &hp);
+        y = k == OV_DIVE ? lp : k == OV_RISE ? hp : soft(bp * q.k * 3.0f);
+        r[i] = x + (y - x) * f;
+    }
+    s[0] = s0;
+    s[1] = s1;
+    return ev;
+}
+
 void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t mask)
 {
-    uint32_t on = p_on & mask, i, k, act = 0u, rate = p_rate, own, na = 0u, j;
+    uint32_t on = p_on & mask, i, k, act = 0u, rate = p_rate, own, na = 0u, j, jet, i0, i1;
     uint8_t ak[OVL_N];
     float amt[OVL_N], div = (float)(1u << rate), sweep_n = (float)(1u << p_sweep) * spb, inv = spb > 1.0f ? 1.0f / spb : 0.0f;
     svc_t c_dive, c_rise, c_radio;
+    float org[2][OVL_CH];                /* (JET heard: the input of the samples taken, for its line) */
     own = (mask >> OV_JET & 1u) != 0u;   /* (the line JET's pass's; 0.9.55: WOBBLE gone, JET its only reader) */
     {                                    /* (0.9.95, FLEXOR: RISE let go sweeps back down over RETURN, then fades) */
         uint32_t ret = p_ret > 6u ? 4u : p_ret;
@@ -123,15 +154,20 @@ void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t
             } else
                 ak[na++] = (uint8_t)k;
         }
-    if (!na) {                           /* nothing heard on: the line still listens (a clean start for JET) */
-        for (i = 0; line && i < n; i++) {
+    jet = line && (act >> OV_JET & 1u);   /* (JET heard: it reads the line as it is written, sample by sample) */
+    if (line && !jet) {                  /* the line: what comes in (JET off: a clean start for it; read by none here) */
+        i = n > OVL_LINE ? n - OVL_LINE : 0u;   /* (18 Dec 2026: the block's last OVL_LINE alone: those before would be
+                                          * written over within it; the line and wpos end the same) */
+        wpos = (wpos + i) % OVL_LINE;
+        for (; i < n; i++) {
             line[wpos] = (int16_t)(brk_clampf(l[i], -1.99f, 1.99f) * 16384.0f);
             line[OVL_LINE + wpos] = (int16_t)(brk_clampf(r[i], -1.99f, 1.99f) * 16384.0f);
             if (++wpos >= OVL_LINE)      /* (round the line: a compare, not a division a sample) */
                 wpos = 0u;
         }
-        return;
     }
+    if (!na)                             /* nothing heard on */
+        return;
     {                                    /* the filters' coefficients, for this block */
         float td = brk_clampf((float)held[OV_DIVE] / (sweep_n > 1.0f ? sweep_n : 1.0f), 0.0f, 1.0f);
         float tr = brk_clampf((float)held[OV_RISE] / (sweep_n > 1.0f ? sweep_n : 1.0f), 0.0f, 1.0f);
@@ -141,102 +177,112 @@ void ovl_process(float *l, float *r, uint32_t n, float beat, float spb, uint32_t
         svc(&c_rise, 20.0f * brk_exp2f_c(tr * (3.0f + 5.5f * amt[OV_RISE])), 0.8f + 0.9f * amt[OV_RISE]);
         svc(&c_radio, 1300.0f, 1.2f + 3.0f * amt[OV_RADIO]);
     }
-    for (i = 0; i < n; i++) {
-        float x[2], bp_ = beat + (float)i * inv, ph;
-        x[0] = l[i];
-        x[1] = r[i];
-        if (line) {                      /* the line: what comes in (JET reads it) */
-            line[wpos] = (int16_t)(brk_clampf(x[0], -1.99f, 1.99f) * 16384.0f);
-            line[OVL_LINE + wpos] = (int16_t)(brk_clampf(x[1], -1.99f, 1.99f) * 16384.0f);
-        }
+    /* (18 Dec 2026) an effect at a time over the block: each sample still goes through the effects in their order and
+     * each effect's state moves as it did, the same sums in the same order (bit for bit). The loop over the effects
+     * within each sample before had JET's sine and its line's places (two divisions) worked out every sample, JET heard
+     * or not (the optimiser took them out of that loop), and no filter's state in registers. JET heard: OVL_CH samples
+     * at a time, their input kept for its line (written as JET reads it) */
+    for (i0 = 0; i0 < n; i0 = i1) {
+        i1 = jet && n - i0 > OVL_CH ? i0 + OVL_CH : n;
+        if (jet)
+            for (i = i0; i < i1; i++) {
+                org[0][i - i0] = l[i];
+                org[1][i - i0] = r[i];
+            }
         for (j = 0; j < na; j++) {
-            float e, w;
-            uint32_t c;
+            float ev, dr, a, e, w;
             k = ak[j];
-            e = env[k] = brk_clampf(env[k] + ((on >> k) & 1u ? RAMP : -RAMP), 0.0f, 1.0f);
-            held[k]++;
-            w = e * amt[k];              /* how much of it */
-            if (e <= 0.0f)
-                continue;
-            switch (k) {
-            case OV_DIVE: case OV_RISE: case OV_RADIO:
-                for (c = 0; c < 2u; c++) {
-                    float lp, bp, hp, y;
-                    const svc_t *cc = k == OV_DIVE ? &c_dive : k == OV_RISE ? &c_rise : &c_radio;
-                    svf(&sv[k][c], cc, x[c], &lp, &bp, &hp);
-                    y = k == OV_DIVE ? lp : k == OV_RISE ? hp : k == OV_RADIO ? soft(bp * cc->k * 3.0f) : bp * cc->k * 1.4f;
-                    x[c] += (y - x[c]) * (k <= OV_RISE ? e : w);   /* (the sweeps: AMOUNT is how far) */
+            ev = env[k];
+            dr = (on >> k) & 1u ? RAMP : -RAMP;
+            a = amt[k];
+            held[k] += i1 - i0;
+            if (k <= OV_RADIO)           /* (the filters: their states in locals, a function of their own) */
+                ev = ov_flt(k, sv[k], k == OV_DIVE ? &c_dive : k == OV_RISE ? &c_rise : &c_radio, l, r, i0, i1, ev, dr, a);
+            else
+                for (i = i0; i < i1; i++) {
+                    float bp_ = beat + (float)i * inv, ph;
+                    uint32_t c;
+                    e = ev = brk_clampf(ev + dr, 0.0f, 1.0f);
+                    w = e * a;
+                    if (k == OV_JET && jet) {   /* (JET heard: the line written as it reads it) */
+                        line[wpos] = (int16_t)(brk_clampf(org[0][i - i0], -1.99f, 1.99f) * 16384.0f);
+                        line[OVL_LINE + wpos] = (int16_t)(brk_clampf(org[1][i - i0], -1.99f, 1.99f) * 16384.0f);
+                    }
+                    if (e > 0.0f) {
+                        float xs[2];
+                        xs[0] = l[i];
+                        xs[1] = r[i];
+                        switch (k) {
+                        case OV_CRUSH: {         /* 16 bits down to 3 */
+                            float q = brk_exp2f(-(15.0f - 12.0f * a));
+                            for (c = 0; c < 2u; c++) {
+                                float y = (float)(int32_t)(xs[c] / q + (xs[c] < 0.0f ? -0.5f : 0.5f)) * q;
+                                xs[c] += (y - xs[c]) * e;
+                            }
+                            break;
+                        }
+                        case OV_LOFI:            /* each sample held 2 .. 24 times */
+                            if (hold_n == 0u) {
+                                hold_v[0] = xs[0];
+                                hold_v[1] = xs[1];
+                            }
+                            hold_n = (hold_n + 1u) % (2u + (uint32_t)(22.0f * a));
+                            for (c = 0; c < 2u; c++)
+                                xs[c] += (hold_v[c] - xs[c]) * e;
+                            break;
+                        case OV_DIST: {
+                            float g = 1.0f + 30.0f * a, mk = 0.9f * (1.0f + g) / g;
+                            for (c = 0; c < 2u; c++)
+                                xs[c] += (soft(xs[c] * g) * mk * 0.5f - xs[c]) * e;
+                            break;
+                        }
+                        case OV_RING: {          /* 90 .. 1200 Hz */
+                            float m = brk_sin_turns(ring_ph);
+                            ring_ph = frac(ring_ph + (90.0f * brk_exp2f(3.7f * a)) / SR);
+                            for (c = 0; c < 2u; c++)
+                                xs[c] += (xs[c] * m - xs[c]) * e;
+                            break;
+                        }
+                        case OV_CHOP: case OV_GATE: {   /* the level cut on the beat's grid: on the first half of each */
+                            float d = k == OV_CHOP ? div : div * 2.0f, *g = k == OV_CHOP ? &chop_g : &gate_g;
+                            float want = frac(bp_ * d) < 0.5f ? 1.0f : 1.0f - a;
+                            *g += (want - *g) * 0.05f;   /* (~0.5 ms: no clicks) */
+                            for (c = 0; c < 2u; c++)
+                                xs[c] += (xs[c] * *g - xs[c]) * e;
+                            break;
+                        }
+                        case OV_DUCK: {          /* a pump: down on each beat, back up over it */
+                            float p = 1.0f - frac(bp_), g = 1.0f - a * p * p * p;
+                            for (c = 0; c < 2u; c++)
+                                xs[c] += (xs[c] * g - xs[c]) * e;
+                            break;
+                        }
+                        case OV_PAN: {           /* left, right, a cycle every four of the rate */
+                            float p = w * brk_sin_turns(bp_ * div * 0.25f);
+                            xs[0] *= 1.0f - p;
+                            xs[1] *= 1.0f + p;
+                            break;
+                        }
+                        case OV_BOOM:            /* the low end up: + its 110 Hz low-pass, soft-clipped */
+                            for (c = 0; c < 2u; c++) {
+                                boom_lp[c] += (xs[c] - boom_lp[c]) * 0.0156f;
+                                xs[c] += (soft((xs[c] + boom_lp[c] * 3.0f * a) * 1.2f) - xs[c]) * e;
+                            }
+                            break;
+                        default:                 /* JET, a flanger sweeping once a bar (the last: none after it) */
+                            ph = 0.5f + 0.5f * brk_sin_turns(bp_ * 0.25f + jet_ph);
+                            if (line)
+                                for (c = 0; c < 2u; c++)
+                                    xs[c] += ((xs[c] + tap(c, 8.0f + 200.0f * ph)) * 0.6f - xs[c]) * w;
+                            break;
+                        }
+                        l[i] = xs[0];
+                        r[i] = xs[1];
+                    }
+                    if (k == OV_JET && jet && ++wpos >= OVL_LINE)
+                        wpos = 0u;
                 }
-                break;
-            case OV_CRUSH: {                 /* 16 bits down to 3 */
-                float q = brk_exp2f(-(15.0f - 12.0f * amt[k]));
-                for (c = 0; c < 2u; c++) {
-                    float y = (float)(int32_t)(x[c] / q + (x[c] < 0.0f ? -0.5f : 0.5f)) * q;
-                    x[c] += (y - x[c]) * e;
-                }
-                break;
-            }
-            case OV_LOFI:                    /* each sample held 2 .. 24 times */
-                if (hold_n == 0u) {
-                    hold_v[0] = x[0];
-                    hold_v[1] = x[1];
-                }
-                hold_n = (hold_n + 1u) % (2u + (uint32_t)(22.0f * amt[k]));
-                for (c = 0; c < 2u; c++)
-                    x[c] += (hold_v[c] - x[c]) * e;
-                break;
-            case OV_DIST: {
-                float g = 1.0f + 30.0f * amt[k], mk = 0.9f * (1.0f + g) / g;
-                for (c = 0; c < 2u; c++)
-                    x[c] += (soft(x[c] * g) * mk * 0.5f - x[c]) * e;
-                break;
-            }
-            case OV_RING: {                  /* 90 .. 1200 Hz */
-                float m = brk_sin_turns(ring_ph);
-                ring_ph = frac(ring_ph + (90.0f * brk_exp2f(3.7f * amt[k])) / SR);
-                for (c = 0; c < 2u; c++)
-                    x[c] += (x[c] * m - x[c]) * e;
-                break;
-            }
-            case OV_CHOP: case OV_GATE: {    /* the level cut on the beat's grid: on the first half of each */
-                float d = k == OV_CHOP ? div : div * 2.0f, *g = k == OV_CHOP ? &chop_g : &gate_g;
-                float want = frac(bp_ * d) < 0.5f ? 1.0f : 1.0f - amt[k];
-                *g += (want - *g) * 0.05f;   /* (~0.5 ms: no clicks) */
-                for (c = 0; c < 2u; c++)
-                    x[c] += (x[c] * *g - x[c]) * e;
-                break;
-            }
-            case OV_DUCK: {                  /* a pump: down on each beat, back up over it */
-                float p = 1.0f - frac(bp_), g = 1.0f - amt[k] * p * p * p;
-                for (c = 0; c < 2u; c++)
-                    x[c] += (x[c] * g - x[c]) * e;
-                break;
-            }
-            case OV_PAN: {                   /* left, right, a cycle every four of the rate */
-                float p = w * brk_sin_turns(bp_ * div * 0.25f);
-                x[0] *= 1.0f - p;
-                x[1] *= 1.0f + p;
-                break;
-            }
-            case OV_BOOM:                    /* the low end up: + its 110 Hz low-pass, soft-clipped */
-                for (c = 0; c < 2u; c++) {
-                    boom_lp[c] += (x[c] - boom_lp[c]) * 0.0156f;
-                    x[c] += (soft((x[c] + boom_lp[c] * 3.0f * amt[k]) * 1.2f) - x[c]) * e;
-                }
-                break;
-            case OV_JET:                     /* a flanger, sweeping once a bar */
-                ph = 0.5f + 0.5f * brk_sin_turns(bp_ * 0.25f + jet_ph);
-                if (line)
-                    for (c = 0; c < 2u; c++)
-                        x[c] += ((x[c] + tap(c, 8.0f + 200.0f * ph)) * 0.6f - x[c]) * w;
-                break;
-            default:                         /* (0.9.55: KICK X2, X4, TRI: the app's render, no sound here) */
-                break;
-            }
+            env[k] = ev;
         }
-        if (line && ++wpos >= OVL_LINE)
-            wpos = 0u;
-        l[i] = x[0];
-        r[i] = x[1];
     }
 }
