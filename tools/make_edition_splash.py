@@ -37,8 +37,26 @@ for i, sl in enumerate(ndimage.find_objects(_lab)):
         continue
     cx = sl[1].start + np.nonzero(m)[1].mean()
     _seed[sl][m] = 1 + next(j for j, e in enumerate(_EDGE) if cx < e)
+# the darker fill at the letters' feet (under 55) joins its letter's seed when it touches only that letter's
+_lab2, _ = ndimage.label((_L > 32) & (_a[..., 3] > 200) & _band)
+for sl, k in zip(ndimage.find_objects(_lab2), range(1, _lab2.max() + 1)):
+    m = _lab2[sl] == k
+    ls = np.unique(_seed[sl][m])
+    ls = ls[ls > 0]
+    if len(ls) == 1:
+        _seed[sl][m] = ls[0]
 _ix = ndimage.distance_transform_edt(_seed == 0, return_distances=False, return_indices=True)
 SEG = _seed[_ix[0], _ix[1]] * ((_a[..., 3] > 0) & _band)
+# K's leg runs into E's foot (one fill, no outline between them): split along the leg's slope, K left of it
+SPLIT_KE = [(895, 1126), (927, 1126), (946, 1196), (895, 1196)]
+ZONE_KE = [(895, 1126), (960, 1126), (960, 1196), (895, 1196)]   # (where both get their outline back)
+_m = Image.new('L', SRC.size, 0)
+ImageDraw.Draw(_m).polygon(SPLIT_KE, fill=255)
+_z = Image.new('L', SRC.size, 0)
+ImageDraw.Draw(_z).polygon(ZONE_KE, fill=255)
+_ke = np.isin(SEG, [1 + _NAMES.index('K'), 1 + _NAMES.index('E2')]) & (np.array(_z) > 0)
+SEG[_ke & (np.array(_m) > 0)] = 1 + _NAMES.index('K')
+SEG[_ke & (np.array(_m) == 0)] = 1 + _NAMES.index('E2')
 
 def piece(letters, poly=None, erase=(), outline=()):
     """the letters named (their own pixels), within poly if given, cropped to their box; erase: polygons made
@@ -73,14 +91,14 @@ def piece(letters, poly=None, erase=(), outline=()):
     return im.crop((bb[0], LT, bb[2], 1195)), bb[0]
 
 LOAF, _ = piece(['LOAF'])
-K, _ = piece(['K'])
+K, _ = piece(['K'], outline=[ZONE_KE])
 KER, _ = piece(['K', 'E2', 'R2'])
-BREAK, _ = piece(['B', 'R1', 'E1', 'A', 'K'])
+BREAK, _ = piece(['B', 'R1', 'E1', 'A', 'K'], outline=[ZONE_KE])
 # I: K's stem alone (its arms and leg cut away right of the stem)
-I, _ = piece(['K'], [(800, LT), (896, LT), (896, 962), (887, 975), (887, 1140), (900, 1195), (800, 1195)],
-             outline=[[(887, 960), (960, 960), (960, 1195), (887, 1195)]])
+I, _ = piece(['K'], [(800, LT), (896, LT), (896, 962), (887, 975), (887, 1140), (889, 1195), (800, 1195)],
+             outline=[[(887, 960), (960, 960), (960, 1195), (887, 1195)], ZONE_KE])
 # C: E without its middle arm
-C, _ = piece(['E2'], erase=[[(962, 1012), (1010, 1012), (1010, 1046), (976, 1046), (964, 1057),
+C, _ = piece(['E2'], outline=[ZONE_KE], erase=[[(962, 1012), (1010, 1012), (1010, 1046), (976, 1046), (964, 1057),
                             (962, 1057)]])
 
 def line(parts, gaps):
