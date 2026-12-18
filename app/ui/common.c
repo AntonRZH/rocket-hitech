@@ -455,6 +455,13 @@ static void lc_box(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *s
 #define LC_CHECK(sy) ((void)0)
 #define LC_DROP() ((void)0)
 #endif
+#if defined(__GNUC__)                    /* (the canvas's pixels two at a time: the fills below, rows_send's sums) */
+typedef uint32_t lb_px2 __attribute__((__may_alias__));
+#define LB_FENCE() __asm__ volatile("" ::: "memory")
+#if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#define LB_ROWW 1                        /* (rows_send: a row's words read whole, p[i] | p[i + 1] << 16; 17 Dec 2026) */
+#endif
+#endif
 static uint32_t row_h[240];
 static void rows_forget(uint32_t y, uint32_t h)
 {
@@ -472,11 +479,22 @@ static void rows_send(uint32_t x, uint32_t y)
         cv_blit(x, y);
         return;
     }
+#ifdef LB_ROWW
+    LB_FENCE();
+#endif
     for (r = 0; r < cv_h && y + r < 240u; r++) {
         const uint16_t *p = cv_px + r * 240u;
         uint32_t h = 2166136261u;
-        for (i = 0; i < 240u; i += 2u)
-            h = (h ^ ((uint32_t)p[i] | (uint32_t)p[i + 1u] << 16)) * 16777619u;
+#ifdef LB_ROWW
+        if (!((uintptr_t)p & 3u)) {
+            const lb_px2 *a = (const lb_px2 *)(const void *)p, *e = a + 120;
+            do
+                h = (h ^ *a) * 16777619u;
+            while (++a < e);
+        } else
+#endif
+            for (i = 0; i < 240u; i += 2u)
+                h = (h ^ ((uint32_t)p[i] | (uint32_t)p[i + 1u] << 16)) * 16777619u;
         h |= 1u;                         /* (never 0: 0 is "not known") */
         if (h != row_h[y + r]) {
             row_h[y + r] = h;
@@ -570,8 +588,6 @@ static void scr_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
  * through a may_alias type and between fences: nothing else of the canvas moved across them (the host takes
  * __attribute__ away). Another compiler: gfx.c's own */
 #if defined(__GNUC__)
-typedef uint32_t lb_px2 __attribute__((__may_alias__));
-#define LB_FENCE() __asm__ volatile("" ::: "memory")
 static void lb_begin(uint32_t w, uint32_t h, uint16_t bg)
 {
     uint32_t v = swap16(bg), n;
