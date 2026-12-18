@@ -2900,7 +2900,9 @@ static void sw_get(void)                 /* (at power-on, set2 read) */
     drum_mute = set2.sw[1];
 }
 #define LIM_LA 64u                       /* LOAF BREAKER: the output limiter's look-ahead, samples (1.5 ms) */
-static inline float lim_soft(float x)    /* over 0.95: rounded off, never reaching 1 */
+static inline __attribute__((always_inline)) float lim_soft(float x)   /* over 0.95: rounded off, never reaching 1
+                                          * (always inlined, 18 Dec 2026: app.c is built for size on the FM-1, where it
+                                          * stayed a call, twice a sample) */
 {
     float a = x < 0.0f ? -x : x;
     if (a <= 0.95f)
@@ -5493,29 +5495,33 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                                           * not to wobble the bass); what still passes 0.95 rounded off softly under 1 */
             static float ll[LIM_LA], lr[LIM_LA], lenv, lg = 1.0f;
             static uint32_t lw;
+            float e = lenv, g = lg;      /* (held through the block, 18 Dec 2026: not the statics read and written a
+                                          * sample; the same values) */
+            uint32_t w = lw;
             for (i = 0; i < m; i++) {
-                union { float f; uint32_t u; } al, ar;   /* (|l| and |r| by their sign bits, 17 Dec 2026: lenv the
-                                                          * same, -0 adding nothing and NaN never above it, as before) */
+                float al = brk_fabsf(l[i]), ar = brk_fabsf(r[i]);   /* (|l| and |r| by their sign bits, 17 Dec
+                                          * 2026: lenv the same, -0 adding nothing and NaN never above it, as before;
+                                          * as values, not a union, 18 Dec 2026: the FM-1's max then in registers, not
+                                          * through the stack) */
                 float a, tgt, dl, dr;
-                al.f = l[i];
-                ar.f = r[i];
-                al.u &= 0x7fffffffu;
-                ar.u &= 0x7fffffffu;
-                a = al.f > ar.f ? al.f : ar.f;
-                if (a > lenv)
-                    lenv = a;            /* (seen ahead: at once) */
+                a = al > ar ? al : ar;
+                if (a > e)
+                    e = a;               /* (seen ahead: at once) */
                 else
-                    lenv += (a - lenv) * 0.00015f;   /* (~150 ms back) */
-                tgt = lenv > 0.95f ? 0.95f / lenv : 1.0f;
-                lg += (tgt - lg) * (tgt < lg ? 0.078f : 0.0003f);   /* (down within the look-ahead, up slowly) */
-                dl = ll[lw];
-                dr = lr[lw];
-                ll[lw] = l[i];
-                lr[lw] = r[i];
-                lw = (lw + 1u) % LIM_LA;
-                l[i] = lim_soft(dl * lg);
-                r[i] = lim_soft(dr * lg);
+                    e += (a - e) * 0.00015f;   /* (~150 ms back) */
+                tgt = e > 0.95f ? 0.95f / e : 1.0f;
+                g += (tgt - g) * (tgt < g ? 0.078f : 0.0003f);   /* (down within the look-ahead, up slowly) */
+                dl = ll[w];
+                dr = lr[w];
+                ll[w] = l[i];
+                lr[w] = r[i];
+                w = (w + 1u) % LIM_LA;
+                l[i] = lim_soft(dl * g);
+                r[i] = lim_soft(dr * g);
             }
+            lenv = e;
+            lg = g;
+            lw = w;
         }
         if (scope_on) {                  /* LOAF BREAKER: the CDJ view's columns (scope), from what leaves */
             static float l1, l2, pk[4];
