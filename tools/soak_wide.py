@@ -423,7 +423,9 @@ def main():
     # KIL, KILL BREAK, a drum's kill latched, the faders down: RESET › EVERYTHING, then it must play and sound)
     # (HOME, GLO, HOME, GLO: SYSTEM either way. The TUTORIAL may be running (SETUP K3 left of BEGINNER, a first start
     # after RESET ALL): its GLO quits it and goes nowhere, so a single GLO left HOME's K2 turned, not RESET's)
-    out += ["expect peak_db_max 0.1", "midi USB FC", "wait 300", "jack in", "master 4095",
+    # (CONTROLLER on, its CC 127 the last thing before: the presses and the turns went to the VST until 3 s had passed,
+    # RESET never reached, seed 6 on 18 Dec 2026: its CC 127 at 0 first, the FM-1's own again)
+    out += ["expect peak_db_max 0.1", "midi USB BF 7F 00", "midi USB FC", "wait 300", "jack in", "master 4095",
             "tap HOME", "tap GLO", "wait 100", "tap HOME", "wait 100", "tap GLO", "wait 100", "turn SELECT -1 10", "wait 100", "turn K4 -30 1", "turn K4 30 1",
             "wait 100", "turn K2 5 10", "wait 100", "tap GLO", "wait 200", "expect lobo 1", "wait 3500",
             "tap HOME", "wait 300", "ensure_play"]
