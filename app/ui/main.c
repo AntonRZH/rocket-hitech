@@ -1164,7 +1164,8 @@ static uint32_t home_next(uint32_t p, int32_t d)
         if (pg && home_pg(p))            /* (EXPERT: PERFORM and KICKS; GENERATOR .. BRK SEQ SEQ's second page, 18 Dec
                                           * 2026) */
             continue;
-        if (!(NOVICE && ((p >= 2u && p <= 6u) || p == 8u)) && !(tut_on() && ((p >= 2u && p <= 6u) || p == 8u)))   /* (the TUTORIAL: PERFORM,
+        if (!(NOVICE && p >= 2u && p <= 6u) && !(tut_on() && ((p >= 2u && p <= 6u) || p == 8u)))   /* (18 Dec 2026,
+                                          * FLEXOR: "le truc pour les kicks ... dans le mode débutant": KICKS too) */   /* (the TUTORIAL: PERFORM,
                                           * GENERATOR, BRK SEQ) */   /* (5 Dec 2026, FLEXOR: BEGINNER PERFORM,
                                           * GENERATOR, BRK SEQ as presets; SPLIT, CHAOS, CHAOS+, SHRED: EXPERT) */
             break;
@@ -3496,12 +3497,13 @@ static void draw_tabs(void)
                                           * (0.9.71 SPLIT, EXPERT; 0.9.75 CHAOS, 0.9.95 CHAOS+, 29 Nov 2026 BRKCORE;
                                           * BRK SEQ last again, 4 Dec 2026) */
         static const char *const HS[9] = {"PERFORM", "GEN", "SPLIT", "SPL+", "CHAOS", "CHS+", "SHRED", "BRK SEQ", "KICKS"};   /* (the room) */
-        static const char *const HB[3] = {"PERFORM", "GENERATOR", "BRK SEQ"};   /* (5 Dec 2026, FLEXOR: BEGINNER, BRK SEQ
+        static const char *const HB[4] = {"PERFORM", "GENERATOR", "BRK SEQ", "KICKS"};   /* (5 Dec 2026, FLEXOR: BEGINNER, BRK SEQ
                                           * its presets; no SPLIT, CHAOS, CHAOS+, SHRED) */
         static const char *const H1[2] = {"PERFORM", "KICKS"};   /* (18 Dec 2026: page 1; page 2 GENERATOR .. BRK SEQ) */
         int32_t at = (int32_t)home_pos();
         if (NOVICE)
-            tabs_row(x, HB, 0, 3u, at >= 2 ? 2 : at);   /* (BRK SEQ: home_pos 7) */
+            tabs_row(x, HB, 0, 4u, at == 8 ? 3 : at >= 2 ? 2 : at);   /* (BRK SEQ: home_pos 7; KICKS 8, 18 Dec
+                                          * 2026) */
         else if (!HM_BIG && !tut_on() && home_pg((uint32_t)at)) {   /* (18 Dec 2026: SEQ's second page) */
             tabs_r = 222;
             tabs_row(x, HS + 1, HE + 1, 7u, at - 1);

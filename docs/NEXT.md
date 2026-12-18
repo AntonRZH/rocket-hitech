@@ -21,5 +21,6 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
   BLACK, SEL BLACK, REC, REC K / ASSIGN, HOME K4, MOTION, M SET. FX and EDIT as before; BEGINNER as before. The
   manual's "What moved" lists it all.
 - HOME › KICKS: KIL quiets the pattern's kicks, never those the white keys play (a rhythm, its 1/8T, key 16).
+- HOME › KICKS in BEGINNER too: HOME goes PERFORM, GENERATOR, BRK SEQ, KICKS.
 - Lighter on the CPU, nothing heard or seen changed: the effects, the kick and the ARP cost less (a heavy live set about
   10 % of the audio's time less), so FX BYPASSED comes later; the screen's frames about half the work.

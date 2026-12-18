@@ -171,7 +171,7 @@ Each page button is a **domain**, named on the screen:
 
 | Button | Page | Its tabs (SELECT) |
 | --- | --- | --- |
-| HOME | **LIVE**, the main page | PERFORM, KICKS; BEGINNER: PERFORM, GENERATOR, BRK SEQ (§4) |
+| HOME | **LIVE**, the main page | PERFORM, KICKS; BEGINNER: PERFORM, GENERATOR, BRK SEQ, KICKS (§4) |
 | EDIT | **SOUNDS** | The kick's sections: P, ATTACK, BODY, TAIL, DIST, EQ, FX1, FX2, MORE (§9); EDIT again: the snare, the hat, the clap, the kick (§10) |
 | SEQ | **PATTERN** (the row starts with the pattern's name, P1+BP1) | Page 1: BAR, LANE, FULL, STEP, GROOVE (§7); SEQ again, page 2: GEN (GENERATOR), SPLIT, SPLIT+ (SPL+), CHAOS, CHAOS+ (CHS+), SHRED, BRK SEQ (§4) |
 | ENV | **SONG** | Page 1: DROP, BUILD, BUILD BRK, DROP BANK; ENV again, page 2: TRACKS, PLAY, CHAIN, BRK CHAIN (§8) |
@@ -260,7 +260,7 @@ PRINT, a step written on STEP. Again: redo.
 **HOME** is the main page. In EXPERT its tabs are PERFORM and KICKS, the keys played live; **HOME** again goes to the
 next one (**HOME held + SELECT** too). GENERATOR, SPLIT, SPLIT+, CHAOS, CHAOS+, SHRED and BRK SEQ, how the break
 rearranges, are described here but reached by **SEQ pressed again** (SEQ's page 2; SELECT goes round them). In
-BEGINNER, HOME has PERFORM, GENERATOR, BRK SEQ.
+BEGINNER, HOME has PERFORM, GENERATOR, BRK SEQ, KICKS.
 
 | Tab | What it is for | Mode |
 | --- | --- | --- |
@@ -270,7 +270,7 @@ BEGINNER, HOME has PERFORM, GENERATOR, BRK SEQ.
 | CHAOS, CHAOS+ | The break varied by its own drums | EXPERT |
 | SHRED | A breakcore move at the end of a bar | EXPERT |
 | BRK SEQ | A sequencer of the break's own kicks, snares and hats | EXPERT (BEGINNER: its presets) |
-| KICKS | The white keys play the kicks in rhythms (a TEST) | EXPERT |
+| KICKS | The white keys play the kicks in rhythms (a TEST) | Both |
 
 On HOME, **SELECT** is the tempo (1 BPM a detent) and **ALGORITHM** the break.
 

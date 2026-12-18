@@ -40,6 +40,28 @@ expect ppat 18
 turn K4 1 10
 wait 300
 shot bt_brkseq.png
+# (18 Dec 2026, FLEXOR: "le truc pour les kicks ... dans le mode débutant"): HOME's KICKS after BRK SEQ
+tap HOME
+wait 600
+expect hpos 9
+turn K2 1 10
+wait 200
+expect_msg REPLACE
+key w2 down
+wait 600
+shot bt_kicks.png
+key w2 up
+key w15 down
+wait 100
+expect k16dn 1
+turn K1 2 10
+wait 100
+expect_msg KEY 16 TIMING
+key w15 up
+wait 100
+turn K1 -2 10
+turn K2 -1 10
+wait 200
 tap HOME
 wait 600
 expect page 0
