@@ -51,6 +51,9 @@ body.studio[data-theme="paper"] { background: var(--bg); }
 .studio :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .studio select { font: 600 14px/1.2 var(--f-ui); letter-spacing: .04em; color: var(--fg); background: var(--raise); border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
 .hidden { display: none !important; }
+/* (19 Dec 2026: a CUSTOM connected, what it leaves out left out here too) */
+body.cu-drums .hit[data-d="1"], body.cu-drums .hit[data-d="2"], body.cu-drums .hit[data-d="3"], body.cu-trk .cutrk { display: none !important; }
+.cutag { font: 600 11px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; padding: 3px 6px; border: 1px solid currentColor; border-radius: 3px; color: var(--amber); }
 .mono { font-family: var(--f-ui); letter-spacing: .04em; }
 .lab { font: 600 11px/1 var(--f-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
 kbd { font: 600 12px/1 var(--f-ui); background: var(--raise); border: 1px solid var(--line); border-radius: 3px; padding: 2px 5px; color: var(--fg); }
@@ -717,12 +720,12 @@ body.studiox .vstbar, body.studiox .catrow, body.studiox .subtabs, body.studiox 
   <div class="grp"><span class="lab">Break</span><div class="brkrow"><button id="brkPrev" aria-label="Previous break" disabled>&lt;</button>
     <select id="brkSel" aria-label="Break" disabled></select><button id="brkNext" aria-label="Next break" disabled>&gt;</button></div></div>
   <div class="grp"><span class="lab">Pattern</span><span class="big" id="patNow">—</span><span class="lab" id="patNext" style="color:var(--amber)"></span></div>
-  <div class="grp"><span class="lab">Track <b id="trkNow" style="color:var(--fg)">—</b> · Bar <b id="barNow" style="color:var(--fg)">—</b> · Kick <b id="kickNow" style="color:var(--fg)">—</b></span>
+  <div class="grp"><span class="lab"><span class="cutrk">Track <b id="trkNow" style="color:var(--fg)">—</b> · </span>Bar <b id="barNow" style="color:var(--fg)">—</b> · Kick <b id="kickNow" style="color:var(--fg)">—</b></span>
     <div class="prog"><i id="trkProg"></i></div><span class="dropin" id="dropIn"></span></div>
   <div class="sp"></div>
   <div class="deck" aria-label="The mix as it leaves the FM-1, live"><canvas id="deck"></canvas>
     <div class="info"><b id="deckBar"></b><span id="deckTxt">MASTER · LIVE FROM THE FM-1</span></div></div>
-  <div class="grp row"><span class="dot" id="dot" aria-hidden="true"></span><button id="connect" class="go">Connect</button>
+  <div class="grp row"><span class="dot" id="dot" aria-hidden="true"></span><button id="connect" class="go">Connect</button><span class="cutag hidden" id="cuTag">CUSTOM</span>
     <button id="save" class="save" disabled title="Save (Ctrl+S)">Save</button></div>
   <div class="grp row"><button id="wstyle" disabled title="The waveforms' colours, as the FM-1's WAVE TYPE">RGB</button>
     <select id="theme" aria-label="Skin"><option value="">LOAF LORD</option><option value="blood">BLOOD</option><option value="toxic">TOXIC</option>

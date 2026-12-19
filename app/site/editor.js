@@ -720,14 +720,20 @@ const CATS = [["Live", ["live"]], ["Sounds", ["kick", "drums"]], ["Pattern", ["s
   ["Effects", ["fx"]], ["ARP", ["arp"]], ["System", ["sys"]]];
 const TABNAME = { live: "Live", kick: "Kick", drums: "Drums", seq: "Sequencer", pat: "Patterns", trk: "Tracks", mix: "Levels",
   fx: "FX chain", arp: "ARP · Black keys", sys: "Settings" };
-const catOf = (id) => CATS.find((c) => c[1].includes(id)) || CATS[0];
+/* (19 Dec 2026, FLEXOR: "enlève dans le studio quand il repère qu'il est connecté à une custom tout ce qui est déjà enlevé
+ * dans la custom": ED_INFO's last bytes {0xC5, what it leaves out}, CU its bits: 1 the drums, 4 MOTION, 8 TRACKS) */
+let CU = 0;
+const cuOff = (id) => (id === "drums" && (CU & 1)) || (id === "trk" && (CU & 8)) || (id === "motion" && (CU & 4));
+const DRN = () => (CU & 1 ? 1 : 4);          /* the sequencer's lanes shown: the kick's alone without the drums */
+const catList = () => CATS.map((c) => [c[0], c[1].filter((v) => !cuOff(v))]).filter((c) => c[1].length);
+const catOf = (id) => catList().find((c) => c[1].includes(id)) || catList()[0];
 const lastTab = {};
 function buildNav(id) {
   if (hasModel && M) { drawNavModel(); return; }   /* (4 Dec 2026: the FM-1's own domains and tabs, as the VST's) */
   const cats = $("cats"), nav = $("nav"), cur = catOf(id || "live");
   cats.dataset.kind = ""; nav.dataset.kind = ""; nav.dataset.sig = "";
   cats.innerHTML = "";
-  CATS.forEach((c) => {
+  catList().forEach((c) => {
     const b = h("button", "", esc(c[0]));
     b.setAttribute("aria-current", String(c === cur));
     b.onclick = () => openView(lastTab[c[0]] || c[1][0]);
@@ -745,6 +751,7 @@ function buildNav(id) {
   $("crumb").textContent = cur[0] + " / " + (TABNAME[id] || "");
 }
 function openView(id, auto) {
+  if (cuOff(id)) id = id === "drums" ? "kick" : "live";
   const v = VIEWS.find((x) => x.id === id) || VIEWS[0];
   if (view && view.leave) view.leave();
   view = v;
@@ -831,6 +838,7 @@ function readInfo(d) {
     for (let j = 0; j < n; j++, k += 14) sect.parts.push({ p: d[k], name: str(d, k + 1, 12), ok: !!d[k + 13] });
     r.sects.push(sect);
   }
+  r.cu = d[k] === 0xC5 ? d[k + 1] : 0;       /* (a CUSTOM: what it leaves out) */
   return r;
 }
 const bank = [null, null, null, null];       /* each group's 16 patterns: {bars[4], mask[4][4], brk} */
@@ -854,7 +862,7 @@ function drawPat(cv, p, opt = {}) {
   g.clearRect(0, 0, W, H);
   if (!p) return;
   const rows = 5, rh = H / rows, cw = W / 64;
-  for (let dr = 0; dr < 4; dr++) {
+  for (let dr = 0; dr < DRN(); dr++) {
     const bars = p.bars[dr] || 1;
     for (let i = 0; i < 64; i++) {
       const src = i % (16 * bars), on = p.mask[dr][src >> 4] >> (src & 15) & 1;
@@ -910,7 +918,7 @@ defView({ id: "live", title: "Live", every: 4000,
     const row = h("div", "cards");
     root.appendChild(row);
     addPanel(row, new Panel({ t: "p", pg: PG.HOME }, "PERFORM", { okey: (n) => `P|LIVE|PERFORM|${n}`, live: () => true, sub: "HOME" }));
-    const tc = h("div", "vc", `<div class="vch"><b>TRACK</b><span class="sub">LE SET ET SON PROCHAIN DROP</span><span class="r"><button id="lvPlay">Play track</button><button id="lvStop">Stop</button></span></div>
+    const tc = h("div", "vc cutrk", `<div class="vch"><b>TRACK</b><span class="sub">LE SET ET SON PROCHAIN DROP</span><span class="r"><button id="lvPlay">Play track</button><button id="lvStop">Stop</button></span></div>
       <div class="tabs" id="lvTrk" role="group" aria-label="Track"></div><div class="minitrk" id="lvMini" style="margin:10px 0"></div>
       <div class="row" style="justify-content:space-between"><span class="lab">Next drop</span><span class="count" id="lvDrop">—</span></div>`);
     row.appendChild(tc);
@@ -932,8 +940,9 @@ defView({ id: "live", title: "Live", every: 4000,
   },
   async refresh(first) {
     if (first || brkFor !== S.brk || !brkCols) await readBreakWave();
-    if (first) { for (let g = 0; g < 4; g++) await readBank(g); for (let t = 0; t < 8; t++) await loadTrack(t); }
-    else { await readBank(S.pat >> 4); await loadTrack(S.trk); }
+    const trk = !(CU & 8);                    /* (a CUSTOM without TRACKS: none read) */
+    if (first) { for (let g = 0; g < 4; g++) await readBank(g); if (trk) for (let t = 0; t < 8; t++) await loadTrack(t); }
+    else { await readBank(S.pat >> 4); if (trk) await loadTrack(S.trk); }
     this.drawLaunch(); this.drawTrack(); if (this.strip) this.strip.paint();
   },
   redrawWaves() { if (this.strip) this.strip.paint(); },
@@ -941,7 +950,7 @@ defView({ id: "live", title: "Live", every: 4000,
   status(was) {
     if (was.brk !== S.brk) setTimeout(() => readBreakWave().then(() => this.strip.paint()).catch(() => {}), S.playing ? 2500 : 300);
     if (was.pat !== S.pat || was.next !== S.next) this.drawLaunch();
-    if (was.trk !== S.trk) loadTrack(S.trk).then(() => this.drawTrack()).catch(() => {});
+    if (was.trk !== S.trk && !(CU & 8)) loadTrack(S.trk).then(() => this.drawTrack()).catch(() => {});
     $("lvDrop").textContent = S.trkOn && S.dropIn > 0 ? S.dropIn + (S.dropIn > 1 ? " bars" : " bar") : "—";
   },
   anim() { if (this.strip) this.strip.paint(); this.trkHead(); },
@@ -1062,11 +1071,11 @@ defView({ id: "seq", title: "Sequencer", every: 2500,
     });
     grid.addEventListener("keydown", (e) => {
       if (!sq || e.target.closest("button")) return;
-      const rows = [4, 0, 1, 2, 3], ri = rows.indexOf(sel.row), maxc = (r) => (r === 4 ? 32 : 16 * sq.bars[r]) - 1;
+      const rows = [4, 0, 1, 2, 3].slice(0, DRN() + 1), ri = rows.indexOf(sel.row), maxc = (r) => (r === 4 ? 32 : 16 * sq.bars[r]) - 1;
       let { row, col } = sel;
       if (e.key === "ArrowRight") col = Math.min(maxc(row), col + 1);
       else if (e.key === "ArrowLeft") col = Math.max(0, col - 1);
-      else if (e.key === "ArrowDown") { row = rows[Math.min(4, ri + 1)]; col = Math.min(col, maxc(row)); }
+      else if (e.key === "ArrowDown") { row = rows[Math.min(rows.length - 1, ri + 1)]; col = Math.min(col, maxc(row)); }
       else if (e.key === "ArrowUp") { row = rows[Math.max(0, ri - 1)]; col = Math.min(col, maxc(row)); }
       else if (e.key === "Enter") { if (row < 4) seqOp(1, row, col, 0, 0); e.preventDefault(); return; }
       else if (e.key === "+" || e.key === "=" || e.key === "-") { const d = e.key === "-" ? -1 : 1; row === 4 ? seqOp(4, 0, col & 31, 0, d) : seqOp(2, row, col, 1, d); e.preventDefault(); return; }
@@ -1112,7 +1121,7 @@ defView({ id: "seq", title: "Sequencer", every: 2500,
     document.querySelectorAll("#grid .cell.now").forEach((c) => c.classList.remove("now"));
     if (!S.playing) return;
     if (S.bstep !== 255) { const c = document.querySelector(`#grid .cell[data-r="4"][data-i="${S.bstep}"]`); if (c) c.classList.add("now"); }
-    if (S.bar64 !== 255) for (let r = 0; r < 4; r++) {
+    if (S.bar64 !== 255) for (let r = 0; r < DRN(); r++) {
       const src = S.bar64 % (16 * sq.bars[r]), c = document.querySelector(`#grid .cell[data-r="${r}"][data-i="${src}"]`);
       if (c) c.classList.add("now");
     }
@@ -1147,7 +1156,7 @@ defView({ id: "seq", title: "Sequencer", every: 2500,
     hh += `<div class="lh"><b style="color:var(--b)">BREAK</b><div class="mini">${esc(breakName(S.brk))}</div><div class="mini">${sq.slices} slices</div></div>`;
     hh += '<canvas class="brkwave" id="sqWave"></canvas>';
     for (let i = 0; i < 64; i++) hh += this.cell(4, i);
-    for (const r of [0, 1, 2, 3]) {
+    for (const r of [0, 1, 2, 3].slice(0, DRN())) {
       const snd = "#" + ((r ? sq.pslot[r - 1] : sq.kslot) + 1);
       hh += `<div class="lh"><b style="color:${LANEC[r]}">${LANE[r]}</b><div class="mini">` +
         `<button data-op="snd" data-r="${r}" data-d="-1" aria-label="${LANE[r]}: the sound before">◀</button><span title="Its sound">${snd}</span>` +
@@ -1631,7 +1640,7 @@ function drawNavModel() {
   if (nav.dataset.sig !== sig) {
     nav.dataset.sig = sig; nav.dataset.kind = "fm1"; nav.innerHTML = "";
     if (m.dom === "SOUNDS") {
-      ["KICK", "DRUMS", "BREAK"].forEach((s) => {
+      ["KICK", "DRUMS", "BREAK"].filter((s) => s !== "DRUMS" || !(CU & 1)).forEach((s) => {
         const e = h("button", "src", s);
         e.setAttribute("aria-current", String(m.label === s));
         e.onclick = () => goSource(s);
@@ -2673,6 +2682,7 @@ $("connect").onclick = async () => {
   for (const o of likely.concat(outs.filter((o) => !likely.includes(o)))) {
     try { const r = await ask1(7, [], 800, o); if (r.data[0] >= 1) { out = o; info = readInfo(r.data); break; } } catch (e) { /* not it */ }
   }
+  cuSet(out && info ? info.cu : 0);
   if (out) {                                 /* (0.9.43 or later: ED_X answers) */
     try { await ask1(13, [1, 0, 0, 0, 0, 0], 800); } catch (e) { out = null; toast("This LOAF BREAKER is too old for the Studio: update it (the site's installer) to 0.9.43 or later."); }
   }
@@ -2698,6 +2708,12 @@ $("connect").onclick = async () => {
   let v = "live"; try { v = localStorage.getItem("lb.view") || "live"; } catch (e) { /* no storage */ }
   openView(studioX() ? "x" : v);
 };
+function cuSet(c) {                        /* a CUSTOM connected: its cuts out of the page (the CSS's body.cu-*) */
+  CU = c | 0;
+  const b = document.body.classList;
+  b.toggle("cu", !!CU); b.toggle("cu-drums", !!(CU & 1)); b.toggle("cu-trk", !!(CU & 8)); b.toggle("cu-motion", !!(CU & 4));
+  const t = $("cuTag"); if (t) { t.classList.toggle("hidden", !CU); t.title = CU ? "A CUSTOM: what it leaves out (" + [CU & 1 && "the drums", CU & 8 && "TRACKS", CU & 4 && "MOTION"].filter(Boolean).join(", ") + ") is left out here too" : ""; }
+}
 /* the pads (0.9.87, at the foot as the VST's): the drums heard on the FM-1 (ED_ACT 2), the black keys' functions as the
  * layout has them, a click their settings (ARP); the keys themselves are played on the FM-1 */
 document.querySelectorAll("#pads .hit").forEach((b) => { b.onclick = () => act(2, +b.dataset.d); });
@@ -2734,7 +2750,7 @@ document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === " " && !(e.target.closest && e.target.closest("button, [role=slider], [role=grid]"))) { e.preventDefault(); transport(3); }
   else if (e.key === "h" || e.key === "H") act(2, 0);
-  else if (["1", "2", "3"].includes(e.key) && !(e.target.closest && e.target.closest("[role=grid]"))) act(2, +e.key);
+  else if (["1", "2", "3"].includes(e.key) && !(CU & 1) && !(e.target.closest && e.target.closest("[role=grid]"))) act(2, +e.key);
 });
 window.addEventListener("resize", () => { if (view && view.redrawWaves) view.redrawWaves(); if (view && view.id === "trk") view.draw(); });
 buildNav("live");
