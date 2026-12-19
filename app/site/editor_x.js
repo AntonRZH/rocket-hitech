@@ -438,10 +438,10 @@ defView({ id: "x", title: "Studio X", every: 3000,
     this.kgs = xGroups(kk, [["LAYERS", { t: "k", snd: 0, part: xPart("MIX") }, (n) => `K|MIX|${n}`, XC.K], kG("DISTO")], { cols: 2, onTurn: () => this.kpic.later() });
     this.kpreP = new XPanel({ t: "k", snd: 0, part: xPart("PRESET") }, "PRESET", { headless: true, okey: (n) => `K|PRESET|${n}`, onShow: (k) => { xs.kpre = (k[0] && k[0].text) || ""; $("xKp").textContent = xs.kpre; $("xKs").textContent = "KICK " + (S.kslot + 1) + (xs.kpre ? " · " + xs.kpre : ""); } });
     view.panels.push(this.kpreP);
-    const dc = h("div", "xcard xdc", `<div class="xch"><i style="background:${XC.S}"></i><b>DRUMS</b><span class="sub">PRESET · FX · LEVEL · DECAY</span></div><div class="xdr"></div>`);
+    const dc = h("div", "xcard xdc" + (CU & 1 ? " hidden" : ""), `<div class="xch"><i style="background:${XC.S}"></i><b>DRUMS</b><span class="sub">PRESET · FX · LEVEL · DECAY</span></div><div class="xdr"></div>`);
     foot.appendChild(dc);
     this.dpics = [];
-    for (let d = 0; d < 3; d++) {
+    for (let d = 0; d < (CU & 1 ? 0 : 3); d++) {   /* (a CUSTOM without the drums: none) */
       const r = h("div", "xdrow", `<div class="xdn" style="--xc:${XLANE[d + 1][1]}"><b>${DRUMN[d]}</b><div class="xdb"><button data-xwin="${DRUMN[d]}">EDIT</button><button data-a="c">COPY</button><button data-a="p">PASTE</button><button data-a="h" aria-label="Listen">▶</button></div></div><div class="xdp"></div><div class="xdk"></div>`);
       dc.querySelector(".xdr").appendChild(r);
       this.dpics.push(xPic(r.querySelector(".xdp"), d + 1, 400, "xs"));
@@ -521,7 +521,7 @@ defView({ id: "x", title: "Studio X", every: 3000,
   rows() {
     const R = [{ k: "brk", r: 4, name: "BREAK", col: "#e8e3d8" }];
     if (xs.bq) XBSQ.forEach(([n, c], l) => R.push({ k: "bsq", r: l, name: n, col: c }));
-    XLANE.forEach(([n, c], r) => R.push({ k: "drum", r, name: n, col: c }));
+    XLANE.slice(0, DRN()).forEach(([n, c], r) => R.push({ k: "drum", r, name: n, col: c }));
     return R;
   },
   draw() {
