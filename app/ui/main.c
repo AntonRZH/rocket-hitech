@@ -398,11 +398,22 @@ static void knob_turn(int k, int32_t d)
             selk_turn(SK_GATE, 0, d);
         else if (k == EN_K2 && ui.hkick) {   /* (18 Dec 2026, a TEST: KICKS, the keys' kicks on or off) */
             int32_t p = 0;
+#if LB_CUSTOM                            /* (19 Dec 2026, FLEXOR: R KILL after REPLACE) */
+            uint32_t c = kk_rkil() ? 5u : kk_mode;
+            while (p < 5 && KK_ORD6[p] != c)
+                p++;
+            kx2.kkb_rsv[0] = (uint8_t)(KKM_TAG | KK_ORD6[clamp(p + (d > 0 ? 1 : -1), LB_NOBRK ? 1 : 0, 5)]);
+#else
             while (p < 4 && KK_ORD[p] != kk_mode)   /* (FLEXOR: OFF, REPLACE, ADD, KEYS ONLY, CHAIN) */
                 p++;
             kx2.kkb_rsv[0] = (uint8_t)(KKM_TAG | KK_ORD[clamp(p + (d > 0 ? 1 : -1), LB_NOBRK ? 1 : 0, 4)]);
+#endif
             set_dirty = 1u;
-            app_say("KICK KEYS", kk_mode == 1u ? "REPLACE WHILE HELD" : kk_mode == 2u ? "KEYS ONLY, NO SEQ" :
+            app_say("KICK KEYS",
+#if LB_CUSTOM
+                    kk_rkil() ? "R KILL: KIL MUTES KEYS" :
+#endif
+                    kk_mode == 1u ? "REPLACE WHILE HELD" : kk_mode == 2u ? "KEYS ONLY, NO SEQ" :
                     kk_mode == 3u ? "ADDED TO THE SEQ" : kk_mode == 4u ? "CHAIN: UP TO 4 KEYS, A BAR EACH" :
                     "OFF: THE SLICES");
             ui.redraw |= RG_BLOCKS | RG_FOOT;
@@ -1005,7 +1016,11 @@ static void kick_keys_poll(uint32_t keys)   /* (each frame, after the white keys
     r = kr_key >= 0 ? kr_key : kr_lat;
     kick_rhy = (uint16_t)(r < 0 ? 0u : kr_mask((uint32_t)r));
     kick_rtri = (uint8_t)(r >= 0 && kr_tri((uint32_t)r));
+#if LB_CUSTOM
+    kick_rmode = (uint8_t)(on || kr_lat >= 0 ? (kk_rkil() ? 3u : kk_mode - 1u) : 0u);   /* (R KILL: 3) */
+#else
     kick_rmode = (uint8_t)(on || kr_lat >= 0 ? kk_mode - 1u : 0u);   /* (a latched rhythm on every page) */
+#endif
 }
 static int bk_knobs_held(void)           /* (0.9.57, FLEXOR: a black key held whose effect has knobs: they win over
                                           * SEL + K1-K4, on the foot and on the knobs) */
@@ -1196,7 +1211,11 @@ static void news_draw(void)
         }
         cv_text((240 - text_w(&FONT_XS, "SELECT: THE PAGE'S OWN TABS")) / 2, 178, &FONT_XS,
                 "SELECT: THE PAGE'S OWN TABS", C_AMB);
+#if LB_CUSTOM                            /* (19 Dec 2026: SELECT HOME's tabs too, the tempo SEL + SELECT) */
+        cv_text((240 - text_w(&FONT_XS, "THE TEMPO: SEL + SELECT")) / 2, 189, &FONT_XS, "THE TEMPO: SEL + SELECT", C_AMB);
+#else
         cv_text((240 - text_w(&FONT_XS, "ON HOME: HOME + SELECT")) / 2, 189, &FONT_XS, "ON HOME: HOME + SELECT", C_AMB);
+#endif
         cv_text((240 - text_w(&FONT_XS, "1/2 2/2 AT THE TABS' RIGHT: THE PAGE")) / 2, 200, &FONT_XS,
                 "1/2 2/2 AT THE TABS' RIGHT: THE PAGE", C_AMB);
         cv_text((240 - text_w(&FONT_XS, "THE MANUAL: WHAT MOVED")) / 2, 211, &FONT_XS, "THE MANUAL: WHAT MOVED", C_AMB);
@@ -1541,6 +1560,21 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         page_say();
         return;
     }
+#if LB_CUSTOM && !LB_BIG
+    if (k == EN_SELECT && home_here()) {   /* (19 Dec 2026, FLEXOR, the CUSTOMs: "pour changer le BPM, ce soit SEL +
+                                      * Select ... la molette select va être libérée dans Home et va servir ... à
+                                      * naviguer dans les différents onglets comme sur les autres"): SELECT on every
+                                      * HOME tab (BRK SEQ too: its bar by ALGORITHM) HOME's tabs, as HOME held + SELECT;
+                                      * the tempo SEL + SELECT, above */
+        if (home_paged())
+            pb_turn(d);
+        else
+            home_go(home_next(home_pos(), d));
+        ui.redraw |= RG_HEAD | RG_FOOT | RG_BLOCKS;
+        page_say();
+        return;
+    }
+#endif
     if (k >= EN_K1 && k <= EN_K4 && btn & 1u << B_LFO) {   /* LOAF BREAKER: LFO + K1 the break's level, K2 the
                                       * kick's, K3 the drums', K4 (0.9.50, FLEXOR) the FX fader, on any page (the MIXER's LEVELS: the page
                                       * stays), 5 % a detent */
@@ -3454,7 +3488,11 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
         } else if (i == 2)               /* GLOUPI BREAKS: the kick's filter (SEQ's K2 the same) */
             kick_flt_text(t);
         else if (i == 1 && ui.hkick)     /* (18 Dec 2026: KICKS's K2) */
+#if LB_CUSTOM
+            text_cat(t, kk_rkil() ? "R KILL" : KK_NAME[kk_mode % 5u]);
+#else
             text_cat(t, KK_NAME[kk_mode % 5u]);
+#endif
         else if (i == 1)                 /* the break's DJ filter (LOAF BREAKER: a low-pass) */
             brk_flt_text(t);
         else if (!LB_NOKICK || sk_brk(home_k4()))   /* GLOUPI BREAKS: the kick's SUB decay; 0.9.86 ARP › HOME K4's function */

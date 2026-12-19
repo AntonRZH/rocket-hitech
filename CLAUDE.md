@@ -324,6 +324,14 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   ... plus allumer les autres ... un effet 1-2, 1-2"), the key playing (kr_key, else kr_lat) blinking there (125 ms),
   lit in KEYS ONLY and ADD (`kk_act`); probes kkref kkact kkoff.
   HOME's two pages by HOME twice: a TEST of 18 Dec 2026, replaced the same day by the page buttons' pages (below).
+  The CUSTOMs (19 Dec 2026, FLEXOR: "pour changer le BPM, ce soit SEL + Select ... la molette select ... dans Home ...
+  naviguer dans les différents onglets ... aller dans Perform et dans Kicks à droite et à gauche"; "mets Replace et R
+  KILL ... R kill sera affecté par le kill ... à part sur le play qui est sur la 16e touche blanche"): LB_CUSTOM only
+  (every edition), SELECT on every HOME tab HOME's tabs as HOME held + SELECT (main.c, before LFO + K; BRK SEQ's bar
+  then by ALGORITHM), the tempo SEL + SELECT; K2's R KILL after REPLACE (app.c `kk_rkil`, `KK_ORD6`, code 5: kk_mode
+  and the public firmware read it as REPLACE), kick_rmode 3: the held or latched key's rhythm as REPLACE's but no kkm
+  bit, so KIL quiets it (its 1/8T too), and it plays as KIL is let go; key 16 and its REPEAT through KIL as ever.
+  Scenario custom.txt (custom_rkill.png). The public build byte for byte the same.
   Keys 1-15's own sequences, if built (18 Dec 2026, FLEXOR: "les séquences interchangeables des 15 white keys plus de
   la white key qui sert au play, ça on le mettra dans le mode expert"): EXPERT only; KICKS itself BEGINNER too.
   Image 561,404 B (+2,164 B). FLEXOR's mock-up page: https://claude.ai/artifact/8btW4XXJXNLGerpYw2eQAK

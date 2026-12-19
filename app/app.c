@@ -2977,7 +2977,8 @@ static volatile uint16_t kick_rhy;       /* (18 Dec 2026, a TEST, issue #10, FLE
                                           * a bit a 16th of the bar (main.c's KR_MASK); 0 none */
 static volatile uint8_t kick_rtri;       /* (the same, its 8th-note triplets: TRI's roll) */
 static volatile uint8_t kick_rmode;      /* (the same: 0 a held key's rhythm replaces the pattern's kicks, 1 the pattern's
-                                          * kicks out while HOME › KICKS is shown (KEYS ONLY), 2 added to them) */
+                                          * kicks out while HOME › KICKS is shown (KEYS ONLY), 2 added to them; the
+                                          * CUSTOMs' 3 as 0, KIL quieting it: R KILL) */
 /* (18 Dec 2026, FLEXOR: "avec K2 ... activer ou non la fonction"; then "par défaut kick keys soit sur replace, ou sur
  * le paramètre sauvegardé"): HOME › KICKS's K2, 0 OFF (the keys the slices), 1 REPLACE, 2 KEYS ONLY, 3 ADD; saved in
  * kx2.kkb_rsv[0] (KKM_TAG | it; untagged, a new FM-1, an older save, RESET ALL: REPLACE) */
@@ -2996,6 +2997,15 @@ static uint32_t kk_mode_of(void)
 static const char *const KK_NAME[5] = {"OFF", "REPLACE", "KEYS ONLY", "ADD", "CHAIN"};
 static const uint8_t KK_ORD[5] = {0u, 1u, 3u, 2u, 4u};   /* (18 Dec 2026, FLEXOR: K2's order OFF, REPLACE, ADD, KEYS ONLY,
                                           * CHAIN) */
+#if LB_CUSTOM
+/* (19 Dec 2026, FLEXOR, the CUSTOMs: "mets Replace et R KILL ... Replace de base ... ne sera pas affecté par les kills
+ * ... R kill sera affecté par le kill ... à part sur le play qui est sur la 16e touche blanche ... dès que j'enlève le
+ * kill kick, ça commence à jouer selon les mesures de la white keys"): K2's R KILL, code 5 (kk_mode, and an older or the
+ * public firmware, read it as REPLACE): a held key's rhythm replaces the pattern's kicks as REPLACE's does, but KIL
+ * quiets it, its 1/8T too; key 16 and its REPEAT never */
+static uint32_t kk_rkil(void) { return kx2.kkb_rsv[0] == (KKM_TAG | 5u); }
+static const uint8_t KK_ORD6[6] = {0u, 1u, 5u, 3u, 2u, 4u};   /* (OFF, REPLACE, R KILL, ADD, KEYS ONLY, CHAIN) */
+#endif
 /* (18 Dec 2026, FLEXOR: "une fonction qui permette ... de chain les patterns ... si j'appuie sur 1, 3, 5, 7 ... ces
  * patterns à la suite ... le premier qui joue, ou le carré ... clignote, et ensuite les autres ... dans l'ordre dans
  * lequel je les ai appuyés ... que 4 en même temps"): K2 CHAIN, keys 1-15 pressed join the chain (up to KK_CN 4, a key
@@ -5232,6 +5242,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 if (krm && kmo != 2u) {  /* (18 Dec 2026, issue #10: the held key's rhythm, the last kick's note) */
                     if (krm >> s & 1u && !krp && nk < 8u) {
                         kpm[nk] = x2_pm;
+#if LB_CUSTOM
+                        if (kmo != 3u)   /* (R KILL: KIL quiets it) */
+#endif
                         kkm |= 1u << nk;
                         ka[nk++] = off[k];
                     }
@@ -5355,7 +5368,11 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 }
                 if (kr_next >= (int32_t)m)
                     kr_next -= (int32_t)m;
-                if (kil_k && krp >= 4u && (kroll || kxm & 4u || !kick_rtri))
+                if (kil_k && krp >= 4u && (kroll || kxm & 4u || !kick_rtri
+#if LB_CUSTOM
+                                           || kmo == 3u   /* (R KILL: its 1/8T too) */
+#endif
+                                          ))
                     nk = 0u;             /* (18 Dec 2026: KICK KEYS' 1/8T, a white key's, plays on) */             /* (0.9.57, FLEXOR: KIL quiets the triplets too, the ARP's KICK TRI as well;
                                           * a roll pad's KICK ROLL still plays) */
             }

@@ -54,3 +54,69 @@ wait 100
 midi USB 80 26 00
 wait 1000
 expect playing 1
+# (19 Dec 2026, FLEXOR, the CUSTOMs: "pour changer le BPM, ce soit SEL + Select ... la molette select ... dans Home ...
+# naviguer dans les différents onglets"): SELECT on HOME its tabs (KICKS left of PERFORM), SEL + SELECT the tempo
+tap PLAY
+wait 200
+tap HOME
+wait 300
+expect page 0
+expect hpos 1
+turn SELECT 1 10
+wait 200
+expect hpos 2
+turn SELECT -1 10
+wait 200
+turn SELECT -1 10
+wait 200
+expect hpos 9
+expect tempo10 1700
+press SEL
+turn SELECT 1 10
+release SEL
+wait 200
+expect tempo10 1710
+expect hpos 9
+press SEL
+turn SELECT -1 10
+release SEL
+wait 200
+# ("mets Replace et R KILL ... R kill sera affecté par le kill, ... à part sur le play qui est sur la 16e touche
+# blanche ... dès que j'enlève le kill kick, ça commence à jouer"): K2 R KILL after REPLACE; KIL held, a key's rhythm
+# quiet, KIL let go with the key still held, it plays; key 16 plays through KIL; REPLACE plays through KIL as ever
+turn K2 1 10
+wait 200
+expect_msg R KILL
+tap PLAY
+wait 1300
+expect khits 0
+key b10 down
+wait 300
+expect kickhold 1
+key w2 down
+wait 1300
+expect khits 0
+key b10 up
+wait 1300
+expect khits 15
+key w2 up
+key b10 down
+wait 100
+key w15 down
+wait 1300
+key w15 up
+expect khits 1
+shot custom_rkill.png
+key b10 up
+turn K2 -1 10
+wait 200
+expect_msg REPLACE
+key b10 down
+wait 50
+key w2 down
+wait 1300
+key w2 up
+expect khits 15
+key b10 up
+tap PLAY
+wait 300
