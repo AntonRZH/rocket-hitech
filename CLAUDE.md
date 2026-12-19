@@ -100,10 +100,10 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   boxes): perso/custom = dev's commit + the one commit, when he asks for what dev has; otherwise the release's.
   Two CUSTOMs, BLACK and ORANGE (16 Dec 2026, FLEXOR: "j'ai 2 machines, donc il me faudra 2 customs ... custom 1 c'est
   custom black et custom 2 c'est custom orange ... avoir toujours un setup avec deux FM1"; his Teenage Engineering
-  mixer, two FM-1s; the CUSTOMs updated often): the same functions out and in (SPLASH SFX VINYL kept), only the breaks
+  mixer, two FM-1s; the CUSTOMs updated often): the same functions out and in (SPLASH SFX VINYL STUDIO kept), only the breaks
   differ. BLACK: breaks/CUSTOM.txt and CUSTOM_MEM.txt (store custom/breaks), perso/custom-black, tools/custom_commit.py
-  BLACK SPLASH SFX VINYL, its splash "A.B.C BLACK"; ORANGE: breaks/CUSTOM_ORANGE.txt and CUSTOM_ORANGE_MEM.txt (store
-  custom/orange: the breaks page's ORANGE button), perso/custom-orange, custom_commit.py ORANGE SPLASH SFX VINYL, its
+  BLACK SPLASH SFX VINYL STUDIO, its splash "A.B.C BLACK"; ORANGE: breaks/CUSTOM_ORANGE.txt and CUSTOM_ORANGE_MEM.txt (store
+  custom/orange: the breaks page's ORANGE button), perso/custom-orange, custom_commit.py ORANGE SPLASH SFX VINYL STUDIO, its
   splash "A.B.C ORANGE" (loaf.yml's SHOW). Installed in one go (16 Dec 2026, FLEXOR: "que ça me mette tous les breaks que j'ai
   choisis en firmware et en mémoire ... fluide"): a CUSTOM card's file installed, atelier.js's after hook (chained after
   install_app's LOAF LORD confetti on the installer's APP) opens ../breaks/#custom-black-auto / -orange-auto, which finds the
@@ -127,9 +127,21 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   Every TEST goes out on both CUSTOMs too (18 Dec 2026, FLEXOR: "quand tu fais une modification en test ... tu la
   poussais en même temps ... le test, tu le sors en même temps que les customs qui serviront en fait de test pour moi"):
   each firmware change pushed to dev, perso/custom-black and perso/custom-orange rebuilt on dev's commit at once
-  (both store docs read, custom_commit.py BLACK / ORANGE SPLASH SFX VINYL, force-pushed), without waiting to be asked;
+  (both store docs read, custom_commit.py BLACK / ORANGE SPLASH SFX VINYL STUDIO, force-pushed), without waiting to be asked;
   the reply gives the two CUSTOM links (he tests on them) and the TEST's. A dev push of notes or site files alone: no
   CUSTOM rebuild.
+  The Studio back in the CUSTOMs (19 Dec 2026, FLEXOR: "remets dans les customs le lien avec le studio et enlève dans le
+  studio quand il repère qu'il est connecté à une custom tout ce qui est déjà enlevé dans la custom"): app/lb_custom.h
+  `LB_CUSTOM_STUDIO` (1 on perso/custom-*, `LB_CUT_STUDIO` its cut), main.c's SysEx 7-13 back; what the CUSTOM leaves
+  out stays out of it (ed_enter refuses a drum, ED_ACT plays the kick alone, ED_KNOB / ED_SEQ / ED_STEP / ED_X 7 no
+  drum, ED_X 3/4/5 tracks and ED_X 10 kind 3 MOTION refused, code 2: the drum engine, MOTION and TRACKS not pulled
+  back in). ED_INFO ends {0xC5, a bit each: 1 drums, 2 FAT FOLD DIGITAL, 4 MOTION, 8 TRACKS and PLAY, 16 SCREEN FX, 32
+  metronome and TAP, 64 BEGINNER and the TUTORIAL} on a CUSTOM; editor.js `readInfo` .cu, `CU`, `cuSet` (body.cu-drums,
+  cu-trk, cu-motion; the CUSTOM tag by Connect), `cuOff` (the views drums, trk, motion), `DRN()` (the sequencer's and
+  Studio X's lanes: the kick's alone), SOUNDS' sources without DRUMS, the pads and keys 1-3 without the drums, the
+  live view and the header without the track. Its cost: ~11.3 KB of flash (BLACK 581,324 B with it, 240 B under the
+  slot; ORANGE 577,768 B). The public build byte for byte the same. CI: the CUSTOM's run still skips the public Studio
+  tests (they expect the drums, MOTION, TRACKS).
   One page for both (17 Dec 2026, FLEXOR: "tout sélectionner sur une seule page ... cliquer sur orange ou black. On va
   d'abord faire les breaks du firmware ... la mémoire, je la gérerai sur la page break"): the artifact
   WPKGthZ9Kxb3MYwaNqCvc4 is the firmware's breaks alone, BLACK and ORANGE side by side (each its strip and gauge, core

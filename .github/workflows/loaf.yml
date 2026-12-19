@@ -217,7 +217,7 @@ jobs:
             exit 0
           fi
           sh tests/lib_same.sh
-          if ! grep -q '^#define LB_CUSTOM 1' app/lb_custom.h; then   # (the CUSTOM: no Studio, no drum kit)
+          if ! grep -q '^#define LB_CUSTOM 1' app/lb_custom.h; then   # (the CUSTOM: no drum kit; its Studio, STUDIO, hides what it leaves out: these public checks don't hold)
             sh tests/editor_link.sh
             sh tests/drum_kit.sh     # (0.9.45: your drum samples, the IMPORT page)
             sh tests/import_page.sh

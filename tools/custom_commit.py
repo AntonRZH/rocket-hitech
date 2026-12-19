@@ -5,7 +5,7 @@
 #   python3 tools/custom_commit.py SPLASH SFX
 # (16 Dec 2026, FLEXOR: two FM-1s, two CUSTOMs, their breaks alone differ): BLACK (the default, breaks/CUSTOM.txt, on
 # perso/custom-black) or ORANGE (breaks/CUSTOM_ORANGE.txt, on perso/custom-orange) among the words.
-#   python3 tools/custom_commit.py ORANGE SPLASH SFX VINYL
+#   python3 tools/custom_commit.py ORANGE SPLASH SFX VINYL STUDIO   (STUDIO, 19 Dec 2026: the Studio's link kept)
 import re, sys
 # (18 Dec 2026, FLEXOR: his two live editions, extensions of the CUSTOM) KICKER: LOAF KICKER (LB_KICKER 1, no break
 # built in, perso/kicker); BREAK: LOAF BREAKER BREAK (LB_BREAK 1, CUSTOM BLACK's breaks, perso/break).
