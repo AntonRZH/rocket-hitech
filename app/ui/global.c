@@ -2225,15 +2225,21 @@ static void draw_hset(void)
     tenths_text((int32_t)set.tempo_x10 * (bt_mode() == 3u ? 2 : 1) / ((set.bkeys.bk[BK_BHALF] & 1u) ? 2 : 1), v);
     text_cat(t, v);
     text_cat(t, " BPM");
-    cv_text(6, 2, &FONT_XS, "K1: WAVEFORM OR SLICES", C_DIM);
     {                                    /* (0.9.70, FLEXOR: PRESETS, the strip's style) */
         char sv[32] = "PRESETS: THE STRIP ";
         text_cat(sv, SS_NAME[strip_style()]);
-        cv_text(6, 14, &FONT_XS, sv, C_HI);
+        cv_text(6, 2, &FONT_XS, sv, C_HI);
     }
-    cv_text(6, 26, &FONT_XS, pl_v16() ? "ALGORITHM: BRK SEQ 16 STEPS" : "ALGORITHM: BRK SEQ 32 STEPS", C_HI);   /* (6 Dec
-                                          * 2026, FLEXOR: the BRK SEQ view, 16 or 32; SELECT: SYSTEM'S PARTS left out for
-                                          * it, the tabs say it) */
+    {                                    /* (19 Dec 2026, FLEXOR: HOME › KICKS's view, the scrolling wave; BRK SEQ's 16 /
+                                          * 32, 6 Dec 2026, its ALGORITHM's before, SEL + ALGORITHM's) */
+        char sv[40] = "ALGORITHM: KICKS VIEW ";
+        text_cat(sv, KKV_NAME[kkv_view()]);
+        cv_text(6, 14, &FONT_XS, sv, C_HI);
+        sv[0] = 0;
+        text_cat(sv, "SEL + ALGORITHM: BRK SEQ ");
+        text_cat(sv, pl_v16() ? "16 STEPS" : "32 STEPS");
+        cv_text(6, 26, &FONT_XS, sv, C_HI);
+    }
     cv_text(6, 38, &FONT_XS, t, C_DIM);
     cv_blit(0, 140);
 }

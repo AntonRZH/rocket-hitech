@@ -449,11 +449,15 @@ static void draw_head(const brk_status_t *st, const brk_break_t *b, uint32_t now
 
 /* the whole break: its waveform, the slice markers, the slice sounding lit, the playhead (44 rows, under the tab
  * bar) */
+static void chain_bands(void);
 static void draw_wave(const brk_status_t *st, const brk_break_t *b)
 {
     uint32_t i;
     int32_t H = TALL_PAGE ? 20 : 44, M = H / 2;   /* (1 Dec 2026, FLEXOR: "réduire un petit peu la waveform du break en
                                           * haut pour le séquenceur de break": 20 rows there, the grid under it) */
+    if (ui.page == PG_HOME && ui.hkick && kkv_view())
+        return;                          /* (19 Dec 2026: KICKS's TOP and SCROLL views draw the strip themselves,
+                                          * cdj.c draw_kkscroll) */
     cv_begin(240, (uint32_t)H, C_BLACK);
 #if LB_NOBRK                             /* (LOAF KICKER: no break: the strip is what leaves the mix, the kicks and drums,
                                           * the last bar scrolling in from the right as HOME's CDJ view, a column a 15th
@@ -522,7 +526,13 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
         if (st->slice >= 0)
             cv_rect((int32_t)((uint32_t)st->pos * 240u / b->len), 0, 1, H, C_WHITE);
     }
-    if (HOME_PG(ui.page)) {              /* (15 Dec 2026, FLEXOR: "juste en dessous des onglets du haut dans le menu Home
+    if (HOME_PG(ui.page))
+        chain_bands();
+    cv_blit(0, 44);
+}
+static void chain_bands(void)
+{
+    {                                    /* (15 Dec 2026, FLEXOR: "juste en dessous des onglets du haut dans le menu Home
                                           * ... des carrés qui soient au nombre de 8 ... qui suivent le nombre de patterns
                                           * sur lesquels je suis", as the bar's beats under the header): the chain playing,
                                           * a band a place over the wave's top, the one playing lit, the places a drop
@@ -538,63 +548,65 @@ static void draw_wave(const brk_status_t *st, const brk_break_t *b)
                 cv_rect(x, 0, (int32_t)(240u / n) - 4, 2, c);
             }
     }
-    cv_blit(0, 44);
 }
 
 /* (18 Dec 2026, a TEST, issue #10) HOME › KICKS: the sixteen white keys as tiles where the slices are, each its rhythm
  * in sixteen dots (the triplets twelve, three a row), the 16th playing white; the key held (LATCH: latched) framed white; 16 a kick by hand; K2 OFF:
- * dimmed, the keys the slices */
+ * dimmed, the keys the slices. hk_tile one tile, 28 x 50 at x of the canvas (19 Dec 2026: SCROLL's key playing too) */
+LC_NOINLINE static void hk_tile(uint32_t k, int32_t x, uint32_t keys, int32_t now)   /* (noinline: the checker names it) */
+{
+    uint32_t j;
+    char t[4];
+    int32_t held = kk_lat && k < 15u ? (int32_t)k == kr_lat : (int32_t)((keys >> WK[k]) & 1u);   /* (LATCH: the latched) */
+    uint32_t co = 0u;                    /* (CHAIN: its place in the chain, 1..4, 0 out of it) */
+    int on;
+    if (kk_mode == 4u) {                 /* (18 Dec 2026, CHAIN: its keys framed, the one playing lit, blinking) */
+        for (j = 0; j < kk_cn; j++)
+            if (kk_chn[j] == (int8_t)k)
+                co = j + 1u;
+        held = co != 0u;
+        on = co && kick_rcn && co - 1u == kick_rci % kick_rcn && (plat_ms() / 250u & 1u);
+    } else
+        on = kk_mode && held;
+    uint16_t ground = on ? C_BLOCK_HI : C_BLOCK;
+    cv_rect(x, 0, 28, 50, held ? C_WHITE : ground);
+    if (held)
+        cv_rect(x + 2, 2, 24, 46, ground);
+    if (k == 15u) {                      /* (a kick by hand: its shape) */
+        for (j = 0; j < 22u; j++) {
+            int32_t h = (int32_t)(30u - j * 30u / 24u);
+            cv_rect(x + 3 + (int32_t)j, 18 - h / 2, 1, h, !kk_mode ? C_LINE : on ? C_BLACK : C_HI);
+        }
+    } else {
+        uint32_t tri = kr_tri(k), n = tri ? 12u : 16u, m = kr_mask(k);   /* (18 Dec 2026: the bank played, SEQ › KICK
+                                          * KEYS) */
+        for (j = 0; j < n; j++) {
+            uint32_t s16 = tri ? j * 4u / 3u : j, lit = tri || (m >> j & 1u);
+            uint16_t c = !kk_mode ? (lit ? C_GRAY : C_LINE) : !lit ? C_LINE :
+                         on && (int32_t)s16 == now ? C_WHITE : on ? C_BLACK : C_HI;
+            if (tri)                     /* (18 Dec 2026, FLEXOR: the triplets seen as such: three a beat, a row a beat,
+                                          * spread over the row's width) */
+                cv_rect(x + 3 + (int32_t)(j % 3u) * 9, 4 + (int32_t)(j / 3u) * 7, 4, 4, c);
+            else
+                cv_rect(x + 3 + (int32_t)(j % 4u) * 6, 4 + (int32_t)(j / 4u) * 7, 4, 4, c);
+        }
+    }
+    int_text((int32_t)k + 1, t);
+    text_in(x + 2, 31, co ? 13 : 24, 16, t, on ? C_BLACK : kk_mode ? C_AMB : C_LINE, 0, 1);
+    if (co) {                            /* (its place in the chain, boxed at the right) */
+        char c2[2] = {(char)('0' + co), 0};
+        cv_rect(x + 14, 33, 10, 13, on ? C_BLACK : C_WHITE);
+        text_in(x + 14, 33, 10, 13, c2, on ? C_WHITE : C_BLACK, 0, 0);
+    }
+}
+static int32_t kk_now(const brk_status_t *st) { return st->playing && st->bar64 >= 0 ? st->bar64 & 15 : -1; }
 LC_NOINLINE static void draw_kkeys(const brk_status_t *st, uint32_t keys)   /* (noinline: the checker names it) */
 {
-    uint32_t row, k, j;
-    char t[4];
-    int32_t now = st->playing && st->bar64 >= 0 ? st->bar64 & 15 : -1;
+    uint32_t row, k;
     for (row = 0; row < 2u; row++) {
         cv_begin(240, 52, C_BLACK);
-        for (k = row * 8u; k < row * 8u + 8u; k++) {
-            int32_t x = 1 + (int32_t)(k % 8u) * 30, held = kk_lat && k < 15u ? (int32_t)k == kr_lat :
-                                                           (int32_t)((keys >> WK[k]) & 1u);   /* (LATCH: the latched) */
-            uint32_t co = 0u;            /* (CHAIN: its place in the chain, 1..4, 0 out of it) */
-            int on;
-            if (kk_mode == 4u) {         /* (18 Dec 2026, CHAIN: its keys framed, the one playing lit, blinking) */
-                for (j = 0; j < kk_cn; j++)
-                    if (kk_chn[j] == (int8_t)k)
-                        co = j + 1u;
-                held = co != 0u;
-                on = co && kick_rcn && co - 1u == kick_rci % kick_rcn && (plat_ms() / 250u & 1u);
-            } else
-                on = kk_mode && held;
-            uint16_t ground = on ? C_BLOCK_HI : C_BLOCK;
-            cv_rect(x, 0, 28, 50, held ? C_WHITE : ground);
-            if (held)
-                cv_rect(x + 2, 2, 24, 46, ground);
-            if (k == 15u) {              /* (a kick by hand: its shape) */
-                for (j = 0; j < 22u; j++) {
-                    int32_t h = (int32_t)(30u - j * 30u / 24u);
-                    cv_rect(x + 3 + (int32_t)j, 18 - h / 2, 1, h, !kk_mode ? C_LINE : on ? C_BLACK : C_HI);
-                }
-            } else {
-                uint32_t tri = kr_tri(k), n = tri ? 12u : 16u, m = kr_mask(k);   /* (18 Dec 2026: the bank played,
-                                          * SEQ › KICK KEYS) */
-                for (j = 0; j < n; j++) {
-                    uint32_t s16 = tri ? j * 4u / 3u : j, lit = tri || (m >> j & 1u);
-                    uint16_t c = !kk_mode ? (lit ? C_GRAY : C_LINE) : !lit ? C_LINE :
-                                 on && (int32_t)s16 == now ? C_WHITE : on ? C_BLACK : C_HI;
-                    if (tri)             /* (18 Dec 2026, FLEXOR: the triplets seen as such: three a beat, a row a
-                                          * beat, spread over the row's width) */
-                        cv_rect(x + 3 + (int32_t)(j % 3u) * 9, 4 + (int32_t)(j / 3u) * 7, 4, 4, c);
-                    else
-                        cv_rect(x + 3 + (int32_t)(j % 4u) * 6, 4 + (int32_t)(j / 4u) * 7, 4, 4, c);
-                }
-            }
-            int_text((int32_t)k + 1, t);
-            text_in(x + 2, 31, co ? 13 : 24, 16, t, on ? C_BLACK : kk_mode ? C_AMB : C_LINE, 0, 1);
-            if (co) {                    /* (its place in the chain, boxed at the right) */
-                char c2[2] = {(char)('0' + co), 0};
-                cv_rect(x + 14, 33, 10, 13, on ? C_BLACK : C_WHITE);
-                text_in(x + 14, 33, 10, 13, c2, on ? C_WHITE : C_BLACK, 0, 0);
-            }
-        }
+        for (k = row * 8u; k < row * 8u + 8u; k++)
+            hk_tile(k, 1 + (int32_t)(k % 8u) * 30, keys, kk_now(st));
         cv_blit(0, 88u + row * 52u);
     }
 }

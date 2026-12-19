@@ -483,7 +483,7 @@ When two lanes hit on the same step, the snare wins, then the kick, the hat, the
 **Moving around.** **ALGORITHM** picks the row: K, S, H, L, FX of the left bar, then the right bar, then **MIX**, then
 bars 3–4 for a 64-step lane. **SELECT** jumps to the next bar and keeps the row (the tempo is SEL + SELECT here).
 **The white keys** put the row's 16 steps on and off; on FX, they put the effect K2 picked. The page shows two bars
-side by side (SYSTEM › DISPLAY's ALGORITHM: 16 STEPS for one bar across the screen).
+side by side (SYSTEM › DISPLAY's SEL + ALGORITHM: 16 STEPS for one bar across the screen).
 
 | Knob | K, S, H, L | FX | MIX |
 | --- | --- | --- | --- |
@@ -538,6 +538,10 @@ PERFORM), its last in BEGINNER. Its sixteen tiles are the keys, each with its rh
 - **The lights**: in REPLACE, keys 1, 3, 5 … 15 fully lit and 2, 4 … 16 off, a mark to find a key by; the key
   playing (held or latched) blinks in REPLACE and is fully lit in KEYS ONLY and ADD.
 - K3, K4 and the black keys as on PERFORM.
+- **The view** (SYSTEM › DISPLAY's ALGORITHM, kept with SAVE): **TILES** (the break's waveform on top, the sixteen
+  tiles under it), **TOP** (on top the mix scrolling past as on a CDJ, larger, the tiles smaller under it), **SCROLL**
+  (the scrolling waveform alone, from the tabs to the knobs; the key playing, held, latched or the chain's, shows its
+  tile at the bottom left with its rhythm's name). WAVE TYPE and WAVE ZOOM there set its colours and how much it holds.
 - **The rhythms are yours to write** on SEQ's page 2, KICK KEYS (EXPERT, SEQ twice, §7): BASE, the ones above, or
   BANK 1–4 of your own; the bank picked there is the one played here.
 
@@ -1434,7 +1438,8 @@ there, from its first item (§8): slaved to a master, the song starts with it.
 | K2 WAVE TYPE | The waveforms' colours: RGB, SERATO, 3 BAND, BLUE (the CDJ view, the kick's and drums' pictures) |
 | K3 WAVE ZOOM | How much of the past the CDJ view holds |
 | K4 BREAK TIME | NORMAL, HALF, HALF FAST, DOUBLE (§4) |
-| ALGORITHM | BRK SEQ's view: 32 STEPS (two bars) or 16 STEPS (one bar across the screen) |
+| ALGORITHM | HOME › KICKS's view: TILES, TOP or SCROLL (§4) |
+| SEL + ALGORITHM | BRK SEQ's view: 32 STEPS (two bars) or 16 STEPS (one bar across the screen) |
 | PRESETS | The strip's colours: RGB, 3 BAND, BLUE, SERATO, GREY |
 
 ### SCREEN FX and SCREEN SET

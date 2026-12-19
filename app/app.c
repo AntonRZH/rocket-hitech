@@ -803,7 +803,25 @@ static const char *const DSP_NAME[DSP_N] = {"OFF", "SNARE", "HAT", "SN+HAT", "RA
 #define PLV_TAG 0xE0u                    /* (6 Dec 2026, FLEXOR: "la vue 16/32 de BRK SEQ dans SYSTEM › DISPLAY"): set2.ptest[6]
                                           * PLV_TAG | 1 BRK SEQ's grid one bar of 16 across the screen; else (untagged) two
                                           * bars side by side, 32 */
-static int pl_v16(void) { return set2.ptest[6] == (PLV_TAG | 1u); }
+static int pl_v16(void) { return (set2.ptest[6] & 0xE1u) == (PLV_TAG | 1u); }
+#define KKV_N 3u                         /* (19 Dec 2026, FLEXOR: "sur l'onglet Kicks ... la waveform défilante ... un mode
+                                          * où ... en haut, la waveform statique devient la waveform défilante. Et ... un mode
+                                          * où j'ai juste la waveform défilante"): HOME › KICKS's view, SYSTEM › DISPLAY's
+                                          * ALGORITHM: 0 TILES (the keys' tiles under the break's wave, as before), 1 TOP
+                                          * (the scrolling wave on top, larger, the tiles smaller under it), 2 SCROLL (the
+                                          * scrolling wave alone, the key playing's tile over it); set2.ptest[6] bits 1-2
+                                          * beside BRK SEQ's 16 (bit 0), PLV_TAG; untagged TILES. An older firmware reads
+                                          * its BRK SEQ view 32 while a KICKS view is set */
+static const char *const KKV_NAME[KKV_N] = {"TILES", "TOP", "SCROLL"};
+static uint32_t kkv_view(void)
+{
+    uint32_t v = (uint32_t)set2.ptest[6] >> 1 & 3u;
+    return (set2.ptest[6] & 0xE0u) == PLV_TAG && v < KKV_N ? v : 0u;
+}
+static void kkv_put(uint32_t v16, uint32_t v)   /* (BRK SEQ's 16 and the KICKS view, both kept) */
+{
+    set2.ptest[6] = (uint8_t)(PLV_TAG | (v16 ? 1u : 0u) | v << 1);
+}
 static uint32_t dspare(void) { return (set2.ptest[5] & 0xF0u) == DS_TAG && (set2.ptest[5] & 15u) < DSP_N ? set2.ptest[5] & 15u : 0u; }
 static void set2_defaults(void)
 {

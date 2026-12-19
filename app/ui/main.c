@@ -1492,9 +1492,10 @@ static void glo_algo(int32_t d)         /* (4 Dec 2026, FLEXOR) ALGORITHM on SYS
 {
     if (ui.page == PG_HSET) {            /* (6 Dec 2026, FLEXOR: "la vue 16/32 de BRK SEQ dans SYSTEM › DISPLAY": its
                                           * ALGORITHM, K1 VIEW's twin until then) */
-        set2.ptest[6] = d > 0 ? (uint8_t)(PLV_TAG | 1u) : 0u;
+        kkv_put(pl_v16(), (uint32_t)clamp((int32_t)kkv_view() + (d > 0 ? 1 : -1), 0, (int32_t)KKV_N - 1));   /* (19 Dec
+                                          * 2026, FLEXOR: HOME › KICKS's view; BRK SEQ's 16 / 32 SEL + ALGORITHM there) */
         set_dirty = 1u;
-        app_say("BRK SEQ VIEW", pl_v16() ? "16 STEPS" : "32 STEPS");
+        app_say("KICKS VIEW", KKV_NAME[kkv_view()]);
         ui.redraw |= RG_BLOCKS | RG_FOOT;
     } else if (RST_ON)
         track_turn(3, d);
@@ -1789,7 +1790,13 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
     } else if (k == EN_ALGO) {       /* what the page edits; on HOME, ARP, MIXER (and SEL held: anywhere) the break */
         if (ui.page == PG_FX && btn & 1u << B_FX)
             fx_algo(d, 1u);          /* FX held: the slot moves along the chain */
-        else if (btn & 1u << B_SEL)
+        else if (btn & 1u << B_SEL && ui.page == PG_HSET) {   /* (19 Dec 2026: SYSTEM › DISPLAY, BRK SEQ's 16 / 32,
+                                      * its ALGORITHM's until then: ALGORITHM is HOME › KICKS's view) */
+            kkv_put(d > 0, kkv_view());
+            set_dirty = 1u;
+            app_say("BRK SEQ VIEW", pl_v16() ? "16 STEPS" : "32 STEPS");
+            ui.redraw |= RG_BLOCKS | RG_FOOT;
+        } else if (btn & 1u << B_SEL)
             break_turn(d);           /* (4 Dec 2026, FLEXOR: SEL + ALGORITHM the break on every page; BREAK TIME, there
                                       * where ALGORITHM alone was the break since 0.9.26, REC + ALGORITHM's now) */
         else if (ui.page == PG_CHAOS && ui.chpg == 3u && !NOVICE)
@@ -3950,7 +3957,7 @@ static void page_say(void)
     case PG_KEQ: text_cat(t, ui.keq_part ? "KICK EQ SHAPE" : "KICK EQ BANDS"); break;
     case PG_GLOBAL: text_cat(t, ui.gpage == GP_FILL ? "GROOVE" : ui.gpage == GP_BREAK ? "BREAK" : GPART[ui.gpage % NGPART]); break;
     case PG_MIX: text_cat(t, ui.mpage == 6u ? "CROSS" : ui.mpage == 5u ? "BREAK MIX" : ui.mpage == 4u ? "FILTERS" : ui.mpage == 3u ? "DYNAMICS" : ui.mpage == 2u ? "MASTER" : ui.mpage ? "ROUTING" : "LEVELS"); break;
-    case PG_SEQ: text_cat(t, ui.seqv == SV_KK ? "KICK KEYS" : SEQ_BRK ? "BREAK" : SEQ_LANE_NAME[ui.seq_lane % NSEQL]); break;
+    case PG_SEQ: text_cat(t, ui.seqv == SV_KK ? "KICK KEYS" : SEQ_BRK ? "BREAK" : SEQ_LANE_NAME[ui.seq_lane % NSEQL] ? SEQ_LANE_NAME[ui.seq_lane % NSEQL] : ""); break;
     case PG_TRACK: text_cat(t, TPART[ui.tpage % NTPART]); break;
     case PG_OVL: text_cat(t, ui.opage == 8u ? "REC KNOB ASSIGN" : ui.opage == 7u ? "REC BLACK" : ui.opage == 6u ? "MOTION SETTINGS" : ui.opage == 4u ? "HOME K4" : ui.opage == 3u ? "KNOB ASSIGN" : ui.opage == 2u ? "SEL BLACK" : ui.opage == 1u ? "BLACK" : ui.opage % 9u ? OPAGE_NAME[ui.opage % 9u] : "EFFECTS"); break;   /* (LOAF BREAKER: its tabs;
                                           * 0.9.69: its first EFFECTS, not "ARP ARP") */
@@ -3996,8 +4003,12 @@ static void draw_help(void)
         {{"SEQ + KEY 1-4", "COPY THE BAR THERE"}, {"SEQ + K1", "SHIFT THE LANE"}, {"SEQ + REC", "CLEAR THE DRUMS"},
          {"+ SAVE", "UNDO"}},
         {{"+ FX", "BYPASS SLOT"}, {"FX + ALGO", "MOVE SLOT"}, {"+ REC", "RESET EFFECT"}, {"PRESETS", "EFFECT TYPE"}},
+#if LB_CUSTOM                            /* (the CUSTOM: no TRACKS, no PLAY) */
+        {{"", ""}, {"", ""}, {"", ""}, {"", ""}},
+#else
         {{"+ PLAY", "START ITEM (TRACKS)"}, {"PLAY", "PLAY THE TRACK"}, {"PRESETS", "THE TRACK"},
          {"WHITE KEYS", "PATTERNS / TRACKS"}},
+#endif
         {{"LFO + K1", "BREAK LEVEL"}, {"LFO + K2", "KICK LEVEL"}, {"LFO + K3", "DRUMS LEVEL"}, {"LFO + K", "LEVELS ANYWHERE"}},
         {{"SETUP: K1", "BEGINNER / EXPERT"}, {"RESET", "ONE PART AT A TIME"}, {"RESET: ALL", "EVERYTHING, 15 TURNS"},
          {"SEL x2", "SEL LOCKED, LIT"}},
@@ -4874,7 +4885,8 @@ void app_frame(void)
             ui.redraw |= RG_BLOCKS;
             app_say("HOME", ui.blocks ? "SLICES" : "WAVEFORM");
         }
-        ui.cdj = (uint8_t)(home && ui.page != PG_HSET && !ui.blocks && !(ui.page == PG_HOME && ui.hkick));
+        ui.cdj = (uint8_t)(home && ui.page != PG_HSET && (ui.page == PG_HOME && ui.hkick ? kkv_view() != 0u : !ui.blocks));   /* (19 Dec
+                                          * 2026: KICKS's TOP and SCROLL views scroll too) */
         if (ui.cdj && now - ui.panel_drawn >= 33u) {   /* (about 30 times a second: 0.178-0.253 20, FLEXOR 0.254: 30
                                           * again, smoother) */
             ui.redraw |= RG_BLOCKS;
@@ -5184,6 +5196,8 @@ void app_frame(void)
             draw_split();                /* (0.9.71: HOME's SPLIT) */
         else if (ui.page == PG_CHAOS)
             draw_chaos();                /* (0.9.75: HOME's CHAOS) */
+        else if (ui.page == PG_HOME && ui.hkick && kkv_view())
+            draw_kkscroll(&st, ui.keys);   /* (19 Dec 2026: KICKS's TOP and SCROLL views, the scrolling wave) */
         else if (ui.page == PG_HOME && ui.hkick)
             draw_kkeys(&st, ui.keys);    /* (18 Dec 2026, a TEST: HOME › KICKS) */
         else if (ui.cdj)
@@ -7172,8 +7186,8 @@ int app_expect(const char *what, int *got)
                                     "lane_hat", "pattern", "brk", "brk_next", "help", "drums_chain", "lobo",
                                     "ovl_on", "ovl_last", "ovl_latch", "roll_pitch_x10", "demo", "fx_page",
                                     "mb_solo", "mb_thr_low", "mb_slot2_thr_low", "trk_on", "trk_pos", "fx_p1", "kfx_fa", "kfx", "knotes", "comp", "knfn", "half_on", "intensity", "kpage", "t_type", "t_screech", "drop_style", "selk1", "selk3_fn", "khits", "trk_cur", "trk_it", "fx_type", "mb_kick", "mb_pre", "fill", "kbass1", "accel", "trk_from", "arp_fx", "arp_amt", "arp_more", "arp_thru", "ovl_rate", "kpreset", "aud_d", "kslot", "dirty", "brk_lvl", "kick_vol", "sfx_on", "sel_lock", "kick_dj", "csub", "kmorph", "kmorph_to", "ktune", "pbig", "playing", "kbar1", "kbar2", "kbar3", "selk1_fn", "selk4_fn", "kdrop", "ter_off", "terror", "mpage", "pgrp", "grp_dirty", "piano", "pcur", "hvn1", "hvn2", "hvn3", "minst", "mel_vol", "einst", "kpre", "kl_mode", "kl_note", "kl_src", "kl_end", "ab", "kview", "ksect", "wstyle", "kfocus", "rst_cool", "tut", "ezoom", "kv_ms", "beat", "lane_mask", "swing", "drop_bars", "ppre", "pfx", "pdirt", "proom", "lane_steps", "fx_scene", "keasy", "subdrv", "seq_brk", "brkview", "bk_pre", "bk_fn", "bk_key", "frz_len", "opage", "auto_save", "bhalf", "wiped", "skin", "bstut", "bgapm", "pads", "padlat", "fthru", "key", "key_n", "klen0", "rdiv0", "n_user", "n_breaks", "brk_dj", "rthru", "drv_off", "sub_off", "tok", "gate", "arp_bits", "bk_arpfx", "kit", "psmp", "kx2on", "selk", "swcat", "swval", "swfx", "building", "wslayer", "klen15", "kdec15", "broll", "stut", "fxwet", "tempo10", "kitsel", "kit0kick", "vthru", "dafter",
-                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos", "kkoff", "k16", "k16dn", "pbs", "news", "kksel", "kkedit", "kkm", "kktri", "kkmode", "kkchain"};
-    int v[399];
+                                    "lglow", "lpulse", "lon", "lstyle", "llitk", "lmidk", "ldimk", "llitb", "lmidb", "ldimb", "keqflat", "dsel", "dbars", "tpage", "kbrk", "kbmode", "kbgain", "seqv", "recstep", "recording", "trkwant", "bstep", "trk", "notesin", "duckwhat", "kswitch", "kickhold", "subfa", "dft", "swon", "strip", "kl_amt", "dbrk", "split", "split_at", "half", "half_ask", "layer", "split_b", "kdec0", "bpitch", "chaos", "cmath", "crolls", "cseed", "rkick", "rsnare", "rhat", "chsw", "ctl", "ctln", "ctllast", "ctllitk", "ctlmidk", "ctlmaster", "pxlow", "pxmid", "pxhigh", "pxmidf", "pxq", "pxlof", "xo", "xsg", "xdrv", "xdec", "phits", "kilwhat", "mo", "morec", "mofn0", "mon0", "blkdraws", "xoff", "hgate", "homek4", "mocur", "mused", "moset", "rain", "rainhop", "pxql", "pxqh", "peqoff", "recmode", "reclock", "recb", "reck1", "bkfn0", "rret", "chpg", "chev", "chtg", "chwh", "chco", "chfl", "chsty", "pslices", "dmute", "bft", "freso", "hopen", "ohd", "ohl", "spk", "spkcut", "parked", "ppg", "snl0", "snlclap", "snlgate", "snlstyle", "snlany", "clipk", "hlany", "clany", "hlwave", "hlsweep", "clburst", "clthump", "hlstyle", "clstyle", "esound", "dkick", "dkpick", "dkat", "bs4", "sroll0", "bcsch", "bcmove", "bcmv", "bcoff", "cpu1", "cores", "plrow", "ppat", "plk", "pls", "plh", "ploff", "pll", "plfx", "dppick", "rollv", "shown", "plpick", "fctx", "wrtype", "wramt", "psq0", "psmb2", "psh0", "psde0", "psany", "keqlo", "clkerr", "extrun", "alien", "lgrp", "ltok", "killink", "kilfx", "clkin", "pbp", "hblocks", "sculpt", "sculit", "bcev", "fxtype", "bmkick", "bmsnare", "bmhat", "bclw", "bmact", "octsel", "octrec", "xbamt", "xbhits", "dspare", "xbskip", "rstart", "plv16", "ntcur", "ntkf", "ntbs", "ntfoc", "chrun", "chpos", "bchrun", "bchpos", "plcur", "spd", "sppg", "spgrid", "spmask", "spl", "spc", "spv", "brklen", "spown", "bpick", "wvpos", "wvtab", "notesch", "comask", "cosel", "codisto", "cotot", "chdrop", "chland", "pposn", "subdk", "klu", "klu1", "klutrim", "klutgt", "kluall", "luon", "lubegun", "kabsig", "luclash", "luneed", "lufreed", "kkref", "kkact", "hpos", "kkoff", "k16", "k16dn", "pbs", "news", "kksel", "kkedit", "kkm", "kktri", "kkmode", "kkchain", "kkview"};
+    int v[400];
     uint32_t i;
     v[0] = ui.page;
     v[1] = ui.gpage;
@@ -7663,6 +7677,7 @@ int app_expect(const char *what, int *got)
     v[395] = (int)kr_mask(ui.kk_edit % 15u);   /* (its steps, a bit a 16th; key 16: key 1's) */
     v[396] = (int)kr_tri(ui.kk_edit % 15u);
     v[397] = (int)kk_mode;
+    v[399] = (int)kkv_view();            /* (19 Dec 2026: HOME › KICKS's view, 0 TILES 1 TOP 2 SCROLL) */
     v[398] = (int)kk_cn * 10 + (kick_rcn ? (int)(kick_rci % kick_rcn) + 1 : 0);   /* (CHAIN: keys x 10 + the one
                                           * playing, 1..4; 0 none) */
     v[341] = (int)xb_skips;              /* (the first kicks after KIL CROSS left whole) */

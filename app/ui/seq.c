@@ -6,9 +6,13 @@ enum { SL_BREAK1, SL_BREAK2, SL_KICK, SL_KICK2, SL_KICK3, SL_KICK4, SL_SNARE, SL
        SL_HAT2, SL_HAT3, SL_HAT4, SL_CLAP, SL_CLAP2, SL_CLAP3, SL_CLAP4, NSEQL };   /* (0.9.30, FLEXOR: every drum four bars) */   /* (LOAF BREAKER, 0.209: the MELODY's two gone) */                /* GLOUPI BREAKS: the kick's four bars and the snare's two, a lane each;
                                           * LOAF BREAKER: the hat's two, the clap's two */
 static const char *const SEQ_LANE_NAME[NSEQL] = {"STEPS 1-16", "STEPS 17-32", "KICK 1-16", "KICK 17-32", "KICK 33-48",
-                                                 "KICK 49-64", "SNARE 1-16", "SNARE 17-32", "SNARE 33-48", "SNARE 49-64",
+                                                 "KICK 49-64",
+#if !LB_CUT_DRUMS                        /* (the CUSTOM: the kick's lanes alone, the drums' names never shown) */
+                                                 "SNARE 1-16", "SNARE 17-32", "SNARE 33-48", "SNARE 49-64",
                                                  "HAT 1-16", "HAT 17-32", "HAT 33-48", "HAT 49-64", "CLAP 1-16",
-                                                 "CLAP 17-32", "CLAP 33-48", "CLAP 49-64"};
+                                                 "CLAP 17-32", "CLAP 33-48", "CLAP 49-64"
+#endif
+};
 #define SQ_BRK_MIN 18                    /* LOAF BREAKER (0.242, FLEXOR): a break row's pitch, the rows' average (the grid's
                                           * height over its rows), between this (its number inside its box) and 24 */
 #define SQ_BRK_MAX 24

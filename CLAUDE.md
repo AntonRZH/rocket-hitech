@@ -218,6 +218,21 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   `kick_rci` (the one playing), each step's rhythm from it (its 1/8T through kick_rtri from the main loop); draw_kkeys
   frames the chain's tiles with their place 1-4, the one playing lit blinking, its key blinking. Probe kkchain (keys x
   10 + the one playing); scenario kickkeys (kickkeys_chain.png).
+- HOME › KICKS's scrolling waveform (19 Dec 2026, a TEST, FLEXOR: "sur l'onglet Kicks, je puisse avoir la waveform
+  défilante ... un mode où ... en haut, la waveform statique devient la waveform défilante. Et ... un mode où j'ai juste
+  la waveform défilante"; "le petit carré avec la séquence"): SYSTEM › DISPLAY's ALGORITHM KICKS VIEW TILES / TOP /
+  SCROLL (app.c `kkv_view` / `kkv_put`, `KKV_NAME`: set2.ptest[6] bits 1-2 beside BRK SEQ's 16 in bit 0, PLV_TAG;
+  untagged TILES; pl_v16 reads bit 0 alone; RESET SCREEN TILES), BRK SEQ's 16 / 32 moved to DISPLAY's SEL + ALGORITHM
+  (main.c, before SEL + ALGORITHM's break). TOP: the scrolling wave (cdj.c `cdj_picture(st, w, top, ht)`, ht the
+  picture's rows: 104 HOME's CDJ view as ever) in the strip's 44 rows, the tiles as ever; SCROLL: the wave 44..191 in
+  three strips, the key playing (held, latched, the chain's) its tile (screen.c `hk_tile`, draw_kkeys' tile) at the
+  bottom left and its rhythm's name (kr_name_s) boxed beside it. cdj.c `draw_kkscroll` (main.c's RG_BLOCKS on KICKS when
+  kkv_view(); ui.cdj on then: redrawn every 33 ms), draw_wave returns at once there; the chain's bands screen.c
+  `chain_bands` (both). Probe kkview; scenario kickscroll (kickscroll_top / _scroll / _tri / _tiles / _disp.png); plview
+  turns SEL + ALGORITHM. Image 573,196 B (+612). The CUSTOM BLACK needed room (581,324 -> 581,500 B with it, 64 B under
+  the slot; ORANGE 577,948 B): in the CUSTOM only, texts it can't show taken out (seq.c SEQ_LANE_NAME's drum lanes,
+  NULL: main.c's page name reads "" then; DROP BANK's TRACKS line; draw_help's TRACKS column; RST_WHAT of DRUMS and
+  TRACK) and RESET's DRUMS and TRACK parts passed over (track.c reset_pick). The public build's those unchanged.
 - **Download links** (26 Nov 2026, FLEXOR: "j'apprécie quand tu me mets un lien de téléchargement directement ici pour
   les tests du firmware ou VST"): every reply that brings a TEST (or a release) gives its direct download link (the
   draft's asset: `gh api repos/FLEXOR-R/loaf-breaker/releases?per_page=1`, the VST's `vst-test` likewise) once its

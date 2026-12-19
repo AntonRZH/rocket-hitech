@@ -37,7 +37,11 @@ static const char *const RST_WHAT[NRST] = {"BUILD 4 BARS, NEXT PATTERN, SAME BRE
                                           "THE KICK SELECTED (ITS MEMORY): ROTTERDAM, SYNTH, BASS, C SUB, MORPH AT 0, VOLUME KEPT",
                                           "THE KICK'S EQ FLAT, ITS TWO FX SLOTS EMPTY",
                                           "KICK 1-20 AS THEY CAME (909 .. SPINE), SYNTH AT 0, THEIR KNOBS AS THEY START",
+#if LB_CUT_DRUMS                         /* (the CUSTOM: not in its list, reset_pick) */
+                                          "",
+#else
                                           "SNARE, HAT, CLAP: THE MEMORY PLAYING AS IT CAME",
+#endif
                                           "THE MIXER: LEVELS, FX FADER, SWING, COMP AND DUCK OFF, MAX OUT -3 DB",
                                           "THE FOUR SLOTS AS THEY CAME, EACH EFFECT'S MEMORY FORGOTTEN",
                                           "THIS PATTERN'S DRUM STEPS: 1 HIT, ALWAYS, ON TIME",
@@ -48,7 +52,11 @@ static const char *const RST_WHAT[NRST] = {"BUILD 4 BARS, NEXT PATTERN, SAME BRE
                                           "EVERY BREAK'S SPLIT OFF (ITS BREAK B AND BARS KEPT)",
                                           "BRK SEQ: BP1-BP16 EMPTY, 32 STEPS (ITS PRESETS AND SCHEMES KEPT)",
                                           "SEL + A BLACK KEY OR REC: ITS OWN",
+#if LB_CUSTOM
+                                          "",
+#else
                                           "THIS TRACK: FROM ITEM 1, EVERY ITEM'S BREAK SAME",
+#endif
                                           "SKIN RED, SCREEN FX OFF AND 50%, WAVE ZOOM 1 BAR, DRUM ZOOM AUTO, LIGHTS",
                                           "ALL LOAF BREAKER SAVES ERASED, FOR ANOTHER FIRMWARE: INSTALL IT NEXT",
                                           "EVERYTHING AS IT CAME, ALL 64 PATTERNS, SAVED AT ONCE: 15 TURNS"};
@@ -105,6 +113,9 @@ static void reset_pick(int32_t d)        /* RESET: the part (K4, 0.239; K1 or AL
     if (rst_cool())                      /* (LOAF BREAKER: just reset: nothing for 3 s) */
         return;
     ui.rst_sel = (uint8_t)clamp((int32_t)ui.rst_sel + (d > 0 ? 1 : -1), 0, NRST - 1);
+    if (LB_CUSTOM && (ui.rst_sel == RST_TRACK || (LB_CUT_DRUMS && ui.rst_sel == RST_DRUMS)))
+        ui.rst_sel = (uint8_t)(ui.rst_sel + (d > 0 ? 1 : -1));   /* (19 Dec 2026: the CUSTOM, no TRACKS, no drums: their
+                                          * parts passed over) */
     ui.rst_arm = 0u;
     ui.rst_n = 0u;
     ui.rst_ask = 0u;
@@ -307,7 +318,7 @@ static void reset_do(uint32_t w)
                                           * start (GLO MORE, EFFECTS, FX SET) */
         set.skin = SKIN_NEW | SKIN_DEFAULT;   /* (LOAF BREAKER, 0.240: RED) */
         set.sfx_on = 0u;
-        set2.ptest[6] = 0u;              /* (6 Dec 2026: BRK SEQ's view 32) */
+        set2.ptest[6] = 0u;              /* (6 Dec 2026: BRK SEQ's view 32; 19 Dec 2026: KICKS's TILES) */
         set.scrfx = set.sfx_kick = set.sfx_drop = set.sfx_len = 50u;
         set.wzoom = 3u;
         set.ezoom = 0u;                  /* (LOAF BREAKER: EDIT ZOOM AUTO) */
@@ -2304,7 +2315,8 @@ static void track_picture(int32_t top)
             cv_text(x + 3, y + 37, &FONT_XS, s, on ? C_BLACK : C_GRAY);
         }
         cv_text(6, 116, &FONT_XS, "K1: PICK. SEL + ARP: COPY, PASTE", C_DIM);
-        cv_text(6, 128, &FONT_XS, "TRACKS K2: A DROP ITEM'S DROP 1-8", C_DIM);
+        if (!LB_CUSTOM)                  /* (the CUSTOM has no TRACKS) */
+            cv_text(6, 128, &FONT_XS, "TRACKS K2: A DROP ITEM'S DROP 1-8", C_DIM);
         cv_oy = 0;
         return;
     }
