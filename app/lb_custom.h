@@ -20,10 +20,6 @@
 #ifndef LB_CUSTOM_METRO                  /* (SYSTEM › MIDI's page of 0.9.83, TAP, BPM FINE kept: 0, the CUSTOM without them, FLEXOR, 14 Dec 2026) */
 #define LB_CUSTOM_METRO 0
 #endif
-#ifndef LB_KICKER2                      /* (19 Dec 2026, FLEXOR: LOAF KICKER 2, LOAF KICKER with a new kick engine (dsp/kx.c,
-                                          * ui/kx_ui.c): LB_KICKER 1 too; perso/kicker2) */
-#define LB_KICKER2 0
-#endif
 #ifndef LB_KICKER                       /* (18 Dec 2026, FLEXOR: LOAF KICKER, his kick machine: LB_CUSTOM 1 too, the drums,
                                           * the WT tables and MOTION put back, the break out; perso/kicker) */
 #define LB_KICKER 0

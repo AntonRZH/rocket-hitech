@@ -11,15 +11,6 @@ enum { KP_MIX, KP_LAYER, KP_FX, KP_MACRO, KP_OUT, KP_TERROR, KP_TMORE, KP_TERROR
 /* LOAF BREAKER: the KICK LAB, the menu's LAB section (klab in app.c, kick.h kick_lab_t): TAIL (K1 MODE, K2 NOTE, K3
  * CURVE, K4 END), TAIL + (K1 FILTER, K2 F TIME, K3 DRIVE), STACK (K1 ATTACK, K2 CROSS, K3 FADE, K4 SOLO), TOOLS (K1
  * MUTATE, K2 A/B) */
-#if LB_KICKER2                            /* (LOAF KICKER 2: kx_ui.c, included below, after the picture's sizes) */
-static const char *kxu_kname(int i);
-static void kxu_value(int i, char *t);
-static void kxu_turn(int i, int32_t d);
-static float kxu_knob_f(int i);
-static void kxu_cards(void);
-static void kxu_draw(void);
-static void kxu_poll(void);
-#endif
 static int klab_page(void) { return ui.kpage >= KP_TAIL && ui.kpage <= KP_TOOLS; }
 static void klab_value(int i, char *t);
 static float klab_norm(int i);
@@ -227,9 +218,6 @@ static void kick_copy_from(uint32_t n)    /* (0.9.26: kick memory n's everything
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     (void)n; return;
 #endif
-#if LB_KICKER2
-    kxmem.k[set.kslot % KICK_MEMS] = kxmem.k[n % KICK_MEMS];   /* (LOAF KICKER 2: the new engine's settings too) */
-#endif
     float vol = set.kick.volume;
     uint32_t j;
     set.kick = (*kmem_at(n));
@@ -338,11 +326,6 @@ static void kick_part_name(uint32_t p, char *t)
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     (void)p; t[0] = 0; return;
 #endif
-    if (LB_KICKER2) {                    /* (LOAF KICKER 2: a section a page, no parts) */
-        (void)p;
-        (void)t;
-        return;
-    }
     if (p == KP_PART_PRESET) {
         text_cat(t, "PRESET");
         return;
@@ -414,11 +397,7 @@ static void kick_part_name(uint32_t p, char *t)
 #define KSECTS 9u                        /* (29 Nov 2026, FLEXOR: "un onglet uniquement préset ... si pas de place dans
                                           * les onglets de kick, mettre juste un p": P first, its PRESET alone, ATTACK
                                           * from CLICK) */
-#if LB_KICKER2                            /* (LOAF KICKER 2: its own engine's sections, kx_ui.c) */
-static const char *const KSECT_NAME[KSECTS] = {"P", "ATK", "PITCH", "BODY", "DRIVE", "TONE", "FILT", "SUB", "OUT"};
-#else
-static const char *const KSECT_NAME[KSECTS] = {"P", "ATTACK", "BODY", "TAIL", "DIST", "EQ", "FX1", "FX2", "MORE"};
-#endif   /* (DIST: DIRT until
+static const char *const KSECT_NAME[KSECTS] = {"P", "ATTACK", "BODY", "TAIL", "DIST", "EQ", "FX1", "FX2", "MORE"};   /* (DIST: DIRT until
                                           * 0.9.81, FLEXOR) */   /* (0.9.29,
                                           * FLEXOR: FX1 and FX2 sections of their own, ALGORITHM there their parts; the
                                           * EQ in MORE, KNOBS until then) */   /* (FX: TONE until
@@ -514,12 +493,6 @@ static void kick_open(void)              /* the KICK menu, at its section's part
     ui.redraw |= RG_FOOT | RG_BLOCKS;
     return;
 #endif
-#if LB_KICKER2
-    ui.page = PG_KICK;
-    ui.kpage = KP_PRESET;                /* (LOAF KICKER 2: none of the old parts' pages) */
-    ui.kclassic = 0u;
-    return;
-#endif
     uint32_t s = ui.ksect % KSECTS;
     if (NOVICE) {                    /* (BEGINNER: its two pages, OUT's part; from another page, the first) */
         if (ui.page != PG_KICK)
@@ -555,10 +528,6 @@ static void kick_sect_step(int32_t d)    /* ALGORITHM on it: the tabs at the bot
 {
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     (void)d; return;
-#endif
-#if LB_KICKER2
-    kick_sect_turn(d);                   /* (LOAF KICKER 2: ALGORITHM the sections too: a page each) */
-    return;
 #endif
     uint32_t s = ui.ksect % KSECTS, n = KSECT_N[s], k;
     if (NOVICE) {                    /* (BEGINNER: KICK, SHAPE, MIX, either way; 0.264) */
@@ -1597,10 +1566,6 @@ static const char *kick_knob_name(int i)
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     (void)i; return 0;
 #endif
-#if LB_KICKER2
-    if (ui.page == PG_KICK)
-        return kxu_kname(i);
-#endif
     if (kick_preset_knob(i))
         return "PRESET";
     if (kick_easy())                     /* (BEGINNER's pages) */
@@ -1620,12 +1585,6 @@ static void kick_value(int i, char *t)
 {
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     (void)i; t[0] = 0; return;
-#endif
-#if LB_KICKER2
-    if (ui.page == PG_KICK) {
-        kxu_value(i, t);
-        return;
-    }
 #endif
     const kick_t *k = &set.kick;
     const kick_layer_t *l = &k->l[ui.klayer % KICK_LAYERS];
@@ -1842,12 +1801,6 @@ static void kick_knob_turn(int i, int32_t d)
 {
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     (void)i; (void)d; return;
-#endif
-#if LB_KICKER2
-    if (ui.page == PG_KICK) {
-        kxu_turn(i, d);
-        return;
-    }
 #endif
     kick_t *k = &set.kick;
     kick_layer_t *l = &k->l[ui.klayer % KICK_LAYERS];
@@ -2170,10 +2123,6 @@ static float kick_knob_f(int i)          /* the part's knob i, 0..1 (as its bar)
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     (void)i; return 0.0f;
 #endif
-#if LB_KICKER2
-    if (ui.page == PG_KICK)
-        return kxu_knob_f(i);
-#endif
     const kick_t *k = &set.kick;
     const kick_layer_t *l = &k->l[ui.klayer % KICK_LAYERS];
     if (kx2_page())                      /* (0.9.45: TOK, TAIL GATE) */
@@ -2318,9 +2267,6 @@ static int8_t kv_wave_n[KV_W] PLAT_POOL;
 static uint32_t kv_job_sig;
 static uint8_t kv_job, kv_job_view;      /* (a picture being worked out; its view) */
 #define KV_BUDGET_MS 3u                  /* (a frame's share of it, at most: the knobs and the tabs answered first) */
-#if LB_KICKER2
-#include "kx_ui.c"                       /* (LOAF KICKER 2: the KICK menu over its own engine) */
-#endif
 /* (18 Dec 2026) LEVEL's measure a slice a frame (lu_run, from kv_poll, as the pictures; the host: whole in a frame,
  * plat_ms standing still, but for lu_hstep), playing or not: its job and its voice in brk_pic_mem (the pictures' words:
  * one of the three at a time; a picture begun cancels it, lu_cancel, it cancels theirs as it begins, and waits while
@@ -3182,10 +3128,6 @@ static void kick_cards(void)             /* the part's four knobs: its name, its
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     return;
 #endif
-#if LB_KICKER2
-    kxu_cards();
-    return;
-#endif
     uint32_t i;
     char t[16];
     cv_begin(240, KV_CARDS, C_BLACK);
@@ -3252,10 +3194,6 @@ static void kv_poll(void)                /* (each frame: the picture a slice fur
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     return;
 #endif
-#if LB_KICKER2
-    kxu_poll();
-    return;
-#endif
     uint32_t t0 = plat_ms(), i, pk = 0u;
     co_poll();                           /* (10 Dec 2026: the CPU page's reading) */
     lu_poll();                           /* (17 Dec 2026: the LEVEL page's) */
@@ -3289,11 +3227,6 @@ static void draw_kick(const brk_status_t *st)
 {
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
     (void)st; return;
-#endif
-#if LB_KICKER2
-    (void)st;
-    kxu_draw();
-    return;
 #endif
     uint32_t sig = kv_sig_now(), top;
     kick_t kk;

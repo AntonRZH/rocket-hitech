@@ -11,16 +11,14 @@ import re, sys
 # built in, perso/kicker); BREAK: LOAF BREAKER BREAK (LB_BREAK 1, CUSTOM BLACK's breaks, perso/break).
 #   python3 tools/custom_commit.py KICKER SPLASH SFX
 #   python3 tools/custom_commit.py BREAK SPLASH SFX VINYL
-# (19 Dec 2026) KICKER2: LOAF KICKER 2, LOAF KICKER with a new kick engine (LB_KICKER 1, LB_KICKER2 1, perso/kicker2).
-#   python3 tools/custom_commit.py KICKER2 SPLASH SFX
-ED = ('BLACK', 'ORANGE', 'KICKER', 'KICKER2', 'BREAK')
+ED = ('BLACK', 'ORANGE', 'KICKER', 'BREAK')
 keep = [a for a in sys.argv[1:] if a not in ED]   # e.g. SPLASH SFX
 LIST = 'breaks/CUSTOM_ORANGE.txt' if 'ORANGE' in sys.argv[1:] else 'breaks/CUSTOM.txt'
-KICKER = 'KICKER' in sys.argv[1:] or 'KICKER2' in sys.argv[1:]   # (KICKER2: LOAF KICKER 2, KICKER's and its own switch)
+KICKER = 'KICKER' in sys.argv[1:]
 s = open('app/lb_custom.h').read()
 s = s.replace('#define LB_CUSTOM 0', '#define LB_CUSTOM 1', 1)
-for e in ('KICKER', 'KICKER2', 'BREAK'):
-    if e in sys.argv[1:] or (e == 'KICKER' and 'KICKER2' in sys.argv[1:]):
+for e in ('KICKER', 'BREAK'):
+    if e in sys.argv[1:]:
         s, n = re.subn(r'#define LB_%s 0' % e, '#define LB_%s 1' % e, s)
         assert n == 1, e
 for k in keep:
