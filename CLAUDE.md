@@ -1252,7 +1252,9 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   room (FLEXOR: "priorité à ce que le reste ne soit pas dénaturé ou tronqué": the words keep their places as plain
   text, nothing over their neighbours) and as high as their lit rows a pixel round them (the font's FONT_TRIM boxes: gd[1] top, gd[2]
   rows; FLEXOR: "toutes les directions et surtout le bas et le haut"), never past the line ("HOME K4", a tab, and "K1-K4", a range, stay plain). New page words: write "K2 ..." or
-  "PRESETS: ..." and the key comes with it.
+  "PRESETS: ..." and the key comes with it. ALGORITHM the same since 19 Dec 2026 (FLEXOR: "que l'algorithme soit
+  surligné en blanc comme preset, vu que c'est un knob"; common.c key_tok's KT_W, before a space, : or the end; +28 B: image 573,224 B, the
+  CUSTOM BLACK 581,532 B, 32 B under the slot).
 - Two cores, the kick from RAM, the packed SRAM (30 Nov 2026, FLEXOR: "ok pour les deux coeurs et le mode de secours,
   et pour la voix du kick en ram rapide"): fm1.toml `ram_layout = "packed"` (device/app_packed.ld: RAM code, .data/.bss
   and the pool one SRAM budget, 3,072 B kept spare; the 32 KiB of .ram_text was full), `cpu2 = true`,

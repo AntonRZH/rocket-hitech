@@ -35,6 +35,7 @@ the release's notes. Emptied (this comment kept) once the release is out. -->
 - HOME › KICKS: K2 KICK KEYS **CHAIN**, after KEYS ONLY: press up to four white keys, their rhythms play a bar each in
   the order pressed, round, in place of the pattern's kicks; the one playing blinks, each tile shows its place.
 - HOME › KICKS: the scrolling waveform. SYSTEM › DISPLAY's ALGORITHM picks KICKS's view: TILES (as before), TOP (the
-  mix scrolling past as on a CDJ in the waveform's place, larger, the tiles smaller under it) or SCROLL (the scrolling
+  mix scrolling past as on a CDJ in the waveform's place, the tiles as before) or SCROLL (the scrolling
   waveform alone, the key playing's tile and its rhythm at the bottom left). BRK SEQ's 16 / 32 STEPS view moves to
   DISPLAY's SEL + ALGORITHM.
+- ALGORITHM, where a page's text names it, is drawn as a key (black on white), as PRESETS and K1-K4 are.

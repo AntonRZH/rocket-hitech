@@ -539,7 +539,7 @@ PERFORM), its last in BEGINNER. Its sixteen tiles are the keys, each with its rh
   playing (held or latched) blinks in REPLACE and is fully lit in KEYS ONLY and ADD.
 - K3, K4 and the black keys as on PERFORM.
 - **The view** (SYSTEM › DISPLAY's ALGORITHM, kept with SAVE): **TILES** (the break's waveform on top, the sixteen
-  tiles under it), **TOP** (on top the mix scrolling past as on a CDJ, larger, the tiles smaller under it), **SCROLL**
+  tiles under it), **TOP** (on top the mix scrolling past as on a CDJ in the waveform's place, the tiles as before), **SCROLL**
   (the scrolling waveform alone, from the tabs to the knobs; the key playing, held, latched or the chain's, shows its
   tile at the bottom left with its rhythm's name). WAVE TYPE and WAVE ZOOM there set its colours and how much it holds.
 - **The rhythms are yours to write** on SEQ's page 2, KICK KEYS (EXPERT, SEQ twice, §7): BASE, the ones above, or

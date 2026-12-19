@@ -816,14 +816,24 @@ static void skin_apply(uint32_t s)
 
 /* (30 Nov 2026, FLEXOR: "j'aimerais que PRESETS soit en blanc ou plus visible car là on dirait juste qu'il est marqué
  * presets core"; "fais pareil pour les K1 K2 K3 etc afin qu'ils se démarquent, dans tous les menus où c'est pertinent"):
- * in a page's words, the controls PRESETS and K1-K4 are drawn as keys, black on white, the words in their places.
+ * in a page's words, the controls PRESETS, ALGORITHM and K1-K4 are drawn as keys, black on white, the words in
+ * their places.
  * A word at its start or after a space, ( or ,; PRESETS before a space, : or the end, Kn before a space or : (so
  * "HOME K4", a tab, and "K1-K4", a range, stay plain) */
 static uint32_t key_tok(const char *q)   /* its length, 0: not one */
 {
-    if (q[0] == 'P' && q[1] == 'R' && q[2] == 'E' && q[3] == 'S' && q[4] == 'E' && q[5] == 'T' && q[6] == 'S' &&
-        (!q[7] || q[7] == ' ' || q[7] == ':'))
-        return 7u;
+    /* PRESETS and (19 Dec 2026, FLEXOR: "que l'algorithme soit surligné en blanc comme preset, vu que c'est un
+     * knob") ALGORITHM, before a space, : or the end */
+    static const char KT_W[] = "PRESETS\0ALGORITHM";
+    uint32_t n;
+    for (n = 0; n < 2u; n++) {
+        const char *w = n ? KT_W + 8 : KT_W;
+        uint32_t i = 0;
+        while (w[i] && q[i] == w[i])
+            i++;
+        if (!w[i] && (!q[i] || q[i] == ' ' || q[i] == ':'))
+            return i;
+    }
     if (q[0] == 'K' && q[1] >= '1' && q[1] <= '4' && (q[2] == ' ' || q[2] == ':'))
         return 2u;
     return 0u;
