@@ -3,8 +3,8 @@
 # button); breaks.txt's paths, one a line. The same functions out and in as the BLACK (SPLASH SFX VINYL kept): only the
 # breaks differ. The commit on perso/custom-orange: python3 tools/custom_commit.py ORANGE SPLASH SFX VINYL
 # 17 Dec 2026 (store custom/orange, the one-page artifact): eight.
+# 19 Dec 2026, FLEXOR: "enleve faecr": FACECR 170 out for room: seven.
 flexor/tripped_krtm_fcking_zutsu.wav
-flexor/poley_tight_facecracker.wav
 flexor/dngn_drgns_focuz_dngn_drgns_remix.wav
 flexor/detest_tripped_hardcore_to_the_penis_vocal.wav
 flexor/dj_hidden_the_nightmare_connector_vip.wav
