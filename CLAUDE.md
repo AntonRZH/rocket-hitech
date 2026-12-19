@@ -187,6 +187,13 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   flat. Every such change under LB_NOKICK in a form that folds away elsewhere (`#if` where a call would stay, ovl_next a
   macro there): the public build byte for byte the same (.text but the build id, .ram_text, .data). Image 566,992 B
   (~14.6 KB left). tests/scenarios/break.txt (khits 0, EDIT round, SEL + EDIT, SEQ, ARP).
+- **On hold: the editions** (19 Dec 2026, FLEXOR: "pour l'instant, on va se focus sur [LOAF BREAKER] et les customs ...
+  plus simple d'être sur une seule machine et d'arriver à faire les deux choses ... une machine qui sort le break et le
+  kick, ça permet aussi de les faire se chevaucher ... si je dois mixer correctement, ça rajoute une étape"): LOAF KICKER
+  and LOAF BREAKER BREAK are kept as they are (code, switches, CI, branches, atelier cards) but no longer rebuilt with
+  the TESTs and not worked on; the two-FM-1 ideas (a break machine and a kick machine, USB between them) wait too. Work
+  goes to LOAF BREAKER (dev, its TEST) and the CUSTOMs BLACK and ORANGE (each a whole LOAF BREAKER, kick and break on one
+  FM-1). Something else only once he says these are mastered.
 - LOAF KICKER 2 (19 Dec 2026, a TEST: LOAF KICKER with a new kick engine, dsp/kx.c, its own KICK menu, perso/kicker2
   and a fifth atelier card) taken out whole the same day (FLEXOR: "on est complètement à côté de la plaque. C'est pas du
   tout ce que je recherche ... tu peux tout supprimer"): its code, switch, CI, atelier card, branches and draft gone;
