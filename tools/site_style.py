@@ -264,6 +264,12 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <p><button type="button" id="atcload-kicker" disabled>Charger pour installer</button>
       <button type="button" id="atcdown-kicker" disabled>Télécharger le .fwsc</button></p>
   </div>
+  <div class="atcustom atc-kicker2">
+    <p><strong><span class="atdot" style="background:#c43cff"></span>LOAF KICKER 2</strong> (LOAF KICKER et son nouveau
+      moteur de kick) : <span id="atcinfo-kicker2">recherche…</span></p>
+    <p><button type="button" id="atcload-kicker2" disabled>Charger pour installer</button>
+      <button type="button" id="atcdown-kicker2" disabled>Télécharger le .fwsc</button></p>
+  </div>
   <div class="atcustom atc-break">
     <p><strong><span class="atdot" style="background:#ffb438"></span>LOAF BREAKER BREAK</strong> (ta machine à
       breaks, les breaks de la CUSTOM BLACK) : <span id="atcinfo-break">recherche…</span></p>
@@ -284,8 +290,9 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <li><strong>Tes CUSTOM</strong> : les deux cadres ci-dessus (les dernières builds de <code>perso/custom-black</code> et
       <code>perso/custom-orange</code>), ou <a data-at="/releases" target="_blank" rel="noopener">Releases</a>, les
       brouillons « LOAF BREAKER PERSO custom-black » et « custom-orange » (connecté à GitHub).</li>
-    <li><strong>LOAF KICKER et LOAF BREAKER BREAK</strong> : leurs cadres ci-dessus (<code>perso/kicker</code>,
-      <code>perso/break</code>), ou les brouillons « LOAF BREAKER PERSO kicker » et « break ».</li>
+    <li><strong>LOAF KICKER, LOAF KICKER 2 et LOAF BREAKER BREAK</strong> : leurs cadres ci-dessus (<code>perso/kicker</code>,
+      <code>perso/kicker2</code>, <code>perso/break</code>), ou les brouillons « LOAF BREAKER PERSO kicker », « kicker2 »
+      et « break ».</li>
     <li><strong>Une ancienne version</strong> : <a data-at="/releases" target="_blank" rel="noopener">Releases</a>,
       loaf-breaker-A.B.C.fwsc.</li>
   </ul>"""
