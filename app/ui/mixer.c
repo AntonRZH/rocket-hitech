@@ -100,10 +100,17 @@ static void mix_picture(int32_t top)
 #else
 #define MX_K4 "SPEAKER"                  /* (0.9.98) */
 #endif
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK v2: no kick, nothing to duck with: main.c nk_cut's) */
+    static const char *const NAME[7][4] = {{"BREAK", "", "PERC", MX_K4}, {"FX", "DRUMS", "", ""},
+                                           {"COMP", "RATIO", "", "MAX OUT"},
+                                           {"C ATTACK", "C RELEASE", "", ""},
+                                           {"BREAK FLT", "DRUM FLT", "RESO", ""},
+#else
     static const char *const NAME[7][4] = {{"BREAK", "KICK", "PERC", MX_K4}, {"FX", "DRUMS", "DUCKS", "ROLL"},
                                            {"COMP", "RATIO", "DUCK", "MAX OUT"},
                                            {"C ATTACK", "C RELEASE", "D RELEASE", "D SPARE"},
                                            {"BREAK FLT", "DRUM FLT", "RESO", "KICK SW"},
+#endif
                                            {"KICK", "SNARE", "HAT", "ACTIVE"},
                                            {"AMOUNT", "LENGTH", "RETURN", "ON"}};
     uint32_t c;
@@ -172,7 +179,7 @@ static void mix_picture(int32_t top)
                 text_in((int32_t)c * 60 + 6, 16 + (int32_t)j * 21, 48, 18, DFT_NAME[j], on ? C_BLACK : C_GRAY, 1, 0);
             }
         mix_fader(150, (float)set2.freso * 0.01f, set2.freso > 0u);
-        for (j = 0; j < KSW_N; j++) {
+        for (j = 0; j < KSW_N && !LB_NOKICK; j++) {
             int on = ksw_mode() == j;
             cv_rect(186, 22 + (int32_t)j * 26, 48, 22, on ? C_BLOCK_HI : C_BLOCK);
             text_in(186, 22 + (int32_t)j * 26, 48, 22, KSW_NAME[j], on ? C_BLACK : C_GRAY, 1, 0);
@@ -181,7 +188,7 @@ static void mix_picture(int32_t top)
     }
     if (ui.mpage == 3u) {                /* DYNAMICS: the four values, large */
         char t[12];
-        for (c = 0; c < 4u; c++) {
+        for (c = 0; c < (LB_NOKICK ? 2u : 4u); c++) {
             mix_value(3u, (int)c, t);
             cv_text((int32_t)c * 60 + 6, 40, text_w(&FONT_B, t) <= 52 ? &FONT_B : &FONT_XS, t, C_WHITE);
         }
@@ -193,7 +200,8 @@ static void mix_picture(int32_t top)
         mix_meter(30, set.comp ? brk_exp2f(-comp_gr * 0.16610f) : 0.0f);   /* (the gain it leaves: 0 dB full) */
         mix_value(2u, 1, t);
         cv_text(72, 50, &FONT_B, t, set.comp ? C_WHITE : C_DIM);
-        mix_fader(130, (float)set.duck * 0.01f, set.duck > 0u);
+        if (!LB_NOKICK)
+            mix_fader(130, (float)set.duck * 0.01f, set.duck > 0u);
         mix_fader(190, (float)(12u - max_out_db()) * (1.0f / 12.0f), 1);
         return;
     }
@@ -217,7 +225,7 @@ static void mix_picture(int32_t top)
             static const char *const DN[3] = {"BREAK", "PERC", "BOTH"};
             static const uint8_t DC[3] = {0u, 2u, 1u};
             uint32_t j;
-            for (j = 0; j < 3u; j++) {
+            for (j = 0; j < (LB_NOKICK ? 0u : 3u); j++) {
                 int on = set.duck_what % 3u == DC[j];
                 cv_rect(126, 22 + (int32_t)j * 26, 48, 22, on ? (set.duck ? C_BLOCK_HI : C_LINE) : C_BLOCK);
                 text_in(126, 22 + (int32_t)j * 26, 48, 22, DN[j], on ? C_BLACK : C_GRAY, 1, 0);
@@ -225,7 +233,7 @@ static void mix_picture(int32_t top)
         }
         {                                /* (0.9.40, FLEXOR: the three rolls' THRU, the one taken lit) */
             uint32_t j;
-            for (j = 0; j < 3u; j++) {
+            for (j = 0; j < (LB_NOKICK ? 0u : 3u); j++) {
                 int on = set.pads.rsv[0] % 3u == j;
                 cv_rect(186, 22 + (int32_t)j * 26, 48, 22, on ? C_BLOCK_HI : C_BLOCK);
                 text_in(186, 22 + (int32_t)j * 26, 48, 22, ROLL_THRU_NAME[j], on ? C_BLACK : C_GRAY, 1, 0);
@@ -235,8 +243,10 @@ static void mix_picture(int32_t top)
     }
     mix_fader(10, (float)set.brk_level * 0.01f, set.brk_level > 0u);
     mix_meter(30, meter_brk);
-    mix_fader(70, set.kick.volume, set.kick.volume > 0.0f);
-    mix_meter(90, meter_kick);
+    if (!LB_NOKICK) {
+        mix_fader(70, set.kick.volume, set.kick.volume > 0.0f);
+        mix_meter(90, meter_kick);
+    }
     mix_fader(130, set.perc.volume, set.perc.volume > 0.0f);
     mix_meter(150, meter_perc);
 #if !LB_BIG

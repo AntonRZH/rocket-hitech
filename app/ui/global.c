@@ -720,9 +720,11 @@ static void draw_global(const brk_status_t *st)
         }
         cv_blit(0, 44);
         cv_begin(240, 52, C_BLACK);
-        cv_text(6, 2, &FONT_T, "K2 KICK EQ", C_GRAY);   /* (0.9.57, FLEXOR: every kick's EQ, or none) */
-        cv_text(96, 2, &FONT_T, keq_flat ? "OFF (FLAT)" : "ON", keq_flat ? C_AMB : C_HI);
-        cv_text(96, 14, &FONT_XS, "ALL KICKS, ON AT START", C_DIM);
+        if (!LB_NOKICK) {                /* (LOAF BREAKER BREAK: no kick) */
+            cv_text(6, 2, &FONT_T, "K2 KICK EQ", C_GRAY);   /* (0.9.57, FLEXOR: every kick's EQ, or none) */
+            cv_text(96, 2, &FONT_T, keq_flat ? "OFF (FLAT)" : "ON", keq_flat ? C_AMB : C_HI);
+            cv_text(96, 14, &FONT_XS, "ALL KICKS, ON AT START", C_DIM);
+        }
         cv_rect(0, 33, 240, 19, C_HI);   /* (3 Dec 2026, FLEXOR: "insister visuellement sur l'endroit dans GLO où changer
                                           * de mode de complexité (surligner)": the line lit, its card framed) */
         cv_text(6, 37, &FONT_T, "K3 MODE", C_BLACK);

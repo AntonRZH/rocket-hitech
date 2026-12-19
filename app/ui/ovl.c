@@ -23,8 +23,29 @@ static void ovl_push(void)
 {
     uint32_t on = ovl_held | ovl_latched | ovl_pad_bits();
     ovl_set(on, set.ovl_amt, set.ovl_rate, set.ovl_sweep);
-    kick_ovl = (uint8_t)(on >> OV_KX2 & 7u);   /* (0.9.55, FLEXOR: KICK X2, X4, TRI: the render's, as the black keys) */
+    kick_ovl = (uint8_t)(LB_NOKICK ? 0u : on >> OV_KX2 & 7u);   /* (0.9.55, FLEXOR: KICK X2, X4, TRI: the render's, as
+                                          * the black keys; LOAF BREAKER BREAK none) */
 }
+static int ovl_ok(uint32_t e)            /* (an ARP effect the edition has: LOAF BREAKER BREAK v2, 19 Dec 2026, FLEXOR: "enlève
+                                          * ... les fonctions ARP qui servent pour les kicks x2, x4, triplets": none of the
+                                          * KICK ones) */
+{
+    return !LB_NOKICK || (e & 15u) < OV_KX2;
+}
+#if LB_NOKICK
+static uint32_t ovl_next(uint32_t e, int32_t d)   /* (the next effect it has, round) */
+{
+    uint32_t k;
+    for (k = 0; k < 16u; k++) {
+        e = (e + (d > 0 ? 1u : 15u)) & 15u;
+        if (ovl_ok(e))
+            break;
+    }
+    return e;
+}
+#else
+#define ovl_next(e, d) (((e) + ((d) > 0 ? 1u : 15u)) & 15u)   /* (every edition but BREAK: as it always was) */
+#endif
 static void ovl_pad_key(uint32_t j, int down)   /* GLOUPI BREAKS: the ARP black key j (0..10) down or up */
 {
     uint16_t b = (uint16_t)(1u << (j % 11u));
@@ -50,7 +71,7 @@ static void ovl_keys(uint32_t keys, uint32_t kdn)   /* every input: the white ke
     uint32_t i, held = 0u;
     if (ui.page == PG_OVL && ui.opage == 0u)   /* (ARP EFFECTS: the keys; BLACK KEYS, MORE: none) */
         for (i = 0; i < 16u; i++) {
-            if (kdn >> WK[i] & 1u) {
+            if (kdn >> WK[i] & 1u && ovl_ok(i)) {
                 arpk_set_fx(arpk_focus(), i);   /* (0.9.45: the ARP key touched last plays it) */
                 set.ovl_pad = (uint8_t)((set.ovl_pad & ~15u) | i);
                 set_dirty = 1u;
@@ -169,16 +190,18 @@ static const uint8_t BK_GRID[5][10] = {
 #else
     {10u, BKF_KBR, BKF_BTM, BKF_ARP, BKF_CHS, BKF_SPL, BKF_BRC, BKF_PLY, LB_CUT_MOTION ? BKG_NONE : BKF_MOT, BKG_OWN},   /* (CUSTOM: no MOTION) */
 #endif
-#if LB_NOKICK                            /* (LOAF BREAKER BREAK: the kick silent: its switches but those moving its lane
-                                          * (what DUCK and BREAK MIX follow), no SCULPT */
-    {BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE},
+#if LB_NOKICK                            /* (LOAF BREAKER BREAK v2, 19 Dec 2026, FLEXOR: "enlève tout ce qui sert au kick":
+                                          * no KICK row, no SCULPT) */
+    {BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE},
     {BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE},
 #else
     {BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKF_DST, BKF_DRV, BKF_SUB, BKF_SDR, BKF_XSB, BKF_PEQ},
     {BKF_HRM, BKF_SCR, BKF_SCK, BKF_DPL, BKF_WRK, BKG_NONE, BKF_DEN, BKF_PNC, BKF_GRT, BKF_CLK},   /* (MBD's place empty:
                                           * MB DRIVE out on 9 Dec 2026, FLEXOR: "enlève le mb drive") */
 #endif
-#if LB_CUT_DRUMS                            /* (CUSTOM: no snare, hat or clap: their keys out) */
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK v2: the drums back, no KCK) */
+    {BKG_NONE, BKF_SNR, BKF_HAT, BKF_CLP, BKF_KDR, BKF_KSN, BKF_KHH, BKF_KCP, BKF_BMX, BKF_NTE}};
+#elif LB_CUT_DRUMS                          /* (CUSTOM: no snare, hat or clap: their keys out) */
     {BKF_KCK, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKG_NONE, BKF_BMX, BKF_NTE}};
 #else
     {BKF_KCK, BKF_SNR, BKF_HAT, BKF_CLP, BKF_KDR, BKF_KSN, BKF_KHH, BKF_KCP, LB_NOBRK ? BKG_NONE : BKF_BMX, BKF_NTE}};
@@ -340,7 +363,7 @@ static void bk_turn(int i, int32_t d)
         bk_say();
     } else if (ui.bk_sel < 11u && bk_fn(ui.bk_sel) == BKF_ARP) {   /* K4 (0.9.45, FLEXOR): an ARP key's own effect, several ARP keys at
                                           * once each with its own */
-        uint32_t e = (arpk_fx(ui.bk_sel) + (dir > 0 ? 1u : 15u)) & 15u;
+        uint32_t e = ovl_next(arpk_fx(ui.bk_sel), dir);
         arpk_set_fx(ui.bk_sel, e);
         if (arpk_focus() == ui.bk_sel % 11u)
             set.ovl_pad = (uint8_t)((set.ovl_pad & ~15u) | e);
@@ -438,7 +461,7 @@ static void ovl_value(int i, char *t);
 static void ovl_step(int32_t d)          /* (0.9.52, FLEXOR: ALGORITHM, the effect K1-K3 tune: the next or the one before,
                                           * round, nothing played; the ARP key's too, as a key touched here) */
 {
-    uint32_t e = (ovl_last + (d > 0 ? 1u : 15u)) & 15u;
+    uint32_t e = ovl_next(ovl_last, d);
     char t[16];
     arpk_set_fx(arpk_focus(), e);
     set.ovl_pad = (uint8_t)((set.ovl_pad & ~15u) | e);
@@ -589,6 +612,11 @@ static void draw_ovl(void)
         for (i = band * 8u; i < band * 8u + 8u; i++) {
             int32_t x = 1 + (int32_t)(i % 4u) * 60, y = (int32_t)((i / 4u) & 1u) * 26;
             int lit = on >> i & 1u, lat = ovl_latched >> i & 1u, sel = i == ovl_last;
+            if (!ovl_ok(i)) {            /* (LOAF BREAKER BREAK: the KICK ones' places empty) */
+                cv_rect(x, y, 57, 24, C_LINE);
+                cv_rect(x + 1, y + 1, 55, 22, C_BLACK);
+                continue;
+            }
             cv_rect(x, y, 57, 24, lit ? C_HI : lat ? C_AMB : sel ? C_WHITE : C_LINE);
             cv_rect(x + 1, y + 1, 55, 22, lit ? C_HI : C_BLOCK);
             t[0] = 0;

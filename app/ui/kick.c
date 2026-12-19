@@ -224,6 +224,9 @@ static void kpre_text(char *t)
 static void kick_copy_from(uint32_t n)    /* (0.9.26: kick memory n's everything onto the kick playing, its volume kept: COPY
                                           * K n, SEL + ARP's paste) */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)n; return;
+#endif
 #if LB_KICKER2
     kxmem.k[set.kslot % KICK_MEMS] = kxmem.k[n % KICK_MEMS];   /* (LOAF KICKER 2: the new engine's settings too) */
 #endif
@@ -248,6 +251,9 @@ static int kick_pick_at_drop(int32_t d);   /* (main.c: a build running, the kick
 static void lu_all_stop(void);           /* (below: MATCH ALL stopped, back on the kick it began on) */
 static void kick_mem_turn(int32_t d)
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick memory to pick) */
+    (void)d; return;
+#endif
     if (kick_pick_at_drop(d))
         return;
     lu_all_stop();                       /* (18 Dec 2026: a kick picked during MATCH ALL: from the one it began on) */
@@ -329,6 +335,9 @@ static uint32_t kick_part(void)
 }
 static void kick_part_name(uint32_t p, char *t)
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)p; t[0] = 0; return;
+#endif
     if (LB_KICKER2) {                    /* (LOAF KICKER 2: a section a page, no parts) */
         (void)p;
         (void)t;
@@ -493,6 +502,18 @@ static int ke_ki(uint32_t e) { return e == KE_EQLV ? 3 : 0; }   /* (the knob on 
 static uint32_t ke(int i) { return KEASY[keasy_pg % KE_PAGES][i & 3]; }
 static void kick_open(void)              /* the KICK menu, at its section's part */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK v2, 19 Dec 2026, FLEXOR: no kick, "remettre les drums ...
+                                          * dans Edit, le moteur qui va avec": wherever the kick's page would open, the
+                                          * drum's, the SNARE first) */
+    ui.einst = (uint8_t)(ui.einst == DR_SNARE || ui.einst == DR_HAT ? ui.einst : DR_SNARE);   /* (after the CLAP, the
+                                          * SNARE: EDIT round SN HH CP) */
+    ui.pvoice = (uint8_t)(ui.einst - 1u);
+    ui.pbig = 1u;
+    ui.kclassic = 0u;
+    ui.page = PG_PERC;
+    ui.redraw |= RG_FOOT | RG_BLOCKS;
+    return;
+#endif
 #if LB_KICKER2
     ui.page = PG_KICK;
     ui.kpage = KP_PRESET;                /* (LOAF KICKER 2: none of the old parts' pages) */
@@ -524,11 +545,17 @@ static void kick_sect_next(void)         /* EDIT on the KICK menu */
 static void kick_sect_turn(int32_t d)    /* LOAF BREAKER (0.264, FLEXOR): SELECT on the KICK menu, the tabs at the top:
                                           * its sections, either way (EDIT still the next one) */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)d; return;
+#endif
     ui.ksect = (uint8_t)((ui.ksect + (d > 0 ? 1u : KSECTS - 1u)) % KSECTS);
     kick_open();
 }
 static void kick_sect_step(int32_t d)    /* ALGORITHM on it: the tabs at the bottom, its parts */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)d; return;
+#endif
 #if LB_KICKER2
     kick_sect_turn(d);                   /* (LOAF KICKER 2: ALGORITHM the sections too: a page each) */
     return;
@@ -549,6 +576,9 @@ static void kick_sect_step(int32_t d)    /* ALGORITHM on it: the tabs at the bot
 }
 static void kick_part_set(uint32_t p)
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)p; return;
+#endif
     ksect_find(p);
     ui.page = PG_KICK;
     if (p == KP_PART_PRESET)             /* (LOAF BREAKER, 0.253: ATTACK's PRESET, the built-in kicks on K1) */
@@ -1028,6 +1058,9 @@ static uint16_t co_now, co_pk;           /* the kick's render, tenths of % of th
 static uint32_t co_t;
 static void co_poll(void)                /* (each frame, kv_poll: a second's reading) */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    return;
+#endif
     uint32_t now = plat_ms(), nb, t, pk;
     uint16_t a = co_now, b = co_pk;
     float blk = (float)APP_BLOCK * (float)PLAT_TICKS_PER_US * (1000000.0f / (float)BRK_SR);
@@ -1561,6 +1594,9 @@ static void ktm_turn(kick_lab_t *l, int32_t d)
 }
 static const char *kick_knob_name(int i)
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)i; return 0;
+#endif
 #if LB_KICKER2
     if (ui.page == PG_KICK)
         return kxu_kname(i);
@@ -1582,6 +1618,9 @@ static const char *kick_knob_name(int i)
 }
 static void kick_value(int i, char *t)
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)i; t[0] = 0; return;
+#endif
 #if LB_KICKER2
     if (ui.page == PG_KICK) {
         kxu_value(i, t);
@@ -1801,6 +1840,9 @@ static void kfx_reset(void)
 }
 static void kick_knob_turn(int i, int32_t d)
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)i; (void)d; return;
+#endif
 #if LB_KICKER2
     if (ui.page == PG_KICK) {
         kxu_turn(i, d);
@@ -2083,7 +2125,7 @@ static uint32_t sig_of(const void *p, uint32_t n)
 static void draw_drums(const brk_status_t *st)
 {
     uint32_t i, c;
-    for (i = 0; i < NDR_UI; i++) {
+    for (i = DR_UI0; i < NDR_UI; i++) {
         uint32_t sig = i ? sig_of(perc_voice(i - 1u), sizeof(perc_voice_t))
                          : sig_of(&set.kick, sizeof set.kick) ^ sig_of(set.ksyn, sizeof set.ksyn);
         if (sig != drum_sig[i]) {        /* its hit again, over a window that fits its decay, as tall as the box */
@@ -2101,8 +2143,8 @@ static void draw_drums(const brk_status_t *st)
         }
     }
     cv_begin(240, 52, C_BLACK);
-    for (i = 0; i < NDR_UI; i++) {       /* (the CUSTOM: the KICK's box alone, as its pictures above) */
-        int32_t x = 1 + (int32_t)i * 48;
+    for (i = DR_UI0; i < NDR_UI; i++) {       /* (the CUSTOM: the KICK's box alone, as its pictures above) */
+        int32_t x = 1 + (int32_t)(i - DR_UI0) * 48;
         int sel = i == ui.einst, hit = (st->playing && st->bar64 >= 0 &&
             (drum_now[i][st->bar64 >> 4 & 3] >> (st->bar64 & 15) & 1u)) ||
             (ui.aud_d == i && plat_ms() - ui.aud_t < 150u);   /* (LOAF BREAKER: or just played on its key) */
@@ -2125,6 +2167,9 @@ static void draw_drums(const brk_status_t *st)
  * four layers' levels (the one the part edits lit, amber with an effect on); then the three drums */
 static float kick_knob_f(int i)          /* the part's knob i, 0..1 (as its bar) */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)i; return 0.0f;
+#endif
 #if LB_KICKER2
     if (ui.page == PG_KICK)
         return kxu_knob_f(i);
@@ -2459,6 +2504,9 @@ static void lu_done(void)                /* (the reading whole and this kick's: 
 }
 static void lu_run(void)                 /* (each frame: the page's reading, a slice further; then what it is for) */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    return;
+#endif
     kick_hc_t hc;
     kick_line_t ln;
     lu_job_t *jb = lu_job();
@@ -2579,6 +2627,9 @@ static void lu_run(void)                 /* (each frame: the page's reading, a s
 static void lu_poll(void)                /* (each frame, from kv_poll: the reading grey while measured, redrawn as it
                                           * goes so) */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    return;
+#endif
     uint32_t o = lu_on & (LU_OLD | LU_WAIT);
     lu_run();
     if ((lu_on & (LU_OLD | LU_WAIT)) != o)
@@ -2950,6 +3001,9 @@ static void co_picture(void)
 }
 static void kick_picture(int32_t top)
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)top; return;
+#endif
     const kick_t *k = &set.kick;
     uint32_t i;
     int32_t x, py = 0;
@@ -3125,6 +3179,9 @@ static void kick_picture(int32_t top)
 static void kick_cards(void)             /* the part's four knobs: its name, its value large, its bar (0.9.82: the foot,
                                           * draw_foot) */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    return;
+#endif
 #if LB_KICKER2
     kxu_cards();
     return;
@@ -3192,6 +3249,9 @@ static uint32_t kv_sig_now(void)         /* (what the picture shows: the kick, i
 }
 static void kv_poll(void)                /* (each frame: the picture a slice further, at most KV_BUDGET_MS; whole, shown) */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    return;
+#endif
 #if LB_KICKER2
     kxu_poll();
     return;
@@ -3227,6 +3287,9 @@ static void kv_poll(void)                /* (each frame: the picture a slice fur
 }
 static void draw_kick(const brk_status_t *st)
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick menu) */
+    (void)st; return;
+#endif
 #if LB_KICKER2
     (void)st;
     kxu_draw();

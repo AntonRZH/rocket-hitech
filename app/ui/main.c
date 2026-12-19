@@ -259,9 +259,30 @@ static uint32_t ed_live_t;              /* (LOAF BREAKER 0.9.43: the editor's LI
 static uint8_t lvl_fast;                /* LOAF BREAKER: LFO + K1-K4: the levels by 5 % a detent (the MIXER's own
                                           * page: 2 %) */
 static float lvl_step(int32_t d) { (void)d; return lvl_fast ? 0.05f : 0.02f; }
+static int nk_cut(int i)                 /* (LOAF BREAKER BREAK v2, 19 Dec 2026, FLEXOR: "enlève tout ce qui sert au kick":
+                                          * a page's knob that only acts on the kick: blank, turning it nothing) */
+{
+#if LB_NOKICK
+    if (ui.page == PG_MIX)               /* (LEVELS' KICK, ROUTING's DUCKS and ROLL, MASTER's DUCK, DYNAMICS' D RELEASE and D
+                                          * SPARE, FILTERS' KICK SW) */
+        return (ui.mpage == 0u && i == 1) || ((ui.mpage == 1u || ui.mpage == 2u) && i == 2) ||
+               (ui.mpage == 3u && i >= 2) || (ui.mpage == 4u && i == 3) || (ui.mpage == 1u && i == 3);   /* (ROLL's
+                                          * THRU: the break's alone) */
+    if (ui.page == PG_GLOBAL && ui.gpage == 2u)   /* (SETUP's KICK EQ) */
+        return i == 1;
+    if (ui.page == PG_TRACK && ui.tpage == 2u && !RST_ON)   /* (DROP's AFTER DROP KICK) */
+        return i == 2;
+#endif
+    (void)i;
+    return 0;
+}
 static void knob_turn(int k, int32_t d)
 {
     brk_fx_t *f = &set.fx;
+#if LB_NOKICK
+    if (nk_cut(k - EN_K1))
+        return;
+#endif
     if (ui.page == PG_OVL) {             /* (LOAF BREAKER, 0.244: the OVERLAY page back on ARP) */
         ovl_turn(k - EN_K1, d);
         return;
@@ -392,6 +413,8 @@ static void knob_turn(int k, int32_t d)
         else                             /* GLOUPI BREAKS: the kick's SUB decay (EDIT's; CHOPPAH: COMPLEXITY, on
                                           * GENERATOR alone now); 0.9.86: the knob function ARP › HOME K4 gives it */
         {
+            if (LB_NOKICK && !sk_brk(home_k4()))   /* (LOAF BREAKER BREAK: none of the kick's) */
+                return;
             sk_home = 1u;                /* (17 Dec 2026, FLEXOR: SUB DECAY there twice as fast, 4 % a detent (18 Dec: 2.5, 5 %, before)) */
             selk_turn(home_k4(), 0, d);
             sk_home = 0u;
@@ -840,7 +863,7 @@ static void rec_toggle(void)
 
 static int drum_hear_key(uint32_t i)    /* (white key i plays a drum to hear it: the KICK menu, the drums' pages, stopped) */
 {
-    return i < NDR_UI && (ui.page == PG_KICK || KEQ_PG || IS_KFX() || IS_PERC) && !playing_now();   /* (NDR_UI: the
+    return i >= DR_UI0 && i < NDR_UI && (ui.page == PG_KICK || KEQ_PG || IS_KFX() || IS_PERC) && !playing_now();   /* (NDR_UI: the
                                           * CUSTOM has no snare, hat or clap: its keys 2-4 play slices) */
 }
 /* (18 Dec 2026, a TEST, issue #10, a player: "make the kick page like the home page but ... the kicks play when a key
@@ -1865,7 +1888,7 @@ static void enc_one(int k, int32_t d, uint32_t btn)   /* an encoder turned d (in
         ui.redraw |= RG_BLOCKS;
     } else if (!LB_CUSTOM && k == EN_PRESET && ui.page == PG_TRACK && ui.tpage < 2u)
         track_pick(d);               /* LOAF BREAKER: ENV: the track */
-    else if (k == EN_PRESET && ui.page == PG_TRACK && ui.tpage == 4u) {   /* BUILD's BUILD KICK (29 Nov 2026, FLEXOR:
+    else if (k == EN_PRESET && ui.page == PG_TRACK && ui.tpage == 4u && !LB_NOKICK) {   /* BUILD's BUILD KICK (29 Nov 2026, FLEXOR:
                                       * "supprime le tempo rise ... remplace le par Build kick"; DROP's PRESETS before) */
         char t[12];
         set.drop_kick = (uint8_t)clamp((int32_t)set.drop_kick + (d > 0 ? 1 : -1), 0, (int32_t)KICK_MEMS);
@@ -2770,9 +2793,7 @@ static void input(void)
                                           * ...). SEL + EDIT: the next source: KICK, DRUMS, BREAK (0.201; the MELODY
                                           * out in 0.209) */
         int kickp = ui.page == PG_KICK || KEQ_PG || IS_KFX();
-        if (LB_NOKICK)                   /* (LOAF BREAKER BREAK: no kick to edit: EDIT the break's page) */
-            global_part(GP_BREAK);
-        else if (btn & 1u << B_SEL) {
+        if (btn & 1u << B_SEL) {         /* (LOAF BREAKER BREAK v2: the drums and the BREAK round, kick_open the SNARE) */
             ui.pbig = (uint8_t)!ui.kclassic;   /* (the drums in the view the kick has) */
             if (kickp && LB_CUT_DRUMS)     /* (the CUSTOM: KICK, BREAK) */
                 global_part(GP_BREAK);
@@ -2922,12 +2943,12 @@ static void input(void)
         seq_wait = (uint8_t)(on ? 3u : 1u);
         if (!on && home_paged()) {
             slices_let_go(keys);
-            ui.seq_lane = SL_KICK;
+            ui.seq_lane = SL_FIRST;
             ui.seq_brk = 0u;
             pb_open(PB_SEQ, 0u);         /* (the first page, on its tab of before) */
         } else if (!on) {
             slices_let_go(keys);
-            ui.seq_lane = SL_KICK;       /* LOAF BREAKER: back on SEQ from another page, always K1 */
+            ui.seq_lane = SL_FIRST;       /* LOAF BREAKER: back on SEQ from another page, always K1 */
             ui.seq_brk = 0u;
             ui.page = PG_SEQ;
             ui.redraw |= RG_FOOT | RG_BLOCKS;
@@ -3390,6 +3411,8 @@ static void leds(void)
 static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown under its name */
 {
     t[0] = 0;
+    if (nk_cut(i))
+        return;
     if (ui.page == PG_OVL) {             /* (LOAF BREAKER, 0.244: the OVERLAY page) */
         ovl_value(i, t);
         return;
@@ -3434,7 +3457,7 @@ static void knob_value(int i, char *t)  /* the page's knob i (0..3), as shown un
             text_cat(t, KK_NAME[kk_mode % 5u]);
         else if (i == 1)                 /* the break's DJ filter (LOAF BREAKER: a low-pass) */
             brk_flt_text(t);
-        else                             /* GLOUPI BREAKS: the kick's SUB decay; 0.9.86 ARP › HOME K4's function */
+        else if (!LB_NOKICK || sk_brk(home_k4()))   /* GLOUPI BREAKS: the kick's SUB decay; 0.9.86 ARP › HOME K4's function */
             selk_value(home_k4(), 0, t);
     } else if (ui.page == PG_KEQ)
         keq_value(i, t);
@@ -3987,6 +4010,8 @@ static float foot_norm(int i)            /* the page's knob i, 0..1, or -1 (no g
         if (i == 0)
             return set.gate && set.gate < 100u ? (float)set.gate * 0.01f : 1.0f;   /* (OFF: all of each slice, at the
                                           * top: 95 % next to it, FLEXOR) */
+        if (LB_NOKICK && i == 3 && !sk_brk(home_k4()))   /* (LOAF BREAKER BREAK: blank) */
+            return -1.0f;
         if (i == 3) {                    /* (0.9.86: ARP › HOME K4's function) */
             foot_bip = home_k4() == 18u || home_k4() == SK_BFLT;
             return sk_norm(home_k4(), 0);
@@ -4091,7 +4116,9 @@ static const char *knob_name(int i)
     if (ui.page == PG_OVL && !ui.opage && i == 3 && ovl_last == OV_RISE)
         name = "RETURN";                 /* (0.9.95: RISE's sweep back, no LATCH) */
     if (ui.page == PG_HOME && i == 3 && home_k4() != 10u)
-        name = SK_NAME[home_k4() % SK_N];   /* (0.9.86: ARP › HOME K4's function; SUB DECAY as ever otherwise) */
+        name = SK_NAME[home_k4() % SK_N];
+    if (LB_NOKICK && ui.page == PG_HOME && i == 3 && !sk_brk(home_k4()))
+        name = "";                       /* (LOAF BREAKER BREAK: HOME K4 blank unless ARP › HOME K4 gives it HOME's) */   /* (0.9.86: ARP › HOME K4's function; SUB DECAY as ever otherwise) */
     if (ui.page == PG_HOME && i <= 1 && ui.hkick)
         name = i ? "KICK KEYS" : "LATCH";   /* (18 Dec 2026, a TEST: HOME › KICKS) */
     if (ui.page == PG_OVL && ui.opage == 1u && i == 3 && bk_fn(ui.bk_sel) == BKF_ARP)
@@ -4287,7 +4314,7 @@ static void draw_foot(const brk_status_t *st)
             foot_card(i, name, C_HI, t, -1.0f, 0);
             continue;
         }
-        if (!trk_knob_ok((int)i) || !glo_knob_ok((int)i)) {   /* (LOAF BREAKER: BEGINNER, a knob it leaves out: blank) */
+        if (!trk_knob_ok((int)i) || !glo_knob_ok((int)i) || nk_cut((int)i)) {   /* (LOAF BREAKER: BEGINNER, a knob it leaves out: blank) */
             foot_card(i, "", C_GRAY, "", -1.0f, 0);
             continue;
         }
@@ -5442,7 +5469,12 @@ static int ed_sysex(uint32_t cmd, const uint8_t *u, uint32_t len)
     }
     if (cmd == 10u && len >= 2u) {       /* ED_WAVE */
         uint32_t ms = (uint32_t)u[0] | (uint32_t)u[1] << 8;
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: no kick: a flat line) */
+        (void)ms;
+        memset(o, 0, 240u);
+#else
         kick_wave(&set.kick, (int8_t *)o, 240u, ms < 50u ? 50u : ms > 2000u ? 2000u : ms, 60u);
+#endif
         ed_reply(10u, 0u, o, 240u);
         return 1;
     }
@@ -5817,7 +5849,9 @@ static uint32_t edx_rgb(const uint8_t *u, uint8_t *o)
     ms = ms < 50u ? 50u : ms > 2000u ? 2000u : ms;
     o[k++] = 7u;
     o[k++] = (uint8_t)what;
-    if (what == 0u)
+    if (what == 0u && LB_NOKICK)         /* (LOAF BREAKER BREAK: no kick: dark) */
+        memset(col, 0, 240u * 4u);
+    else if (what == 0u)
         kick_rgb(&set.kick, col, 240u, ms);
     else if (what <= 3u)
         perc_rgb(what - 1u, perc_voice(what - 1u), col, 240u, ms);

@@ -18,6 +18,8 @@ static const char *const SEQ_LANE_NAME[NSEQL] = {"STEPS 1-16", "STEPS 17-32", "K
 #define SQ_X 30                          /* the steps begin (the names before) */
 static uint32_t text_n(const char *t) { uint32_t n = 0u; while (t[n]) n++; return n; }   /* (no libc's strlen on the FM-1) */
 #define NDR_UI (LB_CUT_DRUMS ? 1u : NDRUMS)   /* (the drums the pages show: the CUSTOM, the kick alone) */
+#define DR_UI0 (LB_NOKICK ? 1u : 0u)     /* (the first: LOAF BREAKER BREAK v2, no kick, the SNARE) */
+#define SL_FIRST (LB_NOKICK ? SL_SNARE : SL_KICK)   /* (SEQ's first drum lane) */
 static const char *const DRUM_NAME[NDRUMS] = {"KICK", "SNARE", "HAT", "CLAP"};
 static const char *const DRUM_TAG[NDRUMS] = {"KICK", "SN", "HH", "CP"};   /* (EDIT's tabs) */
 static const uint8_t SL_DR[NSEQL] = {0u, 0u, DR_KICK, DR_KICK, DR_KICK, DR_KICK, DR_SNARE, DR_SNARE, DR_SNARE, DR_SNARE,
@@ -48,6 +50,8 @@ static int sl_active(const pat_t *p, uint32_t sl)   /* a lane of SEQ the pattern
 {
     if (LB_CUT_DRUMS && sl >= SL_SNARE)     /* (the CUSTOM: the kick's lanes alone) */
         return 0;
+    if (LB_NOKICK && sl_kick(sl))        /* (LOAF BREAKER BREAK v2: no kick lane) */
+        return 0;
     return sl < SL_KICK || SL_BAR[sl % NSEQL] < sl_bars(p, sl);
 }
 static int sl_now(const brk_status_t *st, uint32_t sl)   /* the step playing in that lane's 16, -1 another bar or none */
@@ -62,6 +66,8 @@ static void seq_lane_fix(void)           /* a lane the pattern hasn't (a length 
     const pat_t *p = &pats.p[set.pattern % NPAT];
     if (!sl_active(p, ui.seq_lane))
         ui.seq_lane = (uint8_t)(ui.seq_lane - SL_BAR[ui.seq_lane % NSEQL]);
+    if (LB_NOKICK && sl_kick(ui.seq_lane))   /* (LOAF BREAKER BREAK v2: no kick lane: the SNARE's) */
+        ui.seq_lane = SL_SNARE;
 }
 static uint32_t seq_last_lane(void)      /* the pattern's last lane (its clap's, or the one before) */
 {
@@ -96,7 +102,7 @@ static uint32_t sv_bar_order(uint8_t *o) /* BAR's ALGORITHM: bar by bar, its bre
     for (b = 0; b < 4u; b++) {
         if (b < 2u && !LB_NOBRK)
             o[n++] = (uint8_t)(SL_BREAK1 + b);
-        for (d = 0; d < NDR_UI; d++)
+        for (d = DR_UI0; d < NDR_UI; d++)
             if (sl_active(&pats.p[set.pattern % NPAT], SL_KICK + d * 4u + b))
                 o[n++] = (uint8_t)(SL_KICK + d * 4u + b);
     }
@@ -140,7 +146,7 @@ static void sv_set(uint32_t v)           /* (BAR or LANE: the lane kept if it ha
     ui.seqv = (uint8_t)v;
     ui.seq_brk = 0u;
     if (!lane_ok(ui.seq_lane))
-        ui.seq_lane = SL_KICK;
+        ui.seq_lane = SL_FIRST;
 }
 static uint8_t rec_step;                 /* LOAF BREAKER: REC stopped, step by step (and STEP): the step the next key writes */
 static void step_say(const char *what);
@@ -1027,7 +1033,7 @@ static uint32_t pat_full16(void)        /* (2 Dec 2026) the pattern playing's wh
                                           * break's loop (BREAK TIME HALF: twice) or its longest drum lane, 16 .. 64 */
 {
     uint32_t l = loop_len16(), d;
-    for (d = 0; d < NDR_UI; d++) {       /* (NDR_UI: the CUSTOM's hidden, silent drum lanes never hold
+    for (d = DR_UI0; d < NDR_UI; d++) {       /* (NDR_UI: the CUSTOM's hidden, silent drum lanes never hold
                                           * the pattern on) */
         uint32_t b = drum_bars(pat_now(), d) * BRK_STEPS_PER_BAR;
         if (b > l)
@@ -1596,11 +1602,11 @@ static void sv_bar_picture(const brk_status_t *st, int32_t top)   /* BAR: one ba
             cv_rect(bx, 0, 1, 18, C_HI);
             cv_rect(bx + 55, 0, 1, 18, C_HI);
         }
-        for (d = 0; d < NDR_UI; d++) {
+        for (d = DR_UI0; d < NDR_UI; d++) {
             uint32_t nb = drum_bars(p, d), m = drum_bar(p, d, i % nb), s;
             for (s = 0; s < 16u; s++)
                 if (m >> s & 1u)
-                    cv_rect(bx + 3 + (int32_t)(s * 3u + s / 4u), 2 + (int32_t)d * 4, 2, 3,
+                    cv_rect(bx + 3 + (int32_t)(s * 3u + s / 4u), 2 + (int32_t)(d - DR_UI0) * 4, 2, 3,
                             i < nb ? DR_COL[d] : sv_dim(DR_COL[d]));
         }
         if (i == pb)                     /* (the bar playing: a white line under it) */
@@ -1608,8 +1614,8 @@ static void sv_bar_picture(const brk_status_t *st, int32_t top)   /* BAR: one ba
     }
     if (!LB_NOBRK)                       /* (LOAF KICKER: no break row) */
         sv_brk_row(st, b & 1u, 23, 16, b < 2u);
-    for (d = 0; d < NDR_UI; d++) {       /* the drums: this bar, large */
-        int32_t y = 43 + (int32_t)d * 26, ch = 23;
+    for (d = DR_UI0; d < NDR_UI; d++) {       /* the drums: this bar, large */
+        int32_t y = 43 + (int32_t)(d - DR_UI0) * 26, ch = 23;
         uint32_t nb = drum_bars(p, d), db = b % nb, sl = SL_KICK + d * 4u + db, m = drum_bar(p, d, db);
         int picked = ui.seq_lane == sl, rep = b >= nb;
         int32_t at = st->playing && st->bar64 >= 0 && (uint32_t)(st->bar64 >> 4) % nb == db ? st->bar64 & 15 : -1;

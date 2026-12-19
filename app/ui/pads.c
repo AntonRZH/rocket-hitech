@@ -10,8 +10,12 @@ static const char *const ARP_THRU[4] = {"THRU", "BREAK", "KICK", "THRU"};   /* (
 static void arp_thru_turn(uint32_t e, int32_t d)   /* BREAK, KICK, THRU in that order (FLEXOR); 0.9.50, FLEXOR: each
                                           * effect its own (app.c arp_route), saved */
 {
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK v2: no kick: BREAK, THRU) */
+    uint32_t c = d > 0 ? 0u : 1u;
+#else
     static const uint8_t AT[3] = {1u, 2u, 0u}, POS[3] = {2u, 0u, 1u};
     uint32_t c = AT[clamp((int32_t)POS[arp_route(e)] + (d > 0 ? 1 : -1), 0, 2)];
+#endif
     arp_route_set(e, c);
     set_dirty = 1u;
     app_say(OVL_NAME[e & 15u], ARP_THRU[c]);

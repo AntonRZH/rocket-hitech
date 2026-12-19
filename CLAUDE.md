@@ -171,6 +171,22 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   SEL GAT FLT RND VNL SPL SHR BSQ BTM BMX, REC KCK KIL X2 X4 TRI (the ghost lane); BK_GRID without SCULPT and the kick's
   sound switches. Image 568,088 B. No WHAT'S NEW in either (news_up). Next (FLEXOR): the ghost kick's options, the
   kick engine pushed further in KICKER, the two talking over USB (his report).
+  LOAF BREAKER BREAK v2 (19 Dec 2026, FLEXOR: "enlève ... les fonctions ARP qui servent pour les kicks x2, x4,
+  triplets ... tout ce qui sert au kick ... remettre les drums. Donc, snare, hi-hat, clap. Et donc, dans Edit, le moteur
+  qui va avec"): the ghost kick gone too (app.c app_render `nk = 0`: no kick hit, so DUCK, CROSS, ON KICK follow none);
+  the drums back (lb_custom.h LB_CUT_DRUMS CUSTOM && !KICKER && !BREAK: engine, labs, pages, SEQ lanes, keys); EDIT the
+  drums, SNARE HAT CLAP round, SEL + EDIT the BREAK (kick.c kick_open opens the SNARE under LB_NOKICK; the KICK menu's
+  functions return at once, so the linker drops them; dsp kick.c kv_run_ram out of .ram_text); SEQ without the kick's
+  lanes (seq.c sl_active, DR_UI0 the first drum shown, SL_FIRST the first lane); ARP without KICK X2 X4 TRI (ovl.c
+  ovl_ok / ovl_next; an effect's THRU BREAK / THRU); BK_GRID no KICK row, the DRUMS row without KCK; REC FLEXOR
+  LAYOUT's SNR HAT CLP KDR KSN KHH KCP (FLX_RL); the knob functions HOME's three alone (track.c sk_brk: SEL + K's
+  others read GATE BRK FLT DRUM FLT BRK FLT, REC + K's none, ARP › ASSIGN / HOME K4 the HOME family, HOME K4 blank
+  unless given one of them); main.c nk_cut blanks MIX LEVELS' KICK, ROUTING's DUCKS and ROLL, MASTER's DUCK, DYNAMICS'
+  D RELEASE and D SPARE, FILTERS' KICK SW, SETUP's KICK EQ, DROP's AFTER DROP KICK (mixer.c, global.c, track.c the
+  pictures alike); BUILD's PRESETS (BUILD KICK) and SEL + PRESETS (the kick memory) nothing; the Studio's kick wave
+  flat. Every such change under LB_NOKICK in a form that folds away elsewhere (`#if` where a call would stay, ovl_next a
+  macro there): the public build byte for byte the same (.text but the build id, .ram_text, .data). Image 566,992 B
+  (~14.6 KB left). tests/scenarios/break.txt (khits 0, EDIT round, SEL + EDIT, SEQ, ARP).
 - **LOAF KICKER 2** (19 Dec 2026, FLEXOR: "une version du firmware avec tout, sauf que le moteur de kick, donc la partie
   edit, devra elle complètement changer ... des kicks aussi bien hardcore que terror, que industrial hardcore, early
   hardcore ... des attaques brutes avec des tails bien sub, bien basses, bien distordues"; "un 5e volet à l'atelier"):

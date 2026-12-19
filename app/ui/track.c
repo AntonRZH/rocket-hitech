@@ -492,7 +492,7 @@ static uint32_t chain_len16(uint32_t pi) /* (a chain place's pattern: its length
     if (pi == pat_cur())
         return pat_full16();
     if (pi / NPAT % NGRP == set.pgrp)
-        for (d = 0; d < NDR_UI; d++) {   /* (as pat_full16: the CUSTOM, the kick's lane alone) */
+        for (d = DR_UI0; d < NDR_UI; d++) {   /* (as pat_full16: the CUSTOM, the kick's lane alone) */
             uint32_t b = drum_bars(&pats.p[pi % NPAT], d) * BRK_STEPS_PER_BAR;
             if (b > l)
                 l = b;
@@ -922,6 +922,11 @@ static const char *sk_short(uint32_t f) { return SK_SHORT[f % SK_N]; }
  * K4 turns a knob function, ARP › HOME K4 picks it; kx2.rsv[HK4_RSV]: HK4_TAG | 1 + SK_* (untagged, an older save: DECAY,
  * the SUB's, as HOME's K4 always was) */
 static int sk_live(uint32_t f);
+static int sk_brk(uint32_t f)            /* (a knob function the edition has: LOAF BREAKER BREAK v2, 19 Dec 2026, FLEXOR:
+                                          * "enlève tout ce qui sert au kick": HOME's alone, GATE, BRK FLT, DRUM FLT) */
+{
+    return !LB_NOKICK || f == SK_GATE || f == SK_BFLT || f == 18u;
+}
 #define HK4_RSV 0u
 #define HK4_TAG 0xA0u
 static uint32_t home_k4(void)
@@ -972,6 +977,11 @@ static void sk_code_set(uint32_t kn, uint32_t code)   /* (LOAF BREAKER: its code
 static uint32_t selk_fn(uint32_t knob)   /* the function SEL + K1..K4 turns */
 {
     uint32_t c = sk_code(knob & 3u);
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK: a kick's function never: HOME's three) */
+    static const uint8_t HF[4] = {SK_GATE, SK_BFLT, 18u, SK_BFLT};
+    uint32_t f = c && c <= SK_CODES && sk_live(SK_CODE[c - 1u]) ? SK_CODE[c - 1u] : SK_OWN[knob & 3u];
+    return sk_brk(f) ? f : HF[knob & 3u];
+#endif
     return c && c <= SK_CODES && sk_live(SK_CODE[c - 1u]) ? SK_CODE[c - 1u] : SK_OWN[knob & 3u];
 }
 static uint8_t *sk_byte(uint32_t f, int i)   /* a setting's byte (the TERRORs': the kick's, int8 -50..50) */
@@ -2339,10 +2349,12 @@ static void track_picture(int32_t top)
         cv_text(134, 60, &FONT_XS, "STUTTER: THE", C_GRAY);
         cv_text(134, 72, &FONT_XS, "BREAK ROLLS INTO", C_GRAY);
         cv_text(134, 84, &FONT_XS, "THE DROP", C_GRAY);
-        cv_text(134, 104, &FONT_XS, "PRESETS: BUILD KICK", C_GRAY);   /* (29 Nov 2026, FLEXOR: TEMPO RISE gone) */
-        s[0] = 0;
-        drop_kick_text(s);
-        cv_text(134, 116, &FONT_XS, s, set.drop_kick ? C_HI : C_DIM);
+        if (!LB_NOKICK) {                /* (LOAF BREAKER BREAK: no kick) */
+            cv_text(134, 104, &FONT_XS, "PRESETS: BUILD KICK", C_GRAY);   /* (29 Nov 2026, FLEXOR: TEMPO RISE gone) */
+            s[0] = 0;
+            drop_kick_text(s);
+            cv_text(134, 116, &FONT_XS, s, set.drop_kick ? C_HI : C_DIM);
+        }
         cv_oy = 0;
         return;
     }
@@ -2350,6 +2362,8 @@ static void track_picture(int32_t top)
         static const char *const N[4] = {"BUILD", "AFTER DROP PATTERN", "AFTER DROP KICK", "AFTER DROP BREAK"};
         for (i = 0; i < 4u; i++) {
             int32_t y = 6 + (int32_t)i * 34;
+            if (LB_NOKICK && i == 2u)    /* (LOAF BREAKER BREAK: no AFTER DROP KICK) */
+                continue;
             cv_text(10, y, &FONT_XS, N[i], C_GRAY);
             track_value((int)i, s);
             cv_text(10, y + 11, &FONT_B, s, C_WHITE);
@@ -2930,6 +2944,13 @@ static void draw_mset(void)
  * own lit, the ones the other knobs have tagged with their number. K1-K4 move that knob a function on through the list
  * (this page's order, by family: KICK › MORE keeps SK_CODE's, the saved codes untouched), ALGORITHM the focused knob a
  * family on, PRESETS the styles and PRESET 1-4 ---- */
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK v2: HOME's three alone) */
+#define AS_FAM 1u
+static const char *const AS_FAM_NAME[AS_FAM] = {"HOME"};
+static const uint8_t AS_ORD[] = {30u, 28u, 18u};
+static const uint8_t AS_FAM_AT[AS_FAM] = {0u};
+#define AS_N (sizeof AS_ORD / sizeof AS_ORD[0])
+#else
 #define AS_FAM 5u
 static const char *const AS_FAM_NAME[AS_FAM] = {"DIST", "SHAPE", "PRE EQ", "XSUB", "HOME"};
 static const uint8_t AS_ORD[] = {3u, 1u, 5u, 21u, 4u, 6u, 7u, 8u,            /* (DIST: DISTO, SCREAM, DRIVE, SUB DRIVE, D+ ..) */
@@ -2939,6 +2960,7 @@ static const uint8_t AS_ORD[] = {3u, 1u, 5u, 21u, 4u, 6u, 7u, 8u,            /* 
                                  30u, 28u, 18u};                             /* (HOME, its K1-K3: GATE, BRK FLT, DRUM FLT) */
 #define AS_N (sizeof AS_ORD / sizeof AS_ORD[0])
 static const uint8_t AS_FAM_AT[AS_FAM] = {0u, 8u, 18u, 27u, 28u};   /* (each family's first place in AS_ORD) */
+#endif
 static uint8_t as_foc;                   /* (the knob touched last) */
 static uint8_t as_rec;                   /* (0.9.93: ARP › REC ASN, the same page for REC + K1-K4: ovl.c sets it) */
 #define AS_NONE 0xFFu                    /* (REC + K with no function: the knob as without REC) */
@@ -3030,7 +3052,7 @@ static void hk_value(int i, char *t)
 {
     t[0] = 0;
     if (i == 0)
-        text_cat(t, home_k4() == 10u ? "SUB DECAY" : sk_short(home_k4()));
+        text_cat(t, LB_NOKICK && !sk_brk(home_k4()) ? "-" : home_k4() == 10u ? "SUB DECAY" : sk_short(home_k4()));
 }
 static void hk_turn(int i, int32_t d)
 {

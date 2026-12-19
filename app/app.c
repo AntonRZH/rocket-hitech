@@ -306,7 +306,7 @@ static const uint8_t BK_LAY[2][11] = {{BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKF_DRV
                                       {BKF_KIL, BKF_X2, BKF_X4, BKF_TRI, BKF_DRV, BKF_DST, BKF_SDR, BKF_XSB, BKF_PEQ,
                                        BKF_NTE, BKF_ARP}};
 #elif LB_NOKICK                          /* (LOAF BREAKER BREAK: the break's alone; SEL its pages' switches, REC the
-                                          * silent kick lane's: KCK writes it, KIL X2 X4 TRI move what DUCK follows) */
+                                          * drums: v2, 19 Dec 2026) */
 static const uint8_t BK_LAY[2][11] = {{PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_DUB, BKF_ARP, PAD_REVERSE, PAD_FREEZE,
                                        PAD_HALF, BKF_ARP, BKF_CHS, BKF_KBR},
                                       {PAD_ROLL8, PAD_ROLL16, PAD_ROLL32, PAD_DUB, BKF_ARP, PAD_REVERSE, PAD_FREEZE,
@@ -333,11 +333,11 @@ static const uint8_t FLX_SEL[11] = {1u + BKF_HRM, 1u + BKF_SCR, 1u + BKF_SCK, 1u
                                     1u + BKF_PNC, 1u + BKF_GRT, 1u + BKF_CLK, 1u + BKF_SUB, 1u + BKF_MOT};
 static const uint8_t FLX_RL[11] = {1u + BKF_KCK, 1u + BKF_SNR, 1u + BKF_HAT, 1u + BKF_CLP, 1u + BKF_KDR, 1u + BKF_KSN,
                                    1u + BKF_KHH, 1u + BKF_KCP, 0u, 0u, 0u};
-#elif LB_NOKICK
+#elif LB_NOKICK                          /* (LOAF BREAKER BREAK v2, 19 Dec 2026: REC the drums, played and switched) */
 static const uint8_t FLX_SEL[11] = {1u + PAD_GATE, 1u + PAD_FILTER, 1u + PAD_RANDOM, 1u + PAD_TAPESTOP, 1u + BKF_SPL,
                                     1u + BKF_BRC, 1u + BKF_PLY, 1u + BKF_BTM, 1u + BKF_BMX, 0u, 0u};
-static const uint8_t FLX_RL[11] = {1u + BKF_KCK, 1u + BKF_KIL, 1u + BKF_X2, 1u + BKF_X4, 1u + BKF_TRI, 0u, 0u, 0u, 0u,
-                                   0u, 0u};
+static const uint8_t FLX_RL[11] = {1u + BKF_SNR, 1u + BKF_HAT, 1u + BKF_CLP, 1u + BKF_KDR, 1u + BKF_KSN, 1u + BKF_KHH,
+                                   1u + BKF_KCP, 0u, 0u, 0u, 0u};
 #else
 static const uint8_t FLX_SEL[11] = {0u, 0u, 0u, 1u + BKF_ARP, 1u + PAD_REVERSE, 1u + PAD_FILTER, 1u + PAD_FILTER,
                                     1u + PAD_RANDOM, 1u + PAD_GATE, 1u + PAD_TAPESTOP, 0u};   /* (0.9.93, FLEXOR, on
@@ -1487,6 +1487,8 @@ static uint32_t recb_fn(uint32_t j)      /* (black key j's REC function, 1 + BKF
 static uint32_t reck_fn(uint32_t k)      /* (REC + K(k + 1)'s function, 1 + SK_*; 0: none) */
 {
     uint32_t f = rl_ok() ? kx2.rsv[RL_RSV + 12u + (k & 3u)] : 0u;
+    if (LB_NOKICK && f != 31u && f != 29u && f != 19u)   /* (LOAF BREAKER BREAK: HOME's GATE, BRK FLT, DRUM FLT alone) */
+        return 0u;
     return f <= 34u ? f : 0u;            /* (1 + SK_*: SK_N 34 since 0.9.94) */
 }
 static void selk_clear(void)             /* (0.9.49: the SEL layer, none: RESET ALL, RESET's PADS) */
@@ -5419,8 +5421,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 nk++;
                 k16_seen = k16_n;
             }
+#if LB_NOKICK                             /* (LOAF BREAKER BREAK v2, 19 Dec 2026, FLEXOR: "enlève tout ce qui sert au
+                                          * kick": no kick hit at all, not even a silent lane for DUCK or CROSS) */
+            nk = 0u;
+#endif
             kick_hit_n += nk;
-            if (nte_kf != 1.0f)          /* (8 Dec 2026: an NTE key held or latched, its TARGET the kick: every hit its
+            if (nte_kf != 1.0f)         /* (8 Dec 2026: an NTE key held or latched, its TARGET the kick: every hit its
                                           * note) */
                 for (i = 0; i < nk; i++)
                     kpm[i] *= nte_kf;
