@@ -94,6 +94,7 @@ jobs:
               custom-black) SHOW="${SHOW% PERSO} BLACK" ;;
               custom-orange) SHOW="${SHOW% PERSO} ORANGE" ;;
               kicker) SHOW="${SHOW% PERSO} KICKER" ;;   # (18 Dec 2026, FLEXOR's two live editions: LOAF KICKER)
+              kicker2) SHOW="${SHOW% PERSO} KICKER 2" ;;   # (19 Dec 2026: LOAF KICKER 2, its new kick engine)
               break) SHOW="${SHOW% PERSO} BREAK" ;;     # (and LOAF BREAKER BREAK)
             esac
             echo "TEST=1" >> "$GITHUB_ENV"
@@ -179,7 +180,11 @@ jobs:
           mkdir -p screens
           H="$(ls app/build/host/*_host | head -1)"
           bad=""
-          if grep -q '^#define LB_KICKER 1' app/lb_custom.h; then   # (18 Dec 2026: LOAF KICKER, its own scenario and framing)
+          if grep -q '^#define LB_KICKER2 1' app/lb_custom.h; then   # (19 Dec 2026: LOAF KICKER 2, the new KICK menu's scenario too)
+            "$H" tests/scenarios/kicker.txt screens || bad="$bad kicker"
+            "$H" tests/scenarios/kicker2.txt screens || bad="$bad kicker2"
+            LC_SC=kicker2 tools/layout_check.sh app/build/layout || bad="$bad layout"
+          elif grep -q '^#define LB_KICKER 1' app/lb_custom.h; then   # (18 Dec 2026: LOAF KICKER, its own scenario and framing)
             "$H" tests/scenarios/kicker.txt screens || bad="$bad kicker"
             LC_SC=kicker tools/layout_check.sh app/build/layout || bad="$bad layout"
           elif grep -q '^#define LB_BREAK 1' app/lb_custom.h; then   # (LOAF BREAKER BREAK)
@@ -289,7 +294,7 @@ jobs:
             "app/build/loaf-breaker-$VERSION.fwsc"
 
       - name: The CUSTOM's latest build for the site's atelier (the branch custom-build[-black|-orange], one commit, force-pushed)
-        if: env.PERSO == 'custom' || env.PERSO == 'custom-black' || env.PERSO == 'custom-orange' || env.PERSO == 'kicker' || env.PERSO == 'break'
+        if: env.PERSO == 'custom' || env.PERSO == 'custom-black' || env.PERSO == 'custom-orange' || env.PERSO == 'kicker' || env.PERSO == 'kicker2' || env.PERSO == 'break'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -298,7 +303,7 @@ jobs:
           # (16 Dec 2026, FLEXOR: two FM-1s: perso/custom-black -> custom-build-black, perso/custom-orange ->
           # custom-build-orange; perso/custom's custom-build as before)
           CB="custom-build${PERSO#custom}"
-          case "$PERSO" in kicker|break) CB="custom-build-$PERSO" ;; esac   # (18 Dec 2026: the two editions)
+          case "$PERSO" in kicker|kicker2|break) CB="custom-build-$PERSO" ;; esac   # (18 Dec 2026: the editions)
           D="$(mktemp -d)"
           cp "app/build/loaf-breaker-$VERSION.fwsc" "$D/loaf-breaker-custom.fwsc"
           printf '{"version":"%s","file":"loaf-breaker-%s.fwsc","commit":"%s","date":"%s"}\n' \

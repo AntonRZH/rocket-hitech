@@ -16,6 +16,10 @@
 #include "brk_math.h"
 #include "brk_synth.h"
 #include "kick.h"
+#if LB_KICKER2
+#include "kx.h"                          /* (LOAF KICKER 2: its own kick engine) */
+#define kick_hit kx_hit                  /* (a MIDI note, the Studio's: the new engine's kick) */
+#endif
 #define KICK_WT_NAMES_ONLY                /* (its names and counts: the curves are the engine's) */
 #include "kick_wt.h"
 #include "ovl.h"
@@ -2356,7 +2360,33 @@ typedef struct {
     uint32_t magic;
     uint16_t b[NGRP][NPAT][6];           /* the snare's bars 3, 4, the hat's, the clap's */
 } dx_t;
+#if LB_KICKER2                            /* (LOAF KICKER 2, 19 Dec 2026: each kick memory's settings of the new engine,
+                                          * in OBJ_DX after dx: another firmware reads dx alone, the store cuts the rest) */
+#define KXM_TAG 0x3258424Bu              /* "KBX2" */
+typedef struct {
+    uint32_t tag;
+    kx_t k[20];
+} kxm_t;
+static struct {
+    dx_t d;
+    kxm_t x;
+} dxk PLAT_POOL;
+#define dx dxk.d
+#define kxmem dxk.x
+#define DX_OBJ (&dxk)
+#define DX_OBJ_SIZE sizeof dxk
+static void kxm_defaults(void)
+{
+    uint32_t i;
+    kxmem.tag = KXM_TAG;
+    for (i = 0; i < 20u; i++)
+        kx_preset(&kxmem.k[i], i == 3u ? 4u : i % KX_PRESETS);   /* (KICK 4, a new FM-1's: HARDCORE) */
+}
+#else
 static dx_t dx PLAT_POOL;
+#define DX_OBJ (&dx)
+#define DX_OBJ_SIZE sizeof dx
+#endif
 static uint8_t dx_old;                   /* (a save before it: bits 5-7 of the lengths cleared as a group comes in) */
 static const pat_t *dx_tp;
 static uint8_t dx_tg, dx_ts;
@@ -2412,7 +2442,7 @@ static int grp_save(void)                /* the group in RAM to its objects: 1 d
              plat_store_save(OBJ_KG0 + g, pats.kn, KH_SIZE) == 0 &&
              plat_store_save(OBJ_SG0 + g, steps.b, sizeof steps.b) == 0 &&   /* (LOAF BREAKER, 0.209: OBJ_NG0 + g, the
                                           * MELODY's notes, no more) */
-             plat_store_save(OBJ_DX, &dx, sizeof dx) == 0;   /* (0.9.30: the drums' bars 3 and 4, every group's) */
+             plat_store_save(OBJ_DX, DX_OBJ, DX_OBJ_SIZE) == 0;   /* (0.9.30: the drums' bars 3 and 4, every group's) */
     if (ok) {
         if (set2.lgrp >> g & 1u) {       /* (3 Dec 2026: LOAF BREAKER's now, and set2 says so at once: a group saved
                                           * on its own, leaving it stopped, read back after a power-off) */
@@ -2435,7 +2465,7 @@ static int park_save(void)               /* (0.9.99) the parked group to its obj
         return 0;
     if (plat_store_save(OBJ_PG0 + g, parkd.p, sizeof parkd.p) == 0 &&
         plat_store_save(OBJ_KG0 + g, parkd.kh, KH_SIZE) == 0 &&
-        plat_store_save(OBJ_SG0 + g, parkd.sb, sizeof parkd.sb) == 0 && plat_store_save(OBJ_DX, &dx, sizeof dx) == 0) {
+        plat_store_save(OBJ_SG0 + g, parkd.sb, sizeof parkd.sb) == 0 && plat_store_save(OBJ_DX, DX_OBJ, DX_OBJ_SIZE) == 0) {
         park.on = 0u;
         if (set2.lgrp >> g & 1u) {
             set2.lgrp = (uint8_t)(set2.lgrp & ~(1u << g));
@@ -4270,6 +4300,10 @@ void app_init(void)
     brk_fx_init();
     brk_fx_delay_buffer(dub_line, CH_DUB_LEN);
     kick_init();
+#if LB_KICKER2
+    kx_init();
+    kxm_defaults();                      /* (until the save is read) */
+#endif
     if (!LB_CUT_DRUMS)
         perc_init();
     ovl_init(ovl_line);
@@ -4433,7 +4467,18 @@ void app_init(void)
         if (fresh)
             kmem_extras();               /* (0.9.33: KICK 1-20 as they begin, TERROR's and SPINE's whole) */
         dx_old = 0u;
+#if LB_KICKER2
+        {
+            int n = lbs_load(OBJ_DX, DX_OBJ, DX_OBJ_SIZE);
+            if (n != (int)DX_OBJ_SIZE || kxmem.tag != KXM_TAG)
+                kxm_defaults();          /* (LOAF KICKER 2: a save without its kicks: the built-ins) */
+            if (n < (int)sizeof dx)
+                dx.magic = 0u;
+        }
+        if (dx.magic != DX_MAGIC) {
+#else
         if (lbs_load(OBJ_DX, &dx, sizeof dx) != (int)sizeof dx || dx.magic != DX_MAGIC) {
+#endif
             memset(&dx, 0, sizeof dx);   /* (0.9.30: the drums' bars 3 and 4; a save before them: none) */
             dx.magic = DX_MAGIC;
             dx_old = 1u;
@@ -5406,6 +5451,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 #if LB_NOKICK                             /* (LOAF BREAKER BREAK: the kick's lane kept, its hits (ka) what DUCK, BREAK MIX's
                                           * ON KICK follow, never heard) */
                 memset(kick, 0, sizeof(float) * m);
+#elif LB_KICKER2                          /* (LOAF KICKER 2: the new engine, the kick memory playing's settings) */
+                kx_set(&kxmem.k[set.kslot % 20u], brk_clampf(set.kick.volume, 0.0f, 4.0f));
+                kx_render(kick, m, ka, nk, kpm);
 #else
                 kick_render(kick, m, ka, nk);
 #endif
@@ -5864,7 +5912,13 @@ void app_panic(void)
 #include "ui/ovl.c"
 #include "ui/seq.c"
 #include "ui/kick.c"
+#if LB_KICKER2
+#undef dx                                 /* (perc.c's own dx, a local) */
+#endif
 #include "ui/perc.c"
+#if LB_KICKER2
+#define dx dxk.d
+#endif
 #include "ui/mixer.c"
 #include "ui/track.c"                 /* (LOAF BREAKER: ENV's TRACKS, PLAY, DROP) */
 #include "ui/tutor.c"                 /* (LOAF BREAKER: the TUTORIAL) */

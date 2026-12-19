@@ -171,6 +171,31 @@ E-*, N-*; milestones M0–M8). Keep the PRD in step when scope changes.
   SEL GAT FLT RND VNL SPL SHR BSQ BTM BMX, REC KCK KIL X2 X4 TRI (the ghost lane); BK_GRID without SCULPT and the kick's
   sound switches. Image 568,088 B. No WHAT'S NEW in either (news_up). Next (FLEXOR): the ghost kick's options, the
   kick engine pushed further in KICKER, the two talking over USB (his report).
+- **LOAF KICKER 2** (19 Dec 2026, FLEXOR: "une version du firmware avec tout, sauf que le moteur de kick, donc la partie
+  edit, devra elle complètement changer ... des kicks aussi bien hardcore que terror, que industrial hardcore, early
+  hardcore ... des attaques brutes avec des tails bien sub, bien basses, bien distordues"; "un 5e volet à l'atelier"):
+  LOAF KICKER (LB_KICKER 1) with a new kick engine, app/lb_custom.h `LB_KICKER2` (0 on dev), tools/custom_commit.py
+  KICKER2 SPLASH SFX, perso/kicker2 (the draft "LOAF BREAKER PERSO kicker2", the splash "A.B.C KICKER 2", the atelier's
+  card from custom-build-kicker2; loaf.yml SHOW, CB, its CI kicker.txt + tests/scenarios/kicker2.txt, LC_SC=kicker2).
+  app/dsp/kx.c / kx.h (an empty unit unless LB_KICKER2: the public build byte for byte the same): one voice, a new hit
+  taking it over (its last sample let down ~1.5 ms); ATTACK its own transient (CLICK ZAP NOISE SLAP METAL THUMP) mixed in
+  before the drive; PITCH START semitones over the NOTE (C1-C4, the tail's note), TIME, CURVE; BODY WAVE (sine, triangle,
+  square), HOLD, RELEASE, PUNCH; DRIVE two shapers in series (SOFT HARD FOLD SINE RECT ASYM BITS); TONE between them (MID
+  bell, LOW CUT, MOVE the drive over the tail); FILTER a resonant low-pass and its envelope; SUB the lows below SPLIT a
+  clean sine on the body's phase (SUB DRIVE, OCTAVE); OUT LEVEL, LOW, HIGH, CLIP. Every setting a byte (kx_t, KX_MAX),
+  `kx_run_ram` in RAM (BRK_RAM), the envelopes every 16 samples, ramped; ~270 host instructions a sample (the old voice
+  ~550, ~1,430 all on). 14 built-ins KX_PRESET_NAME (909 RAW .. CRUSH, a first set: FLEXOR to say by ear). Each kick
+  memory's settings app.c `kxmem.k[20]` (KXM_TAG), in OBJ_DX after dx (`dxk`, `#define dx dxk.d`, undefined round
+  perc.c's local dx): another firmware reads dx alone; none: kxm_defaults (KICK 4 HARDCORE). The render `kx_set` /
+  `kx_render` in kick_render's place (the kick memory playing's, MIX's kick VOLUME), kick_hit is kx_hit. The UI
+  app/ui/kx_ui.c (included in kick.c after the picture's sizes): kick.c's KICK menu functions hand over (kick_knob_turn,
+  kick_value, kick_knob_f, kick_knob_name, kick_cards, draw_kick, kv_poll, kick_open, kick_sect_step, kick_part_name,
+  kick_copy_from), KSECT_NAME P ATK PITCH BODY DRIVE TONE FILT SUB OUT, SELECT and ALGORITHM the sections, PRESETS the
+  kick memory; P's K1 PRESET (a built-in onto the kick, at once), K2 MUTATE (right a variation, left back); the picture the
+  kick worked out a slice a frame (kx_pic_*: its peaks, the body's pitch line; DRIVE the two shapers' curves). The old
+  voice kv_run_ram from flash there (its 7.7 KB of RAM code the new one's room). Image 384,524 B, SRAM free 4,596 B. Not
+  yet there: the old kick's black keys (DST DRV SDR ...) and knob functions act on the old engine, unheard; no LEVEL
+  MATCH. Next (FLEXOR): the engine by ear, its own black keys.
 - KICK KEYS **CHAIN** (18 Dec 2026, FLEXOR: "une fonction qui permette ... de chain les patterns ... si j'appuie sur
   1, 3, 5, 7 ... ces patterns à la suite ... que 4 en même temps"): HOME › KICKS K2's fifth (KK_ORD OFF REPLACE ADD
   KEYS ONLY CHAIN; kx2.kkb_rsv[0] bit 2, tag mask 0xF8: an older firmware reads REPLACE), public and editions: keys
