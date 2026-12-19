@@ -6,9 +6,9 @@
 # 15 Dec 2026, his CUSTOM breaks page (store custom/breaks): seven, and seven more in memory (breaks/CUSTOM_MEM.txt).
 # 16 Dec 2026, his CUSTOM breaks page (store custom/breaks, BLACK): eight.
 # 17 Dec 2026 (store custom/breaks, BLACK, the one-page artifact): eight.
+# 19 Dec 2026, FLEXOR: "enlève detest": DETEST 175 out for room (the BLACK had 16 B left): seven.
 flexor/dolphin_bangphase.wav
 flexor/the_outside_agency_like_a_fire.wav
-flexor/detest_tripped_hardcore_to_the_penis.wav
 flexor/dj_hidden_the_nightmare_connector_vip_outro_break.wav
 flexor/the_outside_agency_deep_sleep.wav
 flexor/the_outside_agency_enlightened_species.wav
