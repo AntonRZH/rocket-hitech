@@ -1,9 +1,10 @@
 # FLEXOR's CUSTOM ORANGE breaks in memory (16 Dec 2026): up to eight more for the orange FM-1, as CUSTOM_MEM.txt is the
 # BLACK's; chosen on his CUSTOM breaks page (store custom/orange, `mem`); the site's breaks/#custom-orange reads this file.
-flexor/krtm_horsepowder_break_2.wav
-flexor/dios_bass_pressure_intro.wav
-flexor/bsa_clubwalker.wav
-flexor/dolphin_automaticity_intro.wav
-flexor/deathmachine_dred_break_2.wav
-flexor/lil_texas_lekker_cowboy.wav
-flexor/deformer_the_bone_breaker_angerfist_remix.wav
+# 19 Dec 2026 (FLEXOR, read on the BREAKS page from the orange FM-1, its order there): seven.
+flexor/the_outside_agency_hells_basement.wav
+flexor/dolphin_hong_kong_ping_pong.wav
+flexor/lil_texas_louder_2.wav
+flexor/dolphin_rotterdam_shuffle.wav
+flexor/the_satan_gangzta_cash.wav
+flexor/krtm_horsepowder.wav
+flexor/tripped_matt_green_underground_panther_jacket.wav
