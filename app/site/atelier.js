@@ -91,9 +91,12 @@ const atAfter = async (midi, ui) => {
 if (APP) { const own = APP.after; APP.after = async (m, u, st) => { if (own) await own(m, u, st); await atAfter(m, u); }; }
 else APP = { after: atAfter };          /* (a site without install_app: site_style.py made it a let) */
 const AT_CU = { black: ["custom-build-black", "custom-build"], orange: ["custom-build-orange"],
-                kicker: ["custom-build-kicker"], break: ["custom-build-break"] };   /* (18 Dec 2026: FLEXOR's two live
+                kicker: ["custom-build-kicker"], break: ["custom-build-break"],
+                gk: ["custom-build-gabberkix"] };   /* (20 Dec 2026, FLEXOR: "met la version gabberkix sur l'atelier,
+                                           nommée loaf breaker GK": perso/custom-gabberkix, GPL-3.0) */   /* (18 Dec 2026: FLEXOR's two live
                                            editions, LOAF KICKER and LOAF BREAKER BREAK, no breaks in memory to send) */
-const AT_NM = { black: "CUSTOM BLACK", orange: "CUSTOM ORANGE", kicker: "LOAF KICKER", break: "LOAF BREAKER BREAK" };
+const AT_NM = { black: "CUSTOM BLACK", orange: "CUSTOM ORANGE", kicker: "LOAF KICKER", break: "LOAF BREAKER BREAK",
+                gk: "LOAF BREAKER GK" };
 const atCu = {};
 async function atCustomFile(k) {
   const c = atCu[k];

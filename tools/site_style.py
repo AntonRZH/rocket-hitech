@@ -270,6 +270,12 @@ ATELIER_HTML = """<h1>Atelier</h1>
     <p><button type="button" id="atcload-break" disabled>Charger pour installer</button>
       <button type="button" id="atcdown-break" disabled>Télécharger le .fwsc</button></p>
   </div>
+  <div class="atcustom atc-gk">
+    <p><strong><span class="atdot" style="background:#b46cff"></span>LOAF BREAKER GK</strong> (la CUSTOM BLACK avec le
+      moteur de kick de GABBERKIX, licence GPL-3.0) : <span id="atcinfo-gk">recherche…</span></p>
+    <p><button type="button" id="atcload-gk" disabled>Charger pour installer</button>
+      <button type="button" id="atcdown-gk" disabled>Télécharger le .fwsc</button></p>
+  </div>
   <div id="atdrop" class="atdrop">
     <p><strong>Glisse ici un .fwsc</strong> (ou le .zip d'une build GitHub)</p>
     <p><label for="atfile" class="sr">Fichier du firmware</label><input type="file" id="atfile" accept=".fwsc,.zip"></p>
@@ -286,6 +292,8 @@ ATELIER_HTML = """<h1>Atelier</h1>
       brouillons « LOAF BREAKER PERSO custom-black » et « custom-orange » (connecté à GitHub).</li>
     <li><strong>LOAF KICKER et LOAF BREAKER BREAK</strong> : leurs cadres ci-dessus (<code>perso/kicker</code>,
       <code>perso/break</code>), ou les brouillons « LOAF BREAKER PERSO kicker » et « break ».</li>
+    <li><strong>LOAF BREAKER GK</strong> : son cadre ci-dessus (<code>perso/custom-gabberkix</code>, ses sources GPL-3.0
+      sur cette branche), ou le brouillon « LOAF BREAKER PERSO custom-gabberkix ».</li>
     <li><strong>Une ancienne version</strong> : <a data-at="/releases" target="_blank" rel="noopener">Releases</a>,
       loaf-breaker-A.B.C.fwsc.</li>
   </ul>"""
@@ -301,6 +309,7 @@ ATELIER_CSS = """<style>
 .atcustom p { margin: 6px 0; }
 .atcustom button { margin: 4px 8px 4px 0; }
 .atc-orange { border-color: #ff8a1f; }
+.atc-gk { border-color: #b46cff; }
 .atdot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px;
   border: 1px solid #5a5550; }
 </style>

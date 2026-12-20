@@ -93,6 +93,7 @@ jobs:
             case "$B" in   # (16 Dec 2026, FLEXOR: two FM-1s, CUSTOM BLACK and CUSTOM ORANGE: the splash says which)
               custom-black) SHOW="${SHOW% PERSO} BLACK" ;;
               custom-orange) SHOW="${SHOW% PERSO} ORANGE" ;;
+              custom-gabberkix) SHOW="${SHOW% PERSO} GK" ;;   # (20 Dec 2026, FLEXOR: LOAF BREAKER GK, GABBERKIX's kick)
               kicker) SHOW="${SHOW% PERSO} KICKER" ;;   # (18 Dec 2026, FLEXOR's two live editions: LOAF KICKER)
               break) SHOW="${SHOW% PERSO} BREAK" ;;     # (and LOAF BREAKER BREAK)
             esac
@@ -289,7 +290,7 @@ jobs:
             "app/build/loaf-breaker-$VERSION.fwsc"
 
       - name: The CUSTOM's latest build for the site's atelier (the branch custom-build[-black|-orange], one commit, force-pushed)
-        if: env.PERSO == 'custom' || env.PERSO == 'custom-black' || env.PERSO == 'custom-orange' || env.PERSO == 'kicker' || env.PERSO == 'break'
+        if: env.PERSO == 'custom' || env.PERSO == 'custom-black' || env.PERSO == 'custom-orange' || env.PERSO == 'kicker' || env.PERSO == 'break' || env.PERSO == 'custom-gabberkix'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
