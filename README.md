@@ -1,3 +1,21 @@
+# ROCKET HITECH
+
+Хайтек-псай для M-VAVE FM-1 на основі [LOAF BREAKER](https://github.com/FLEXOR-R/loaf-breaker) (FLEXOR, MPL-2.0), що виріс із [CHOPPAH](https://github.com/profikid/fm1-break-choppah) Лоренса Профітліха.
+Hi-tech psytrance for the M-VAVE FM-1, built on FLEXOR's LOAF BREAKER.
+
+![ROCKET HITECH](art/rocket_hitech.png)
+
+Та сама ідея, що в брейкера (луп порізаний на 16 шматків, білі клавіші — збивки й фрагменти, чорні — ефекти), але замість ламаних брейків — **прямий хайтек-бит 180–210 BPM**:
+
+- **Вісім вбудованих лупів**, синтезованих для прошивки (`tools/make_hitech.py`, нічого не семпловано): HITECH 180, GLITCH 185, LASERS 190, KOZAK 190 (гармонічний мінор), SHCHEDR 195 (мотив «Щедрика» шістнадцятими), STAIRS 200 (сходинки українським дорійським), NEURO 205, HYPER 210. Пряма бочка на кожну долю, рокочучий FM-бас K-B-B-B, хети, клеп, зепи, лазери, 32-гі.
+- **16 слайсів на рівній сітці**: кожна клавіша — восьма лупа (бочка, рол, лазер, кінець такту), тож гра на клавішах дає збивки.
+- **Темп за замовчуванням 190**, щільна бочка TECHNO під бочкою лупа; усе з LOAF BREAKER лишилося: меню бочки, дисторшн, EQ, BRK SEQ, CHAOS, секвенсор на 64 кроки, патерни, треки й дропи.
+- Заставка ROCKET HITECH (`tools/make_rocket_splash.py`), власна ідентичність `FM-1_3803…`, файли `rocket-hitech-1.N.fwsc`; збірка `.github/workflows/rocket.yml` → реліз `build-N`. Брейки LOAF BREAKER лишаються в бібліотеці (`breaks/`), поза прошивкою.
+
+Сайт проєкту: https://fm1.efc.com.ua/
+
+---
+
 <p align="center">
 <picture>
 <source media="(prefers-color-scheme: light)" srcset="docs/img/banner-light.png">
