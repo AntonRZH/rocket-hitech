@@ -19,7 +19,7 @@
 
 /* (18 Dec 2026: |x| by its sign bit, brk_fabsf: 1 + |-0| is 1 all the same) */
 BRK_INL float soft(float x) { return x / (1.0f + brk_fabsf(x)); }
-static volatile float p_bpm = 170.0f;
+static volatile float p_bpm = 190.0f;   /* ROCKET HITECH */
 typedef struct { float ic1, ic2; } svf_t;  /* a TPT state-variable filter (Simper) */
 typedef struct { float a1, a2, a3, k; } svf_c;
 
