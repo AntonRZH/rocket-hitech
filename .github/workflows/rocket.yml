@@ -1,0 +1,66 @@
+# ROCKET HITECH: the FM-1 package on every push to loaf (this fork's main branch) (or by hand): fm1-base, the JieLi toolchain and the AC79 SDK's
+# files (scripts/bootstrap.sh), the engine's tests, the package, then a GitHub release build-N with rocket-hitech-1.N.fwsc.
+name: rocket-build
+
+on:
+  push:
+    branches: [loaf]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Pillow with raqm (the build's fonts)
+        run: |
+          raqm() { /usr/bin/python3 -c 'from PIL import features; raise SystemExit(not features.check("raqm"))' 2>/dev/null; }
+          raqm || /usr/bin/python3 -m pip install -q --user --break-system-packages Pillow
+          raqm || { sudo apt-get update -qq && sudo apt-get install -y -qq libfribidi0; }
+          /usr/bin/python3 -m pip install -q --user --break-system-packages numpy scipy || true
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.jieli
+            ~/fw-AC79_AIoT_SDK
+          key: jieli-${{ runner.os }}-${{ hashFiles('scripts/bootstrap.sh') }}
+
+      - name: fm1-base, JieLi toolchain and AC79 SDK files
+        env:
+          PYTHON: /usr/bin/python3
+          BOOTSTRAP_USB: 0
+        run: sh scripts/bootstrap.sh
+
+      - name: Engine tests
+        run: ./build.sh test
+
+      - name: Firmware
+        env:
+          PYTHON: /usr/bin/python3
+        run: |
+          V="1.${{ github.run_number }}"
+          printf '#define LOAF_VERSION "ROCKET %s"\n' "$V" > app/loaf_version.h
+          ./build.sh --release "$V" | tee build.log
+          ls -la app/build/*.fwsc
+          { echo '```'; grep -i -E 'image|flash|bank|slot' build.log | tail -15; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rocket-hitech-fwsc
+          path: app/build/rocket-hitech-*.fwsc
+          if-no-files-found: error
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: ROCKET HITECH 1.${{ github.run_number }}
+          body: ROCKET HITECH (LOAF BREAKER by FLEXOR, from CHOPPAH, turned to hi-tech psytrance, 180..210 BPM). Install with the FM-1 updater or fm1.efc.com.ua.
+          files: app/build/rocket-hitech-*.fwsc
+          make_latest: true
