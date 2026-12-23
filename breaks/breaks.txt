@@ -27,14 +27,15 @@
 # out. Before: Break Swap (9 Nov), the Break Picks tests.
 # ROCKET HITECH (23 Dec 2026): the built-in loops are hi-tech psytrance, synthesised by tools/make_hitech.py
 # (breaks/hitech/, nothing sampled): a straight kick, 180..210 BPM, the slices on an even grid (every key an eighth).
+# Six in the firmware (the app slot: 581,564 B); GLITCH 185 and NEURO 205 in the library.
 # The breaks below stay in the library, out of the firmware.
 *=  hitech/hitech_180.wav                       180     2     2   HITECH 180
-*=  hitech/glitch_185.wav                       185     2     2   GLITCH 185
+-=  hitech/glitch_185.wav                       185     2     2   GLITCH 185
 *=  hitech/lasers_190.wav                       190     2     2   LASERS 190
 *=  hitech/kozak_190.wav                        190     2     2   KOZAK 190
 *=  hitech/shchedr_195.wav                      195     2     2   SHCHEDR 195
 *=  hitech/stairs_200.wav                       200     2     2   STAIRS 200
-*=  hitech/neuro_205.wav                        205     2     2   NEURO 205
+-=  hitech/neuro_205.wav                        205     2     2   NEURO 205
 *=  hitech/hyper_210.wav                        210     2     2   HYPER 210
 #
 -=  cw/cw_amen20_164.wav                        164     2     2   AMEN20 164
