@@ -1,10 +1,10 @@
 # LOAF BREAKER's build settings (fm1-base's tools/build.py: ./build.sh). LOAF BREAKER is FLEXOR's fork of CHOPPAH
 # (Laurens Profittlich, https://github.com/profikid/fm1-break-choppah): its own name, files and identity, CHOPPAH credited
-name = "LOAF-BREAKER"          # the build's files: loaf-breaker.fwsc, loaf-breaker-X.Y.fwsc, loaf-breaker_host (CHOPPAH's: choppah)
-id_prefix = "FM-1_2623"        # package identity, its own (CHOPPAH's: FM-1_86): dev FM-1_262300, releases FM-1_2623XXYYZZ;
+name = "ROCKET-HITECH"          # the build's files: loaf-breaker.fwsc, loaf-breaker-X.Y.fwsc, loaf-breaker_host (CHOPPAH's: choppah)
+id_prefix = "FM-1_3803"        # package identity, its own (CHOPPAH's: FM-1_86): dev FM-1_262300, releases FM-1_2623XXYYZZ;
                                # free on the Firmware Hub's catalogue, 9 Nov 2026 (no identity there starts 2623)
-usb_manufacturer = "LOAF BREAKER"
-usb_product = "LOAF BREAKER FM-1"     # LOAF BREAKER: "FM-1" kept in the name, so the installer and the tools find the port by themselves
+usb_manufacturer = "ROCKET"
+usb_product = "ROCKET HITECH FM-1"     # LOAF BREAKER: "FM-1" kept in the name, so the installer and the tools find the port by themselves
 ble = false                    # GLOUPI BREAKS: no Bluetooth (CHOPPAH: true, Bluetooth MIDI, PRD A-71)
 ble_stack = "own"              # fm1-base's own stack: nothing of JieLi's, ~40 KB
 bt_audio = false               # GLOUPI BREAKS: no Bluetooth audio out (CHOPPAH: true, PRD A-72)
@@ -35,15 +35,15 @@ ir_pass = "../tools/size_pass.py"   # LOAF BREAKER (5 Dec 2026): the UI's functi
                                # their callers (app_frame's frame smaller, its code too): ~2.3 KB of flash
 boot_pack = true               # the start-up's RAM images stored LZMA-packed: smaller
 # the site (tools/make_site.py)
-title = "LOAF BREAKER"         # the name people see (firmware.json; the site: tools/site_style.py)
+title = "ROCKET HITECH"         # the name people see (firmware.json; the site: tools/site_style.py)
 install_app = "site/install_app.js"   # confetti when the install is done
-tagline = "A hardcore and breakcore break and loop chopper for the FM-1"
-repo = "https://github.com/FLEXOR-R/loaf-breaker"   # LOAF BREAKER (CHOPPAH: https://github.com/profikid/fm1-break-choppah)
+tagline = "A hi-tech psytrance loop chopper for the FM-1: a straight kick, 180..210 BPM, the keys fills and fragments"
+repo = "https://github.com/AntonRZH/rocket-hitech"   # LOAF BREAKER (CHOPPAH: https://github.com/profikid/fm1-break-choppah)
 licence = "MPL-2.0"
 credits = "Built on CHOPPAH by Laurens Profittlich, on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 # firmware.json (required by fm1-base for a --release build: the releases of loaf.yml)
-author = "FLEXOR (LOAF BREAKER), from CHOPPAH by Laurens Profittlich"
-description = "LOAF BREAKER is FLEXOR's CHOPPAH: a hardcore and breakcore break and loop chopper for the M-VAVE FM-1 (hardcore, gabber, breakcore, terror, speedcore), kicks and drums only: its own breaks and any loop of the player's, a kick with its own menu, synth, DISTO, SCREAM and KICK LAB (a clean tail, its note, STACK layering), a snare, a hat and a clap, a 64-step sequencer with conditions, 64 patterns, tracks with built-up drops, a compressor, skins and a steady MIDI clock in over the TRS jack."
+author = "AntonRZH (ROCKET HITECH), from LOAF BREAKER by FLEXOR and CHOPPAH by Laurens Profittlich"
+description = "ROCKET HITECH is LOAF BREAKER (FLEXOR, from CHOPPAH by Laurens Profittlich) turned to hi-tech psytrance: eight built-in loops synthesised for it, a straight kick and a rolling bass at 180 to 210 BPM (HITECH, GLITCH, LASERS, KOZAK, SHCHEDR, STAIRS, NEURO, HYPER), cut into sixteen slices on the white keys, so every key is a fill or a fragment; the tempo at 190, a tight TECHNO kick, and all of LOAF BREAKER: the kick menu, distortion, EQs, BRK SEQ, CHAOS, the 64-step sequencer, patterns, tracks and drops."
 tags = ["drum-machine", "sampler"]
 install = "https://charlesvestal.github.io/fm1-base/install/"
 screenshot = "docs/img/loaf_breaker_card.png"

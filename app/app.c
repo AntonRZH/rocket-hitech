@@ -1842,7 +1842,7 @@ static void settings_defaults(void)
                                           * TUTORIAL straight away) */
 #endif
     set.sfx_kick = set.sfx_drop = set.sfx_len = 50u;   /* (TEST: REV BASS from 3/8 of the beat, a curve between) */
-    set.tempo_x10 = 1700u;               /* jungle tempo */
+    set.tempo_x10 = 1900u;               /* ROCKET HITECH: hi-tech psytrance (the loops 180..210) */
     set.swing = 50u;
     set.gen.anchor = 0.7f;
     set.gen.roll = 0.3f;
@@ -1866,7 +1866,8 @@ static void settings_defaults(void)
         kick_preset(kmem_at(k), kmem_pre(k));   /* (0.9.33, FLEXOR: KICK 7 TERROR, KICK 8 SPINE; 0.9.39 the eleven) */
         (*kmem_at(k)).volume = set.kick.volume;
     }
-    set.kslot = 3u;                      /* (ROTTERDAM's, set.kick's) */
+    set.kslot = 2u;                      /* ROCKET HITECH: TECHNO's (KICK 3), tight under the loops' own kick */
+    kick_preset(&set.kick, 1u);          /* (TECHNO; the volume kept) */
     for (k = 0; k < 8u; k++)
         set.keq[k] = 0.5f;               /* (LOAF BREAKER: the KICK EQ flat) */
     {                                    /* (the snare and the hat where saves have them, the rest in pmore) */
