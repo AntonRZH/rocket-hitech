@@ -572,7 +572,7 @@ def huf_bank(bank):
 
 
 # ROCKET HITECH (24 Dec 2026): the bank built into the image as one block that FM1 Pocket rewrites in a built package:
-# PATCH_MAGIC (16 B), the count of mids (u32), PATCH_MIDS mids of 4 u32, the Huffman table (64 B), the bank padded to
+# PATCH_MAGIC (16 B), CAP (u32), the count of mids (u32), PATCH_MIDS mids of 4 u32, the Huffman table (64 B), the bank padded to
 # CAP. The app's web/hitech_bank.js writes the same block (the same encoder, ported), finds the marker in app.bin and
 # puts its CRCs right
 PATCH_MAGIC = b"RKHITECH-BANK-01"
@@ -585,7 +585,7 @@ def patch_block(hb, t, mids, cap):
     if len(mids) > PATCH_MIDS:
         raise SystemExit(f"{len(mids)} mids, the block holds {PATCH_MIDS}")
     m = list(mids) + [(0, 0, 0, 0)] * (PATCH_MIDS - len(mids))
-    return (PATCH_MAGIC + struct.pack("<I", len(mids)) + b"".join(struct.pack("<4I", *r) for r in m) + bytes(t) +
+    return (PATCH_MAGIC + struct.pack("<II", cap, len(mids)) + b"".join(struct.pack("<4I", *r) for r in m) + bytes(t) +
             hb + b"\0" * (cap - len(hb)))
 
 
@@ -596,7 +596,7 @@ def patch_header(blk, cap, names):
             " * rewrites in a built package; read through ch_ub(), which the compiler can't see through */\n"
             "#pragma once\n#include <stdint.h>\n"
             f"#define CH_BANK_SIZE {cap}u\n#define CH_BANK_HUF_W {HUF_W}u\n#define CH_BANK_PATCH_MIDS {PATCH_MIDS}u\n"
-            "typedef struct { uint8_t magic[16]; uint32_t nmid; uint32_t mid[CH_BANK_PATCH_MIDS][4];\n"
+            "typedef struct { uint8_t magic[16]; uint32_t cap; uint32_t nmid; uint32_t mid[CH_BANK_PATCH_MIDS][4];\n"
             "                 uint8_t huf[1u << CH_BANK_HUF_W]; uint8_t bank[CH_BANK_SIZE]; } ch_patch_bank_t;\n"
             "_Static_assert(sizeof(ch_patch_bank_t) == " + str(len(blk)) + "u, \"the patchable bank's layout\");\n"
             "static const uint8_t CH_PATCH_BLOCK[" + str(len(blk)) + "] __attribute__((used, aligned(4))) = {\n" + rows + "\n};\n"
