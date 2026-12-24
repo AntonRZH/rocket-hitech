@@ -600,9 +600,9 @@ def patch_header(blk, cap, names):
             "                 uint8_t huf[1u << CH_BANK_HUF_W]; uint8_t bank[CH_BANK_SIZE]; } ch_patch_bank_t;\n"
             "_Static_assert(sizeof(ch_patch_bank_t) == " + str(len(blk)) + "u, \"the patchable bank's layout\");\n"
             "static const uint8_t CH_PATCH_BLOCK[" + str(len(blk)) + "] __attribute__((used, aligned(4))) = {\n" + rows + "\n};\n"
-            "static inline const ch_patch_bank_t *ch_ub(void)\n{\n"
-            "    const ch_patch_bank_t *p = (const ch_patch_bank_t *)(const void *)CH_PATCH_BLOCK;\n"
-            "#if !defined(__wasm__)\n    __asm__ volatile(\"\" : \"+r\"(p));\n#endif\n    return p;\n}\n"
+            "/* (a volatile pointer: read at run time, so no read of the block is worked out from the bytes built in) */\n"
+            "static const ch_patch_bank_t *volatile ch_ub_p = (const ch_patch_bank_t *)(const void *)CH_PATCH_BLOCK;\n"
+            "static inline const ch_patch_bank_t *ch_ub(void) { return ch_ub_p; }\n"
             "#define CH_BANK (ch_ub()->bank)\n#define CH_BANK_HUF (ch_ub()->huf)\n"
             "#define CH_BANK_MID (ch_ub()->mid)\n#define CH_BANK_NMID (ch_ub()->nmid)\n")
 
