@@ -30,18 +30,14 @@ def stitch(U, V):
         if l1 == 3 or (l1 == 5 and U != V):
             return GOLD, 1
         return (2, 1) if (U + V) % 2 == 0 and ch >= 4 else (0, 0)
-    if ch >= 18:
-        k = (U if V >= 18 else V) % 6
-        depth = (V if V >= 18 else U) - 18
-        return (11 + (min(U, V) // 6) % 3, 1) if depth <= 2 - abs(k - 3) + 1 and depth >= 0 else (0, 0)
+    if ch >= 18:                         # (the border: a plain double line, the splash ~2 KB)
+        return (11 + (min(U, V) // 6) % 3, 1) if ch == 19 else (0, 0)
     if ch == 17:
         return (0, 0)
     d = (U + V) % 6, (abs(U - V)) % 6
     if d[0] == 0 or d[1] == 0:
         return (3 + ch // 3) % TURN, 1
-    if d[0] == 3 and d[1] == 3:
-        return (6 + l1 // 4) % TURN, 1
-    return (0, 0)
+    return (0, 0)                        # (the rhombi's small stars left out: the splash ~2 KB)
 
 
 UA = [(225, 30, 40), (255, 205, 0), (40, 110, 255)]
@@ -54,17 +50,12 @@ for cy in range(N):
         if not on:
             continue
         c = (255, 255, 255) if band == WHITE else (255, 185, 40) if band == GOLD else UA[band % 3]
-        for py in range(CELL):
-            for px in range(CELL):
-                a, b = abs(px - py), abs(px + py - (CELL - 1))
-                lv = 15 if min(a, b) == 0 else 9 if min(a, b) == 1 else 0
-                if px in (0, CELL - 1) or py in (0, CELL - 1):
-                    lv = min(lv, 6)
-                if lv:
-                    im.putpixel((cx * CELL + px, cy * CELL + py), tuple(x * lv // 15 for x in c))
+        for py in range(1, CELL - 1):      # (a stitch a solid square: the splash must stay small, ~2 KB coded)
+            for px in range(1, CELL - 1):
+                im.putpixel((cx * CELL + px, cy * CELL + py), c)
 im = im.crop((0, TOP, W, TOP + H))
-q = im.quantize(colors=16, method=Image.Quantize.FASTOCTREE, kmeans=8, dither=Image.Dither.NONE)
-pal = q.getpalette()[:48]
+q = im.quantize(colors=6, method=Image.Quantize.FASTOCTREE, kmeans=8, dither=Image.Dither.NONE)
+pal = (q.getpalette()[:18] + [0] * 48)[:48]
 cols = [tuple(pal[i * 3:i * 3 + 3]) for i in range(16)]
 order = sorted(range(16), key=lambda i: (0.299 * cols[i][0] + 0.587 * cols[i][1] + 0.114 * cols[i][2], i))
 rank = {o: r for r, o in enumerate(order)}
