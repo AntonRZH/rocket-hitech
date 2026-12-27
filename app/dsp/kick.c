@@ -9,7 +9,7 @@
 
 const char *const KICK_LAYER_NAME[KICK_LAYERS] = {"SUB", "PUNCH", "GRIT", "CLICK"};
 const char *const KICK_FX_NAME[KICK_FX] = {"OFF", "DRIVE", "CRUNCH", "FILTER", "RING MOD"};
-const char *const KICK_PRESET_NAME[KICK_PRESETS] = {"909", "TECHNO", "EARLY HC", "ROTTERDAM", "INDUSTRIAL", "DISTORTO",
+const char *const KICK_PRESET_NAME[KICK_PRESETS] = {"909", "PSY", "EARLY HC", "ROTTERDAM", "INDUSTRIAL", "DISTORTO",
                                                      "TERROR", "SPINE", "909 DRIVE", "GABBER", "MILLENNIUM",
                                                      "DOOMCORE"};
 /* (0.9.39, FLEXOR: PRESET's round, K1 / OUT K4; DISTORTO out of it, its place kept for the kicks saved from it) */
@@ -1637,8 +1637,10 @@ BRK_COLD int kick_pic_step(uint32_t ticks)   /* 1: done (or nothing begun) */
 static const float PRESET[KICK_PRESETS][KICK_LAYERS * 4 + 1] = {
     {0.85f, 0.50f, 0.62f, 0.15f, 0.75f, 0.55f, 0.35f, 0.55f, 0.00f, 0.30f, 0.30f, 0.30f, 0.25f, 0.25f, 0.25f, 0.20f,
      0.20f},                             /* 909 (0.9.39, FLEXOR: rounder, the SUB 614 ms, a pure sine: app.c kt_extra) */
-    {0.90f, 0.25f, 0.58f, 0.30f, 0.60f, 0.40f, 0.30f, 0.35f, 0.15f, 0.25f, 0.25f, 0.20f, 0.30f, 0.55f, 0.20f, 0.50f,
-     0.35f},                             /* TECHNO (0.9.39: deeper, 39 Hz, longer, the RUMBLE on) */
+    {0.90f, 0.40f, 0.30f, 0.25f, 0.85f, 0.62f, 0.36f, 0.85f, 0.10f, 0.40f, 0.15f, 0.30f, 0.55f, 0.62f, 0.38f, 0.60f,
+     0.45f},                             /* PSY (ROCKET HITECH, in TECHNO's place: the psytrance kick: 45 Hz, a sub of
+                                          * ~190 ms, a punch swept fast from 120 Hz, a sharp 5 kHz click, gone by
+                                          * -30 dB in ~165 ms, before the off-beat bass) */
     {0.90f, 0.55f, 0.52f, 0.85f, 0.85f, 0.60f, 0.50f, 0.75f, 0.20f, 0.40f, 0.30f, 0.40f, 0.40f, 0.55f, 0.20f, 0.30f,
      0.80f},                             /* EARLY HC (0.9.39: more body, the SUB saturated, DISTO HALF 25, ASYM) */
     {0.90f, 0.30f, 0.60f, 0.60f, 0.70f, 0.45f, 0.45f, 0.70f, 0.55f, 0.30f, 0.55f, 0.70f, 0.35f, 0.60f, 0.20f, 0.50f,
