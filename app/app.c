@@ -1866,8 +1866,8 @@ static void settings_defaults(void)
         kick_preset(kmem_at(k), kmem_pre(k));   /* (0.9.33, FLEXOR: KICK 7 TERROR, KICK 8 SPINE; 0.9.39 the eleven) */
         (*kmem_at(k)).volume = set.kick.volume;
     }
-    set.kslot = 2u;                      /* ROCKET HITECH: TECHNO's (KICK 3), tight under the loops' own kick */
-    kick_preset(&set.kick, 1u);          /* (TECHNO; the volume kept) */
+    set.kslot = 2u;                      /* ROCKET HITECH: PSY (KICK 3, TECHNO's place), tight under the loops' own kick */
+    kick_preset(&set.kick, 1u);          /* (PSY; the volume kept) */
     for (k = 0; k < 8u; k++)
         set.keq[k] = 0.5f;               /* (LOAF BREAKER: the KICK EQ flat) */
     {                                    /* (the snare and the hat where saves have them, the rest in pmore) */
@@ -2694,7 +2694,8 @@ typedef struct {
 #define KT_EQ_MAX KT_DB(5.0f)            /* (0.9.47, FLEXOR: no built-in kick's EQ band above +5 dB, now or later) */
 static const kt_x_t KT_X[KICK_PRESETS] = {
     {1, {10, 0, -50, 0, 0, 0, 0, 0}, 1, 0, 0, 0, 0, 0, {0.5f, 0.5f, 0.5f}},           /* 909 */
-    {1, {0, 0, -30, 0, 25, 10, 0, 0}, 1, 0, 0, 0, 0, 0, {0.5f, 0.5f, 0.5f}},          /* TECHNO */
+    {1, {15, -35, -40, -20, 0, 0, 0, 0}, 1, 0, 0, 0, 0, 0, {0.5f, 0.5f, 0.5f}},       /* PSY (ROCKET HITECH: a fast drop,
+                                          * a clean sine, a short hold, no RUMBLE; TAIL CLEAN) */
     {1, {15, 0, 0, 0, 0, 0, 30, 0}, 1, 0, 0, 20, 60, 0, {0.5f, 0.5f, 0.5f}},   /* EARLY HC */
     {0, {0}, 0, 0, 0, 0, 0, 0, {0.5f, 0.5f, 0.5f}},                                          /* ROTTERDAM */
     {1, {0}, 1, 0, 0, 35, 60, 0, {0.5f, 0.5f, 0.5f}},                         /* INDUSTRIAL */
@@ -2736,6 +2737,45 @@ static void kmem_extra(uint32_t k)       /* (0.9.33, FLEXOR: kick memory k as it
     if (kt_extra(p, ksmem_at(k), klmem_at(k), e))
         for (i = 0; i < 3u; i++)
             kfxm.k[k % KICK_MEMS].eq[i] = kfx_q(e[i]);
+}
+/* ROCKET HITECH (27 Dec 2026): PSY took TECHNO's place in the built-in kicks. A save from before keeps its kicks:
+ * those still exactly TECHNO as it was (never edited) become PSY, the rest (the owner's own) are left alone */
+static const float TECHNO_OLD[KICK_LAYERS * 4 + 1] = {0.90f, 0.25f, 0.58f, 0.30f, 0.60f, 0.40f, 0.30f, 0.35f, 0.15f, 0.25f,
+                                                    0.25f, 0.20f, 0.30f, 0.55f, 0.20f, 0.50f, 0.35f};
+static int was_techno(const kick_t *k)
+{
+    uint32_t l;
+    for (l = 0; l < KICK_LAYERS; l++)
+        if (k->l[l].level != TECHNO_OLD[l * 4u] || k->l[l].pitch != TECHNO_OLD[l * 4u + 1u] ||
+            k->l[l].decay != TECHNO_OLD[l * 4u + 2u] || k->l[l].tone != TECHNO_OLD[l * 4u + 3u])
+            return 0;
+    return k->intensity == TECHNO_OLD[KICK_LAYERS * 4u];
+}
+static void kmem_extras(void);
+static void psy_migrate(void)
+{
+    uint32_t k, j;
+    for (k = 0; k < KICK_MEMS; k++) {
+        kick_t *m = kmem_at(k);
+        if (!was_techno(m))
+            continue;
+        {
+            float v = m->volume;
+            kick_preset(m, 1u);
+            m->volume = v;
+        }
+        kmem_extra(k);
+        if (k == set.kslot % KICK_MEMS) {
+            klab.cur = *klmem_at(k);
+            for (j = 0; j < KS_N; j++)
+                set.ksyn[j] = ksmem_at(k)[j];
+        }
+    }
+    if (was_techno(&set.kick)) {
+        float v = set.kick.volume;
+        kick_preset(&set.kick, 1u);
+        set.kick.volume = v;
+    }
 }
 static void kmem_extras(void)            /* (every memory: a new FM-1, RESET ALL, RESET's ALL KICKS) */
 {
@@ -4463,6 +4503,8 @@ void app_init(void)
         }
         if (fresh)
             kmem_extras();               /* (0.9.33: KICK 1-20 as they begin, TERROR's and SPINE's whole) */
+        else
+            psy_migrate();               /* (ROCKET HITECH, 27 Dec 2026: a save's untouched TECHNO kicks become PSY) */
         dx_old = 0u;
         if (lbs_load(OBJ_DX, &dx, sizeof dx) != (int)sizeof dx || dx.magic != DX_MAGIC) {
             memset(&dx, 0, sizeof dx);   /* (0.9.30: the drums' bars 3 and 4; a save before them: none) */
