@@ -3475,6 +3475,40 @@ static volatile uint8_t muted;
  * no MIDI in played, nothing saved; 3 s without a word from the VST (unplugged, closed): the FM-1 again (main.c ctl_*) */
 static volatile uint8_t ctl_on;
 static void ctl_midi(uint32_t pkt);
+/* FM1 Pocket's MIXER, on MIDI channel 16 (as the TIGER family's): 20 BREAK, 21 KICK, 22 PERC, 23 FX (the chain's wet),
+ * each 0..127 as 0..100 %; 30..33 their mutes (64 and up muted: the level kept, given back); 61 the tempo, 60 + v BPM
+ * (62: 128 + v).
+ * (CC 127 is CONTROLLER's and never comes here.) */
+static float pm_keep[4] = {-1.0f, -1.0f, -1.0f, -1.0f};
+static float *pm_lv(int i, float *brk)
+{
+    return i == 1 ? &set.kick.volume : i == 2 ? &set.perc.volume : i == 3 ? &set.fx.wet : brk;
+}
+static int pocket_mix(uint32_t cc, uint32_t v)
+{
+    float brk = (float)set.brk_level * 0.01f, *lv;
+    int i;
+    if (cc >= 20u && cc < 24u) {
+        i = (int)cc - 20;
+        lv = pm_lv(i, &brk);
+        if (pm_keep[i] >= 0.0f) pm_keep[i] = (float)v * (1.0f / 127.0f);   /* (muted: the level waits) */
+        else *lv = (float)v * (1.0f / 127.0f);
+    } else if (cc >= 30u && cc < 34u) {
+        i = (int)cc - 30;
+        lv = pm_lv(i, &brk);
+        if (v >= 64u && pm_keep[i] < 0.0f) { pm_keep[i] = *lv; *lv = 0.0f; }
+        else if (v < 64u && pm_keep[i] >= 0.0f) { *lv = pm_keep[i]; pm_keep[i] = -1.0f; }
+    } else if (cc == 61u || cc == 62u) {   /* 61: 60 + v BPM; 62: 128 + v (up to 255) */
+        uint32_t bpm = (cc == 61u ? 60u : 128u) + v;
+        set.tempo_x10 = (uint16_t)(bpm * 10u);
+        brk_tempo((float)bpm);
+        brk_fx_tempo((float)bpm);
+        return 1;
+    } else
+        return 0;
+    set.brk_level = (uint8_t)(brk * 100.0f + 0.5f);
+    return 1;
+}
 static volatile float meter_brk, meter_kick, meter_perc;   /* the MIXER's channels: the break, the kick, the snare
                                                            * and hat, before the chain */
 static volatile float meter_l, meter_r;  /* the output's peaks as it leaves (after MASTER: 1 = full scale), falling
@@ -4702,6 +4736,8 @@ void app_loop(void)
                 ctl_midi(pkt);
             continue;
         }
+        if (st == 0xBFu && pocket_mix(pkt >> 16 & 0x7Fu, pkt >> 24 & 0x7Fu))
+            continue;                    /* (FM1 Pocket's MIXER) */
         if ((st & 0xE0u) == 0x80u) {     /* notes, any channel: 48..63 (C3..D#4) the slices, held as the white keys;
                                           * 36 the kick, 38 the snare, 42 / 44 / 46 the hat (a drum machine's) */
             static uint16_t mid_held;    /* (the slices a note holds: their note-off whatever NOTES IN says now) */
